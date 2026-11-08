@@ -18,12 +18,17 @@ import net.minecraft.text.Text;
 import java.util.Arrays;
 
 public class EffectComponentHolo extends BaseComponent {
-	public final StatusEffectInstance effect;
+	public StatusEffectInstance effect;
 //	public HoloRenders.RenderSurface surface = HoloRenders.crtLines(1, HoloPanels.getCurrentStyle().getBackgroundAlpha()).and(HoloRenders.outline());
 
 	public EffectComponentHolo(StatusEffectInstance effect) {
 		super();
+		refreshEffect(effect);
+	}
+
+	public void refreshEffect(StatusEffectInstance effect) {
 		this.effect = effect;
+		this.tooltip = Arrays.asList(TooltipComponent.of(getStatusEffectDescription(effect).asOrderedText()), TooltipComponent.of(StatusEffectUtil.getDurationText(effect, 1).asOrderedText()));
 	}
 
 	@Override
@@ -32,7 +37,7 @@ public class EffectComponentHolo extends BaseComponent {
 
 		var matrices = context.getMatrices();
 		matrices.push();
-		var fading = effect.isDurationBelow(100);
+		var fading = effect.isDurationBelow(120);
 		float alpha = 1f;
 		if(fading) {
 			RenderSystem.enableBlend();
@@ -43,8 +48,9 @@ public class EffectComponentHolo extends BaseComponent {
 			RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, alpha);
 		}
 		//surface.draw(context, this.x(), this.y(), this.width(), this.height());
-		context.drawRectOutline(this.x(), this.y(), this.width(), this.height(), HoloPanels.getCurrentStyle().getMainColor().border());
-		context.fill(this.x() + 1, this.y() + 1, this.x() + this.width() - 1, this.y() + this.height() - 1, HoloPanels.getCurrentStyle().getSecondaryColor().background());
+		var style = HoloPanels.getCurrentStyle();
+		context.drawRectOutline(this.x(), this.y(), this.width(), this.height(), effect.isAmbient() ? style.getHightlightColor().border() : style.getMainColor().border());
+		context.fill(this.x() + 1, this.y() + 1, this.x() + this.width() - 1, this.y() + this.height() - 1, style.getSecondaryColor().background());
 
 		matrices.translate(x, y, 0);
 		//matrices.scale(this.width / (float) this.regionWidth, this.height / (float) this.regionHeight, 0);
@@ -60,7 +66,6 @@ public class EffectComponentHolo extends BaseComponent {
 		matrices.pop();
 		RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1f);
 		RenderSystem.disableBlend();
-		this.tooltip = Arrays.asList(TooltipComponent.of(getStatusEffectDescription(effect).asOrderedText()), TooltipComponent.of(StatusEffectUtil.getDurationText(effect, 1).asOrderedText()));
 
 
 	}

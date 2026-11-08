@@ -105,6 +105,13 @@ public class PotionEffectPanel extends InstancedSubPanel {
 		private final Map<StatusEffect, EffectComponentHolo> activeBonus = new HashMap<>();
 		private final Map<StatusEffect, EffectComponentHolo> activeMalus = new HashMap<>();
 
+		private boolean displayOnly = false;
+
+		public Instance displayOnly() {
+			this.displayOnly = true;
+			return this;
+		}
+
 		@Override
 		public int minWidth() {
 			return settings.small ? 12 : 24;
@@ -174,14 +181,18 @@ public class PotionEffectPanel extends InstancedSubPanel {
 				}
 			}
 			for(var eff : effects) {
-				if(!tracker.containsKey(eff.getEffectType())) {
-					var d = new EffectComponentHolo(eff);
-					d.sizing(Sizing.fixed(settings.small ? 10 : 22));
-					d.margins(Insets.of(1));
-					tracker.put(eff.getEffectType(), d);
-					grid.child(d);
+				var t = tracker.get(eff.getEffectType());
+				if(!displayOnly || eff.shouldShowIcon()) {
+					if(t == null) {
+						var d = new EffectComponentHolo(eff);
+						d.sizing(Sizing.fixed(settings.small ? 10 : 22));
+						d.margins(Insets.of(1));
+						tracker.put(eff.getEffectType(), d);
+						grid.child(d);
+					} else if(!displayOnly) {
+						t.refreshEffect(eff);
+					}
 				}
-
 				//	grid.removeChild();
 			}
 			if(grid.children().isEmpty())

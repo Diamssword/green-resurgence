@@ -35,7 +35,7 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 	private FlowLayout root;
 	private final List<Runnable> tickers = new ArrayList<>();
 	private Surface savedMountSurface;
-	private PotionEffectPanel.Instance effectInstance = (PotionEffectPanel.Instance) new PotionEffectPanel().instantiate();
+	private PotionEffectPanel.Instance effectInstance = ((PotionEffectPanel.Instance) new PotionEffectPanel().instantiate()).displayOnly();
 
 	protected HudGui() {
 		super(FlowLayout.class, DataSource.asset(GreenResurgence.asRessource("hud")));
