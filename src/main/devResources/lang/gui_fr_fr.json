@@ -76,8 +76,6 @@
   "green_resurgence.gui.survival_inventory.thirst": "Soif",
   "green_resurgence.gui.survival_inventory.oxygen": "Oxygène",
   "green_resurgence.gui.survival_inventory.armor": "Armure",
-  "green_resurgence.gui.survival_inventory.panels.name.craft": "Fabrication",
-  "green_resurgence.gui.survival_inventory.panels.name.character": "Personnage",
   "gui.green_resurgence.generic.content": "Contient :",
   "gui.green_resurgence.playerstats.dice": "Lancer un dé",
   "gui.green_resurgence.claim_antenna.show_border": "Voir les bordures",
@@ -128,6 +126,22 @@
   "gui.green_resurgence.faction.roles.create": "Créer rôle",
   "gui.green_resurgence.wardrobe.outfits": "Tenues",
   "gui.green_resurgence.wardrobe.cloths": "Vêtements",
-  "gui.green_resurgence.wardrobe.outfit.edit.name": "Nommez la tenue"
+  "gui.green_resurgence.wardrobe.outfit.edit.name": "Nommez la tenue",
+
+  "green_resurgence.gui.survival_inventory.panels.name.craft": "Fabrication",
+  "green_resurgence.gui.survival_inventory.panels.name.character": "Personnage",
+  "green_resurgence.gui.survival_inventory.panels.name.survival_stats": "Stats",
+  "green_resurgence.gui.survival_inventory.panels.name.emotes": "Emotes",
+  "green_resurgence.gui.survival_inventory.panels.name.quickAccess": "Accès Rapide",
+  "gui.green_resurgence.dynamic_panels.add_panel.button": "Créer un nouveau Panneau",
+  "gui.green_resurgence.dynamic_panels.add_panel.edit":"Éditer Panneaux ",
+  "gui.green_resurgence.dynamic_panels.add_panel.tooltip":"Cliquez à nouveau pour quitter le mode d'édition\nAttraper un Panneau pour le déplacer\nAttrapez le bord d'un Panneau pour le redimensionner\nClique Droit sur un Panneau pour changer son contenu\nCliquez un Panneau et appuyez sur la touche [suppr] ou [retour] pour le supprimer",
+  "gui.green_resurgence.dynamic_panels.add_panel": "Choisissez un panneau à afficher",
+  "gui.green_resurgence.dynamic_panels.settings.panels": "Panneaux",
+  "gui.green_resurgence.dynamic_panels.settings.settings": "Paramètres",
+  "gui.green_resurgence.subpanels.quickAccess.mode.0": "Dock:Dessus",
+  "gui.green_resurgence.subpanels.quickAccess.mode.1": "Dock:Dessous",
+  "gui.green_resurgence.subpanels.quickAccess.mode.2": "Dock:Gauche",
+  "gui.green_resurgence.subpanels.quickAccess.mode.3": "Dock:Droite"
 
 }

@@ -88,6 +88,11 @@ public class HoloRenders {
 		};
 	}
 
+	public static RenderSurface outline() {
+		var color = HoloPanels.getCurrentStyle().getMainColor().border();
+		return (context, x, y, w, h) -> context.drawRectOutline(x, y, w, h, color);
+	}
+
 	public static RenderSurface crtSidewayLines(int margin, double angle, int opacity) {
 		long startTime = System.currentTimeMillis();
 		Random random = new Random();
@@ -258,5 +263,12 @@ public class HoloRenders {
 
 	public static interface RenderSurface {
 		void draw(OwoUIDrawContext context, int x, int y, int width, int height);
+
+		default RenderSurface and(RenderSurface surface) {
+			return (context, x, y, w, h) -> {
+				this.draw(context, x, y, w, h);
+				surface.draw(context, x, y, w, h);
+			};
+		}
 	}
 }

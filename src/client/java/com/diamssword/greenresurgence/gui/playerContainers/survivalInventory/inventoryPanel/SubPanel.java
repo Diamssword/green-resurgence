@@ -103,14 +103,14 @@ public interface SubPanel {
 			var flow = scr.getRoot().childById(FlowLayout.class, "mainFlow");
 			var lab = flow.childById(AdaptiveLabelComponent.class, "editLabel");
 			if(lab != null)
-				lab.text(Text.literal("Settings"));
+				lab.text(Text.translatable("gui.green_resurgence.dynamic_panels.settings.settings"));
 			if(flow != null) {
 				var c = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
 				c.child(Components.button(Text.translatable("gui.green_resurgence.generic.back"), b -> {
 					recreateFn.accept(scr, config);
 				}).renderer(HoloPanels.button()));
 				if(!hasParent) {
-					c.child(Components.button(Text.literal("Panels"), b -> {
+					c.child(Components.button(Text.translatable("gui.green_resurgence.dynamic_panels.settings.panels"), b -> {
 						SubPanelInstance.baseSwapPanel(scr, recreateFn, config);
 					}).renderer(HoloPanels.button()));
 				}

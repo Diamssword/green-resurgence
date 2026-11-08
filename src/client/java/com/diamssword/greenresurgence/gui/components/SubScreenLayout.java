@@ -1,13 +1,11 @@
 package com.diamssword.greenresurgence.gui.components;
 
 import com.diamssword.greenresurgence.GreenResurgence;
+import com.diamssword.greenresurgence.gui.components.hud.IHideableComponent;
 import io.wispforest.owo.Owo;
 import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.OwoUIAdapter;
-import io.wispforest.owo.ui.core.ParentComponent;
-import io.wispforest.owo.ui.core.Size;
-import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.*;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
 import io.wispforest.owo.ui.util.UIErrorToast;
@@ -15,11 +13,12 @@ import io.wispforest.owo.util.Observable;
 import net.minecraft.util.Identifier;
 import org.w3c.dom.Element;
 
-public class SubScreenLayout extends FlowLayout {
+public class SubScreenLayout extends FlowLayout implements IHideableComponent {
 	private UIModel model;
 	private Identifier modelId;
 	private OwoUIAdapter<FlowLayout> uiAdapter;
 	public final Observable<Size> size = Observable.of(Size.zero());
+	private boolean hidden = false;
 
 	public SubScreenLayout(Sizing horizontalSizing, Sizing verticalSizing, Algorithm algorithm, BaseUIModelScreen.DataSource source) {
 		super(horizontalSizing, verticalSizing, algorithm);
@@ -34,6 +33,12 @@ public class SubScreenLayout extends FlowLayout {
 
 	public SubScreenLayout(Sizing horizontalSizing, Sizing verticalSizing, Algorithm algorithm, String source) {
 		this(horizontalSizing, verticalSizing, algorithm, BaseUIModelScreen.DataSource.asset(GreenResurgence.asRessource(source)));
+	}
+
+	@Override
+	public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
+		if(!hidden)
+			super.draw(context, mouseX, mouseY, partialTicks, delta);
 	}
 
 	public void setLayout(String screenID) {
@@ -103,5 +108,15 @@ public class SubScreenLayout extends FlowLayout {
 	public static FlowLayout parse(Element element) {
 		UIParsing.expectAttributes(element, "source");
 		return new SubScreenLayout(Sizing.content(), Sizing.content(), Algorithm.HORIZONTAL, BaseUIModelScreen.DataSource.asset(GreenResurgence.asRessource(element.getAttribute("source"))));
+	}
+
+	@Override
+	public void hidden(boolean hidden) {
+		this.hidden = hidden;
+	}
+
+	@Override
+	public boolean isHidden() {
+		return hidden;
 	}
 }

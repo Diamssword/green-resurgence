@@ -51,22 +51,6 @@ public class PlayerBasedGui<T extends MultiInvScreenHandler> extends MultiInvHan
 			rootComponent.onChildMutated(rightPane);
 		}
 
-		/*if(showLeftMenu) {
-			var subBtPanel = rootComponent.childById(FlowLayout.class, "subPanelButtons");
-			var subPan = rootComponent.childById(FlowLayout.class, "layoutSubPanels");
-			PlayerInventoryBackgrounds.subpanels.forEach(v -> {
-				var d = new RButtonComponent(Text.literal(""), (z) -> {
-					pickPanel(v, subPan);
-				});
-				if(v == subPanelTop || v == subPanelBot)
-					d.setActivated(true);
-				d.tooltip(v.guiName().append(Text.translatable("gui.green_resurgence.survival_inventory.left_panel.button.tooltip").formatted(Formatting.GRAY, Formatting.ITALIC)));
-				d.icon(v.guiIcon());
-				d.horizontalSizing(Sizing.fill(100));
-				buttonsMap.put(v, d);
-				subBtPanel.child(d);
-			});
-		}*/
 	}
 
 	@Override
@@ -86,9 +70,6 @@ public class PlayerBasedGui<T extends MultiInvScreenHandler> extends MultiInvHan
 	protected void updateLayout(FlowLayout rootComponent) {
 		PlayerInventoryBackgrounds.editInventory(this.uiAdapter.rootComponent, handler);
 		var inventory = rootComponent.childById(FlowLayout.class, "maingrid");
-		var eqP = rootComponent.childById(FlowLayout.class, "equipmentsPanel");
-		//TODO leftPanel should become another accessible subscreen container, create a custom subscreen for the subpanes, enable it only for the player inventory, and leave this space usable for something else if needed for other GUI
-		//prefered alternative: single window with upside tabs button (creative inventory-like) that is resizable, multiple window can be created an resized-moved
 		if(inventory != null) {
 			if(rightPane != null) {
 				var s = rootComponent.width() - (inventory.x() + inventory.width());

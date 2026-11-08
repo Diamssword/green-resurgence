@@ -69,6 +69,10 @@
                                 <horizontal method="fill">60</horizontal>
                             </sizing>
                         </flow-layout>
+                        <subscreen id="effects" direction="horizontal" source="survival/subpanel/effects_panel">
+                            <positioning type="relative">100,0</positioning>
+                            <sizing><horizontal method="fill">50</horizontal><vertical method="fixed">48</vertical></sizing>
+                        </subscreen>
                         <!-- Droite -->
                         <flow-layout direction="vertical">
                             <children>

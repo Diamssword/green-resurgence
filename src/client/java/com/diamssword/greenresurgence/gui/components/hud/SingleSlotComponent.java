@@ -121,7 +121,7 @@ public class SingleSlotComponent extends BaseComponent implements IHideableCompo
 
 	}
 
-	private static HoloRenders.RenderSurface panel = HoloRenders.crtLines(1, 70);
+	private static final HoloRenders.RenderSurface panel = HoloRenders.crtLines(1, 70);
 
 	public static void drawSlot(OwoUIDrawContext context, int x, int y, int bgColor, int sideColor, int innerRingColor, int outerColor, boolean leftRounded, boolean rightRounded) {
 		//	panel = HoloPanels.crtLines(1, 70);

@@ -16,11 +16,13 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 
 public class QuickAccessSubPanel extends InstancedSubPanel {
 	public static final int BUTTON_SIZE = 22;
+	private static final List<String> blacklisted = List.of("quickaccess", "effects");
 
 	public QuickAccessSubPanel() {
 		super("quickAccess", "gui/subpanel/quick_access", "survival/subpanel/empty", Instance::new);
@@ -60,12 +62,12 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 
 				BiConsumer<SubScreenLayout, HoloPanelConfig> f = (a, b) -> {
 					settings.panel = b.getPanel();
-					settings.settings = b.getSettings() != null ? b.getSettings() : new NbtCompound();
+					settings.setSettingsFor(b.getPanel(), b.getSettings() != null ? b.getSettings() : new NbtCompound());
 					settings.save();
-					createComponent(Optional.of(a), settings.panel, settings.settings, gui);
+					createComponent(Optional.of(a), settings.panel, settings.getSettingsFor(settings.panel), gui);
 				};
 				var cfg = new HoloPanelConfig(0, 0, 0, 0, settings.panel);
-				cfg.setSettings(settings.settings);
+				cfg.setSettings(settings.getSettingsFor(settings.panel));
 				subInstance.handleEditRightClick(mouseX, mouseY, subScreen, f, cfg, true);
 			} else
 				SubPanelInstance.super.handleEditRightClick(mouseX, mouseY, scr, recreateFn, config, hasParent);
@@ -74,7 +76,7 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 		@Override
 		public void build(FlowLayout root, PlayerBasedGui<?> gui) {
 			this.gui = gui;
-			createComponent(Optional.empty(), settings.panel, settings.settings, gui);
+			createComponent(Optional.empty(), settings.panel, settings.getSettingsFor(settings.panel), gui);
 
 			var flow1 = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
 			var flowBar = Containers.horizontalFlow(Sizing.content(), Sizing.fill(100));
@@ -110,12 +112,11 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 
 			DynamicPanels.subpanels.forEach((k, v) ->
 			{
-				if(!k.equals("quickaccess")) {
+				if(!blacklisted.contains(k)) {
 					var b1 = DynamicPanels.makPanelButton(v, b -> {
 						settings.panel = k;
-						settings.settings = new NbtCompound();
 						settings.save();
-						createComponent(Optional.of(subScreen), k, new NbtCompound(), gui);
+						createComponent(Optional.of(subScreen), k, settings.getSettingsFor(k), gui);
 						updateButtons(container, gui, k);
 					}).activated(selected.equals(k)).sizing(Sizing.fixed(BUTTON_SIZE - 2));
 					if(selected.equals(k)) {
@@ -153,6 +154,17 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 		public void save() {
 			encode(config.getOrCreateSettings());
 			config.markDirty();
+		}
+
+		public void setSettingsFor(String panelId, NbtCompound settings) {
+			this.settings.put(panelId, settings);
+		}
+
+		public NbtCompound getSettingsFor(String panelId) {
+			if(settings.contains(panelId)) {
+				return settings.getCompound(panelId);
+			}
+			return new NbtCompound();
 		}
 
 		@Override

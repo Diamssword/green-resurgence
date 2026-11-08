@@ -2,8 +2,11 @@ package com.diamssword.greenresurgence.gui.hud;
 
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.containers.player.CustomPlayerInventory;
+import com.diamssword.greenresurgence.gui.components.SubScreenLayout;
 import com.diamssword.greenresurgence.gui.components.hud.*;
 import com.diamssword.greenresurgence.gui.components.panels.HoloPanels;
+import com.diamssword.greenresurgence.gui.playerContainers.survivalInventory.PlayerInventoryGui;
+import com.diamssword.greenresurgence.gui.playerContainers.survivalInventory.inventoryPanel.PotionEffectPanel;
 import com.diamssword.greenresurgence.systems.Components;
 import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -12,6 +15,7 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -31,6 +35,7 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 	private FlowLayout root;
 	private final List<Runnable> tickers = new ArrayList<>();
 	private Surface savedMountSurface;
+	private PotionEffectPanel.Instance effectInstance = (PotionEffectPanel.Instance) new PotionEffectPanel().instantiate();
 
 	protected HudGui() {
 		super(FlowLayout.class, DataSource.asset(GreenResurgence.asRessource("hud")));
@@ -67,6 +72,18 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 		var m = rootComponent.childById(HoloBarComponent.class, "mountJump");
 		if(m != null)
 			m.barDrawer(HoloBarComponent.getHorseBarDrawer(0xE023458A, 0xE0C78C46));
+		var effSub = rootComponent.childById(SubScreenLayout.class, "effects");
+		if(effSub != null) {
+			effectInstance.build(effSub.getRoot());
+			tickers.add(() -> {
+				if(MinecraftClient.getInstance().currentScreen instanceof PlayerInventoryGui) {
+					effSub.hidden(true);
+				} else {
+					effSub.hidden(false);
+					effectInstance.panelTick();
+				}
+			});
+		}
 		attachWithTicker(IconComponent.class, "infectionIcon", (c) -> {
 			c.color(HoloPanels.getCurrentStyle().getHightlightColor().solid());
 			var man = this.client.player.getComponent(Components.PLAYER_DATA).healthManager;

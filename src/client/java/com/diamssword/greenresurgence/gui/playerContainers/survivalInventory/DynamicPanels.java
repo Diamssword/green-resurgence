@@ -15,6 +15,7 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
 import net.minecraft.util.Pair;
 import org.joml.Vector2i;
@@ -32,13 +33,14 @@ public class DynamicPanels {
 		subpanels.put("survival_stats", new SurvivalStatsPanel());
 		subpanels.put("emotes", new EmotesPanel());
 		subpanels.put("quickaccess", new QuickAccessSubPanel());
+		subpanels.put("effects", new PotionEffectPanel());
 	}
 
 	PlayerInventoryGui gui;
 	private FlowLayout root;
 	private int saveIn = -1;
 	private boolean editMode = false;
-	private boolean firsTick = false;
+	private int tickCounts = 0;
 	private final List<HoloPanelConfig> config = new ArrayList<>();
 	private Vector2i lastParentSize;
 	private final Map<DraggableResizable<SubScreenLayout>, SubPanel.SubPanelInstance> panels = new HashMap<>();
@@ -64,7 +66,6 @@ public class DynamicPanels {
 			config.addAll(ls);
 			panels.keySet().forEach(p -> root.removeChild(p));
 			init(root, gui);
-
 			settings.lastGuiSizeW(lastParentSize.x);
 			settings.lastGuiSizeH(lastParentSize.y);
 			GreenResurgence.CONFIG.save();
@@ -76,7 +77,7 @@ public class DynamicPanels {
 	}
 
 	public void init(FlowLayout rootComponent, PlayerInventoryGui gui) {
-		firsTick = true;
+		tickCounts = 1;
 
 		activePopup = null;
 		this.gui = gui;
@@ -110,9 +111,12 @@ public class DynamicPanels {
 	}
 
 	public void tick() {
-		if(firsTick) {
+		if(tickCounts == 1) {
+
 			checkScaling();
-			firsTick = false;
+			tickCounts = 2;
+		} else if(tickCounts == 2 && config.isEmpty()) {
+			setupDefaultPanels();
 		}
 		panels.values().forEach(SubPanel.SubPanelInstance::panelTick);
 		config.forEach(c -> {
@@ -138,9 +142,9 @@ public class DynamicPanels {
 		c.allowOverflow(true);
 		var btPlus = HoloPanels.button(Components.button(Text.literal("+"), b -> {
 			newWindowPopup(c);
-		})).sizing(Sizing.fixed(22)).tooltip(Text.literal("Create a new Panel"));
-		var txtA = Text.literal("Edit Panels");
-		var txtB = Text.literal("Click again to exit edit mode\nGrab a panel to move it\nDrag the side of a panel to resize it\nRight click a panel to change the content\nClick a panel and press the key [del] or [backspace] to remove it");
+		})).sizing(Sizing.fixed(22)).tooltip(Text.translatable("gui.green_resurgence.dynamic_panels.add_panel.button"));
+		var txtA = Text.translatable("gui.green_resurgence.dynamic_panels.add_panel.edit");
+		var txtB = Text.translatable("gui.green_resurgence.dynamic_panels.add_panel.tooltip");
 
 		c.child(HoloPanels.button(Components.button(Text.literal("E"), (b) -> {
 			editMode = !editMode;
@@ -175,7 +179,7 @@ public class DynamicPanels {
 			activePopup = c;
 			c.padding(Insets.of(2));
 			c.zIndex(1000);
-			c.child(new AdaptiveLabelComponent(Text.literal("Pick the panel to display")).horizontalSizing(Sizing.fill(100)).margins(Insets.of(2)));
+			c.child(new AdaptiveLabelComponent(Text.translatable("gui.green_resurgence.dynamic_panels.add_panel")).horizontalSizing(Sizing.fill(100)).margins(Insets.of(2)));
 			var grid = new FreeRowGridLayout(Sizing.fill(100), Sizing.fill(100), Math.min(8, subpanels.size()));
 			subpanels.forEach((k, v) -> {
 				grid.child(makPanelButton(v, (b) -> {
@@ -185,7 +189,7 @@ public class DynamicPanels {
 				}));
 			});
 			c.positioning(Positioning.absolute(parent.width(), parent.y() - root.y() - h));
-			c.child(grid).surface(HoloPanels.panel(true, false).and(HoloPanels.outline()));
+			c.child(grid).surface(HoloPanels.panel(true, true).and(HoloPanels.outline()));
 			root.child(c);
 		}
 	}
@@ -214,7 +218,7 @@ public class DynamicPanels {
 	 * @param height initial height of the window
 	 * @param panel  initial panel id of the window
 	 */
-	public void createWindow(int x, int y, int width, int height, String panel) {
+	public Pair<DraggableResizable<SubScreenLayout>, SubPanel.SubPanelInstance> createWindow(int x, int y, int width, int height, String panel) {
 		if(this.root != null) {
 			var cfg = new HoloPanelConfig(x, y, width, height, panel);
 			config.add(cfg);
@@ -224,7 +228,9 @@ public class DynamicPanels {
 			root.child(c.getLeft());
 			root.onChildMutated(c.getLeft());
 			panels.put(c.getLeft(), c.getRight());
+			return c;
 		}
+		return null;
 	}
 
 	public void editMode(boolean edit) {
@@ -301,4 +307,31 @@ public class DynamicPanels {
 
 	}
 
+	private void setupDefaultPanels() {
+		var mg = root.childById(FlowLayout.class, "maingrid");
+		if(mg != null) {
+			var y = 20;
+			var h = root.height() - 50;
+			if(root.height() - 80 > 250) {
+				y = (root.height() / 2) - 125;
+				h = 250;
+			}
+			var c = createWindow(5, y, Math.min(150, mg.x() - 40), h, "quickaccess");
+			var tag = new NbtCompound();
+			tag.putString("p", "stats");
+			c.getRight().getSettings().encode(tag);
+
+
+		}
+
+
+		var sub = root.childById(SubScreenLayout.class, "subcontainer");
+		if(sub != null) {
+			createWindow(sub.x(), Math.max(5, (sub.height() / 2) - 70), 100, 45, "survival_stats");
+			createWindow(sub.x(), Math.max(5, (sub.height() / 2) - 20), 100, 100, "emotes");
+		}
+		int c = root.width() / 3;
+		createWindow(root.width() - (c + 5), 5, c, 50, "effects");
+		this.save(false);
+	}
 }

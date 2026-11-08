@@ -7,7 +7,7 @@
             <flow-layout direction="vertical" id="mainFlow">
                 <children>
                     <alabel id="editLabel">
-                        <text>Pick the panel to display</text>
+                        <text translate="true">gui.green_resurgence.dynamic_panels.add_panel</text>
                          <sizing><horizontal method="fill">100</horizontal></sizing>
                         <horizontal-text-alignment>center</horizontal-text-alignment>
                     </alabel>
