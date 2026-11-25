@@ -4,6 +4,7 @@ import com.diamssword.greenresurgence.blockEntities.ClaimBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.IGuiPacketReceiver;
 import com.diamssword.greenresurgence.blockEntities.ImageBlockEntity;
 import com.diamssword.greenresurgence.gui.ClothBagEditGui;
+import com.diamssword.greenresurgence.gui.HoloStyleFloppyGui;
 import com.diamssword.greenresurgence.gui.ImageBlockGui;
 import com.diamssword.greenresurgence.gui.PlayerStatsGui;
 import com.diamssword.greenresurgence.gui.faction.ClaimAntennaGui;
@@ -29,6 +30,9 @@ public class ClientGuiPacket {
 				}
 				case ClothBagEditGui -> {
 					openGui(new ClothBagEditGui());
+				}
+				case HoloStyleFloppy -> {
+					openGui(new HoloStyleFloppyGui());
 				}
 			}
 		});

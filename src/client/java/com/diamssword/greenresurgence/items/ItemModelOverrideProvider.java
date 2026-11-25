@@ -16,6 +16,7 @@ public class ItemModelOverrideProvider {
 		ModelPredicateProviderRegistry.register(MItems.FLASHLIGHT, new Identifier("activated"), activated_predicate);
 		Shields.specialRenderRegister.clear();
 		ColorProviderRegistryImpl.ITEM.register(MItems.CUSTOM_SPAWN_EGG::getColor, MItems.CUSTOM_SPAWN_EGG);
+		ColorProviderRegistryImpl.ITEM.register(MItems.HOLO_STYLE_FLOPPY::getColor, MItems.HOLO_STYLE_FLOPPY);
 
 	}
 }

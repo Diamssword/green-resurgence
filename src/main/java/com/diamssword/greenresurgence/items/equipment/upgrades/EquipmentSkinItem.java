@@ -45,7 +45,7 @@ public class EquipmentSkinItem extends EquipmentUpgradeItem implements GeoItem {
 	}
 
 	public EquipmentSkinItem() {
-		super(new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(1).stackGenerator(generator), "", Equipments.P_SKIN, 0, 0);
+		super(new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(2).stackGenerator(generator), "", Equipments.P_SKIN, 0, 0);
 	}
 
 	public static String getSkin(ItemStack stack) {

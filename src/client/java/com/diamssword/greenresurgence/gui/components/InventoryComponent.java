@@ -156,7 +156,7 @@ public class InventoryComponent extends BaseComponent implements IHideableCompon
 		icons.forEach((k, v) -> {
 			var x1 = k % slotWidth;
 			var y1 = k / slotWidth;
-			context.drawTexture(v, visibleArea.x() + (x1 * 18), visibleArea.y() + 1 + (name != null ? 9 : 0) + (y1 * 18), 0, 0, 16, 16, 16, 16);
+			context.drawTexture(v, visibleArea.x() + 1 + (x1 * 18), visibleArea.y() + 1 + (name != null ? 9 : 0) + (y1 * 18), 0, 0, 16, 16, 16, 16);
 		});
 
 		if(this.blend) {

@@ -8,7 +8,8 @@
   "itemGroup.green_resurgence.item_group.tab.base": "Resurgence",
   "itemGroup.green_resurgence.item_group.tab.placer": "Structures",
   "itemGroup.green_resurgence.item_group.tab.materials": "Materials",
-  "itemGroup.green_resurgence.item_group.tab.weapons": "Weapons/Tools",
+  "itemGroup.green_resurgence.item_group.tab.weapons": "Modular Weapons",
+  "itemGroup.green_resurgence.item_group.tab.equipments": "Equipments",
   "text.config.resurgence.title": "Resurgence",
   "text.config.resurgence.category.clientOptions": "Client Settings",
   "text.config.resurgence.option.clientOptions.__": "I'm useless :D",
@@ -64,6 +65,8 @@
   "gui.green_resurgence.generic.empty": "Empty",
   "gui.green_resurgence.generic.back": "Back",
   "gui.green_resurgence.generic.confirm": "Confirm",
+  "gui.green_resurgence.generic.apply": "Apply",
+  "gui.green_resurgence.generic.applied": "Applied",
   "gui.green_resurgence.generic.save": "Save",
   "gui.green_resurgence.generic.open": "Open",
   "gui.green_resurgence.tootltip.ingredient.accept_tag": "Accept any %s",
@@ -136,6 +139,8 @@
   "message.green_resurgence.guild.zone.leave": "You leave %s",
   "message.green_resurgence.loot.error.experience": "You don't have enough expertise to collect this.",
 
+  "gui.green_resurgence.pimpboy.factory": "Factory Reset",
+  "gui.green_resurgence.pimpboy.current": "Current: %s",
 
   "green_resurgence.gui.survival_inventory.panels.name.craft": "Craft",
   "green_resurgence.gui.survival_inventory.panels.name.character": "Character",

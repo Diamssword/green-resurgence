@@ -1,0 +1,31 @@
+<owo-ui xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/wisp-forest/owo-lib/1.20/owo-ui.xsd">
+<components>
+<flow-layout direction="horizontal">
+    <children>
+         <flow-layout direction="vertical" id="exemple">
+             <children>
+
+             </children>
+             <margins><right>10</right></margins>
+                <sizing><horizontal method="fixed">100</horizontal><vertical method="fixed">180</vertical></sizing>
+         </flow-layout>
+        <flow-layout direction="vertical" id="pimpboyPanel">
+            <children>
+
+            </children>
+            <padding><all>5</all></padding>
+            <gap>5</gap>
+            <surface>
+                <panel/>
+            </surface>
+            <sizing><horizontal method="fixed">150</horizontal><vertical method="fixed">205</vertical></sizing>
+        </flow-layout>
+    </children>
+    <sizing><horizontal method="fill">30</horizontal></sizing>
+    <vertical-alignment>center</vertical-alignment>
+    <horizontal-alignment>center</horizontal-alignment>
+</flow-layout>
+
+</components>
+</owo-ui>

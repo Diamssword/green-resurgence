@@ -113,6 +113,11 @@
   "gui.green_resurgence.generic.confirm": "Valider",
   "gui.green_resurgence.generic.save": "Sauvegarder",
   "gui.green_resurgence.generic.open": "Ouvrir",
+  "gui.green_resurgence.generic.apply": "Appliquer",
+  "gui.green_resurgence.generic.applied": "Appliqué",
+
+  "gui.green_resurgence.pimpboy.factory": "Réglages Usine",
+  "gui.green_resurgence.pimpboy.current": "Actuel: %s",
 
   "gui.green_resurgence.faction.add_member.desc": "Cherchez un joueur en ligne dans la liste.\nUne faction en tapant #.\nOu un joueur hors ligne avec son pseudo complet.",
   "gui.green_resurgence.faction_storage": "Base",

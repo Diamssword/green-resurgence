@@ -1,0 +1,43 @@
+<owo-ui xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/wisp-forest/owo-lib/1.20/owo-ui.xsd">
+<components>
+<flow-layout direction="vertical">
+    <children>
+        <flow-layout direction="vertical" id="pimpboyPanel">
+            <children>
+                    <alabel> <text>Holo Style</text> <sizing><horizontal method="fill">100</horizontal></sizing></alabel>
+                <alabel id="currentL"> <text translate="true">gui.green_resurgence.pimpboy.current</text><sizing><horizontal
+                        method="fill">80</horizontal></sizing></alabel>
+                <flow-layout direction="horizontal">
+                    <children>
+                        <inventory row="0" column="1" id="pimpboy" width="1" height="1" name="disabled">
+                        </inventory>
+                        <button id="styleButton"><text translate="true">gui.green_resurgence.generic.apply</text><sizing><vertical
+                                method="fixed">18</vertical><horizontal method="fill">80</horizontal></sizing></button>
+                    </children>
+                    <gap>5</gap>
+                    <sizing><horizontal method="fill">100</horizontal></sizing>
+                </flow-layout>
+
+            </children>
+            <padding><all>5</all></padding>
+            <gap>5</gap>
+            <surface>
+                <panel/>
+            </surface>
+            <sizing><horizontal method="fill">80</horizontal><vertical method="fixed">80</vertical></sizing>
+        </flow-layout>
+        <flow-layout direction="vertical" id="exemplePanel">
+            <children>
+
+            </children>
+                  <sizing><horizontal method="fill">80</horizontal><vertical method="fixed">100</vertical></sizing>
+        </flow-layout>
+    </children>
+    <sizing><horizontal method="fill">30</horizontal></sizing>
+    <horizontal-alignment>left</horizontal-alignment>
+    <vertical-alignment>center</vertical-alignment>
+</flow-layout>
+
+</components>
+</owo-ui>

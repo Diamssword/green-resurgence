@@ -1,0 +1,10 @@
+{
+    "parent": "item/generated",
+    "textures": {
+        "layer0": "green_resurgence:item/cosmetic/holo_floppy_body",
+        "layer1": "green_resurgence:item/cosmetic/holo_floppy_main",
+        "layer2": "green_resurgence:item/cosmetic/holo_floppy_secondary",
+        "layer3": "green_resurgence:item/cosmetic/holo_floppy_highlight"
+
+    }
+}

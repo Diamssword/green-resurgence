@@ -70,7 +70,7 @@ public class ModularArmorItem extends Item implements Equipment, FabricItem, Geo
 	};
 
 	public ModularArmorItem(String category, String subCategory, ArmorItem.Type type) {
-		super(new OwoItemSettings().maxCount(1).group(MItems.GROUP).tab(1).stackGenerator(generator));
+		super(new OwoItemSettings().maxCount(1).group(MItems.GROUP).tab(2).stackGenerator(generator));
 		this.type = type;
 		this.category = category;
 		this.subCategory = subCategory;
@@ -78,7 +78,7 @@ public class ModularArmorItem extends Item implements Equipment, FabricItem, Geo
 	}
 
 	public ModularArmorItem(String category, String subCategory, ArmorItem.Type type, Map<String, EffectLevel> baseEffects) {
-		super(new OwoItemSettings().maxCount(1).group(MItems.GROUP).tab(1).stackGenerator(generator));
+		super(new OwoItemSettings().maxCount(1).group(MItems.GROUP).tab(2).stackGenerator(generator));
 		;
 		this.type = type;
 		this.category = category;

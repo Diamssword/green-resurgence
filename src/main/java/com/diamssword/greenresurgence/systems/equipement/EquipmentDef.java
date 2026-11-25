@@ -29,7 +29,7 @@ public class EquipmentDef implements IEquipmentDef {
 		ls.addAll(Arrays.asList(extraSlots));
 		this.slots = ls.toArray(new String[0]);
 		this.requiredSlots = requiredSlots;
-		this.bp = new EquipmentBlueprintItem(type, subType, new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(1));
+		this.bp = new EquipmentBlueprintItem(type, subType, new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(2));
 		this.tool = toolConstructor.apply(type, subType);
 	}
 

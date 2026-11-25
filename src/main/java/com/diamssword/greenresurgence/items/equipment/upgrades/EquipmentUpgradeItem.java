@@ -29,16 +29,16 @@ public class EquipmentUpgradeItem extends Item implements IEquipmentUpgrade {
 	private Map<String, EffectLevel> effects = new HashMap<>();
 
 	public EquipmentUpgradeItem(String allowed, String slot, float wheight) {
-		this(new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(1), allowed, slot, -1, wheight);
+		this(new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(2), allowed, slot, -1, wheight);
 	}
 
 	public EquipmentUpgradeItem(String allowed, String slot, int durability, float wheight) {
-		this(new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(1), allowed, slot, durability, wheight);
+		this(new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(2), allowed, slot, durability, wheight);
 	}
 
 
 	public EquipmentUpgradeItem(String allowed, String slot) {
-		this(new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(1), allowed, slot, -1, 1);
+		this(new OwoItemSettings().maxCount(8).group(MItems.GROUP).tab(2), allowed, slot, -1, 1);
 	}
 
 

@@ -36,7 +36,7 @@ public class HoloPanels {
 		if(button instanceof RButtonComponent rb)
 			rb.textColor(style.getTextColor().solid()).hoveredTextColor(style.getTextColor().solid());
 		else
-			button.setMessage(button.getMessage().getWithStyle(button.getMessage().getStyle().withColor(style.getTextColor().solid())).get(0));
+			button.setMessage(button.getMessage().copy().setStyle(button.getMessage().getStyle().withColor(style.getTextColor().solid())));
 		return button;
 	}
 

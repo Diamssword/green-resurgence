@@ -4,6 +4,7 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.containers.player.CustomPlayerInventory;
 import com.diamssword.greenresurgence.containers.player.HoloPanelConfig;
 import com.diamssword.greenresurgence.containers.player.HoloStyle;
+import com.diamssword.greenresurgence.items.cosmetics.HoloStyles;
 import com.diamssword.greenresurgence.network.Channels;
 import com.diamssword.greenresurgence.network.InventoryPackets;
 import com.diamssword.greenresurgence.systems.Components;
@@ -11,7 +12,6 @@ import com.diamssword.greenresurgence.systems.crafting.ComposedIdentifier;
 import com.diamssword.greenresurgence.systems.crafting.PendingCraft;
 import com.diamssword.greenresurgence.systems.crafting.Recipes;
 import com.diamssword.greenresurgence.systems.crafting.TimedCraftingProvider;
-import com.diamssword.greenresurgence.utils.ColorUtils;
 import dev.onyxstudios.cca.api.v3.component.ComponentV3;
 import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
 import dev.onyxstudios.cca.api.v3.component.tick.ClientTickingComponent;
@@ -33,7 +33,8 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 	private TimedCraftingProvider crafterProvider = new TimedCraftingProvider();
 	private final CustomPlayerInventory inventory = new CustomPlayerInventory();
 	public final PlayerEntity player;
-	private HoloStyle holoStyle = new HoloStyle(ColorUtils.GREEN, ColorUtils.GRAY_GREEN, ColorUtils.ORANGE, ColorUtils.WHITE, 0xA0, 0x70);
+	private String holoStyleId = "default";
+	private HoloStyle holoStyle = HoloStyles.DEFAULT;
 	private HoloPanelConfig[] panels = new HoloPanelConfig[0];
 	private DefaultedList<ItemStack> bags = DefaultedList.ofSize(3, ItemStack.EMPTY);
 
@@ -42,6 +43,14 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 		inventory.fromNBT(new NbtCompound(), player);
 		if(!e.getWorld().isClient) {
 			crafterProvider.onNewRecipeQueued(() -> player.syncComponent(Components.PLAYER_INVENTORY));
+		}
+	}
+
+	public void setHoloStyle(HoloStyle style) {
+		this.holoStyle = style;
+		if(!player.getWorld().isClient) {
+			this.holoStyleId = "Custom";
+			Components.PLAYER_INVENTORY.sync(player);
 		}
 	}
 
@@ -120,6 +129,10 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 		}
 	}
 
+	public String getHoloStyleId() {
+		return holoStyleId;
+	}
+
 	public HoloStyle getHoloStyle() {
 		return holoStyle;
 	}
@@ -136,6 +149,7 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 			});
 			tag.put("pendingcrafts", pendingCrafts);
 			tag.put("holoStyle", holoStyle.toNBT());
+			tag.putString("holoStyleId", holoStyleId);
 			var ls = new NbtList();
 			for(HoloPanelConfig panel : this.panels) {
 				ls.add(panel.toNBT());
@@ -165,6 +179,10 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 			if(tag.contains("holoStyle")) {
 				this.holoStyle = HoloStyle.fromNBT(tag.getCompound("holoStyle"));
 			}
+			if(tag.contains("holoStyleId"))
+				this.holoStyleId = tag.getString("holoStyleId");
+			else
+				this.holoStyleId = "default";
 			if(tag.contains("holoPanels")) {
 				var ls = tag.getList("holoPanels", NbtElement.COMPOUND_TYPE);
 				this.panels = new HoloPanelConfig[ls.size()];
@@ -192,6 +210,10 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 		}
 		if(tag.contains("holoStyle"))
 			holoStyle = HoloStyle.fromNBT(tag.getCompound("holoStyle"));
+		if(tag.contains("holoStyleId"))
+			this.holoStyleId = tag.getString("holoStyleId");
+		else
+			this.holoStyleId = "default";
 		if(tag.contains("holoPanels")) {
 			var ls = tag.getList("holoPanels", NbtElement.COMPOUND_TYPE);
 			this.panels = new HoloPanelConfig[ls.size()];
@@ -205,6 +227,7 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 	public void writeToNbt(NbtCompound tag) {
 		tag.put("crafter", crafterProvider.toNBT());
 		tag.put("holoStyle", holoStyle.toNBT());
+		tag.putString("holoStyleId", holoStyleId);
 		var ls = new NbtList();
 		for(HoloPanelConfig panel : this.panels) {
 			ls.add(panel.toNBT());
@@ -212,6 +235,19 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 		tag.put("holoPanels", ls);
 		inventory.toNBT(tag);
 
+	}
+
+	public void setHoloStyle(String styleId) {
+		if(styleId.equals("default")) {
+			this.holoStyle = HoloStyles.DEFAULT;
+			this.holoStyleId = "default";
+		} else {
+			if(HoloStyles.getKeys().contains(styleId)) {
+				this.holoStyle = HoloStyles.get(styleId);
+				this.holoStyleId = styleId;
+			}
+		}
+		Components.PLAYER_INVENTORY.sync(player);
 	}
 
 	public void setHoloPanels(HoloPanelConfig[] cfg) {

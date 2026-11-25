@@ -92,7 +92,7 @@ public class MaterialSet {
 
 	public MaterialSet add(int tier, String id, boolean is3D, MaterialItemFactory itemFactory) {
 		Identifier idd = GreenResurgence.asRessource("material_" + material + "_" + id);
-		var it = itemFactory.create(new OwoItemSettings().group(MItems.GROUP).tab(3), tier, id, material);
+		var it = itemFactory.create(new OwoItemSettings().group(MItems.GROUP).tab(4), tier, id, material);
 
 		items.put(idd, it);
 		if(is3D)

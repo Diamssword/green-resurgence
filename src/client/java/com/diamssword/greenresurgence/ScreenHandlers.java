@@ -26,6 +26,7 @@ public class ScreenHandlers {
 		//HandledScreens.register(Containers.ARMOR_TINKERER, ArmorTinkererContainerGui::new);
 		HandledScreens.register(Containers.ARMOR_TINKERER, ArmorEquipmentTinkererContainerGui::new);
 		HandledScreens.register(Containers.EQUIPMENT_TINKERER, EquipmentTinkererContainerGui::new);
+		HandledScreens.register(Containers.PIMPBOY_ITEM, PimpboyGui::new);
 
 	}
 }

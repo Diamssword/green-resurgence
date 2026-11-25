@@ -58,13 +58,13 @@ public class EquipmentTool extends StackBasedGeckoItem implements Equipment, Fab
 	};
 
 	public EquipmentTool(String category, String subCategory) {
-		super(new OwoItemSettings().maxCount(1).group(MItems.GROUP).tab(1).stackGenerator(generator));
+		super(new OwoItemSettings().maxCount(1).group(MItems.GROUP).tab(2).stackGenerator(generator));
 		this.category = category;
 		this.subCategory = subCategory;
 	}
 
 	public EquipmentTool(String category, String subCategory, Map<String, EffectLevel> baseEffects) {
-		super(new OwoItemSettings().maxCount(1).group(MItems.GROUP).tab(1).stackGenerator(generator));
+		super(new OwoItemSettings().maxCount(1).group(MItems.GROUP).tab(2).stackGenerator(generator));
 		this.category = category;
 		this.subCategory = subCategory;
 		this.baseUpgrades = baseEffects;

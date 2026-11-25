@@ -30,7 +30,7 @@ import java.util.List;
 
 public class VehicleToolKit extends Item {
 	public VehicleToolKit() {
-		super(new OwoItemSettings().group(MItems.GROUP).tab(0));
+		super(new OwoItemSettings().group(MItems.GROUP).tab(1));
 	}
 
 	private IGridContainer[] createContainers(ServerPlayerEntity player, VehicleWithInventory ve) {

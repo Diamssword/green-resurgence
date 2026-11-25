@@ -112,17 +112,17 @@ public class SurvivalStatsPanel extends InstancedSubPanel {
 		private void statLabel(FlowLayout panel1, FlowLayout panel2, String text, double v1, double v2) {
 			DecimalFormat df = new DecimalFormat("0.#");
 			panel1.child(new AdaptiveLabelComponent(scaler, ColorUtils.whiteTextTranslated(GreenResurgence.ID + ".gui.survival_inventory." + text)).verticalTextAlignment(VerticalAlignment.CENTER).sizing(Sizing.fill(100), Sizing.fixed(8)));
-			panel2.child(new AdaptiveLabelComponent(scaler1, ColorUtils.whiteText(df.format(v1) + "/" + df.format(v2))).verticalTextAlignment(VerticalAlignment.CENTER).lineHeight(8).sizing(Sizing.fill(100), Sizing.fixed(8)).margins(Insets.right(1)));
+			panel2.child(new AdaptiveLabelComponent(scaler, ColorUtils.whiteText(df.format(v1) + "/" + df.format(v2))).verticalTextAlignment(VerticalAlignment.CENTER).lineHeight(8).sizing(Sizing.fill(100), Sizing.fixed(8)).margins(Insets.right(1)));
 		}
 
 		private void statLabel(FlowLayout panel1, FlowLayout panel2, String text, int value) {
 			panel1.child(new AdaptiveLabelComponent(scaler, ColorUtils.whiteTextTranslated(GreenResurgence.ID + ".gui.survival_inventory." + text)).verticalTextAlignment(VerticalAlignment.CENTER).sizing(Sizing.fill(100), Sizing.fixed(8)));
-			panel2.child(new AdaptiveLabelComponent(scaler1, ColorUtils.whiteText(value + "")).verticalTextAlignment(VerticalAlignment.CENTER).lineHeight(8).sizing(Sizing.fill(100), Sizing.fixed(8)).margins(Insets.right(1)));
+			panel2.child(new AdaptiveLabelComponent(scaler, ColorUtils.whiteText(value + "")).verticalTextAlignment(VerticalAlignment.CENTER).lineHeight(8).sizing(Sizing.fill(100), Sizing.fixed(8)).margins(Insets.right(1)));
 		}
 
 		private void statLabel(FlowLayout panel1, FlowLayout panel2, String text, String value) {
 			panel1.child(new AdaptiveLabelComponent(scaler, ColorUtils.whiteTextTranslated(GreenResurgence.ID + ".gui.survival_inventory." + text)).verticalTextAlignment(VerticalAlignment.CENTER).sizing(Sizing.fill(100), Sizing.fixed(8)));
-			panel2.child(new AdaptiveLabelComponent(scaler1, ColorUtils.whiteTextTranslated(GreenResurgence.ID + ".gui.survival_inventory." + text + "." + value)).verticalTextAlignment(VerticalAlignment.CENTER).lineHeight(8).sizing(Sizing.fill(100), Sizing.fixed(8)).margins(Insets.right(1)));
+			panel2.child(new AdaptiveLabelComponent(scaler, ColorUtils.whiteTextTranslated(GreenResurgence.ID + ".gui.survival_inventory." + text + "." + value)).verticalTextAlignment(VerticalAlignment.CENTER).lineHeight(8).sizing(Sizing.fill(100), Sizing.fixed(8)).margins(Insets.right(1)));
 		}
 	}
 

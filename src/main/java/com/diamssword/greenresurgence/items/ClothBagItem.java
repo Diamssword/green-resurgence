@@ -27,7 +27,7 @@ public class ClothBagItem extends Item implements IGuiStackPacketReceiver {
 
 
 	public ClothBagItem() {
-		super(new OwoItemSettings().group(MItems.GROUP).tab(0).maxCount(1));
+		super(new OwoItemSettings().group(MItems.GROUP).tab(1).maxCount(1));
 	}
 
 	@Override

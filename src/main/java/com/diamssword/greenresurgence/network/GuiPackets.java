@@ -35,7 +35,8 @@ public class GuiPackets {
 		ImageBlock,
 		Stats,
 		FactionClaimAntenna,
-		ClothBagEditGui
+		ClothBagEditGui,
+		HoloStyleFloppy
 	}
 
 	public record GuiPacket(GUI gui, @Nullable BlockPos pos, int... extras) {
