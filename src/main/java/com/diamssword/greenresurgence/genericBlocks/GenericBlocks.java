@@ -194,6 +194,8 @@ public class GenericBlocks {
 		diams.create("computer_1", "computer_2").addSub(BlockType.PILLAR).setTransparency(Transparency.CUTOUT).disableGen(true).addGroup("computer");
 		diams.create("computer_portable").addSub(BlockType.PILLAR, ModelType.SLAB, HitBox.FIXED_SLAB).togglable().setTransparency(Transparency.NOTFULL).disableGen(true).addGroup("computer");
 		diams.create(allColors("computer_big_")).addSub(BlockType.PILLAR).setTransparency(Transparency.NOTFULL).disableGen(true).addGroup("computer");
+		//atm
+		diams.create("atm").addSub(BlockType.PILLAR).setTransparency(Transparency.OPAQUE).disableGen(true).sound(BlockSoundGroup.METAL);
 
 		diams.create("ladder_tall_foldable").addSub(BlockType.PILLAR).setTransparency(Transparency.NOTFULL).disableGen(true);
 		diams.create("paint_bucket_blue_red").addSub(BlockType.PILLAR, ModelType.PILLAR, HitBox.CARPET_FIXED).setTransparency(Transparency.CUTOUT).disableGen(true);
