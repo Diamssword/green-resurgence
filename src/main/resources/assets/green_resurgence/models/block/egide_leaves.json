@@ -1,0 +1,7 @@
+{
+	"parent": "green_resurgence:block/generic/parent_leaves_no_shade",
+	"textures": {
+		"leaves_1": "green_resurgence:block/nature/egide_leaves_1",
+		"leaves_2": "green_resurgence:block/nature/egide_leaves_2"
+	}
+}

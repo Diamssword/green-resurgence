@@ -1,0 +1,12 @@
+{
+  "variants": {
+   "": [
+          { "model": "green_resurgence:block/egide_leaves", "z": 5 },
+          { "model": "green_resurgence:block/egide_leaves", "x": 40, "y": -40, "z": 10 },
+          { "model": "green_resurgence:block/egide_leaves", "x": -35, "y": -15, "z": 160  },
+          { "model": "green_resurgence:block/egide_leaves", "x": -115, "y": 40, "z": -70 },
+          { "model": "green_resurgence:block/egide_leaves", "x": 20, "y": 65, "z": -10 },
+          { "model": "green_resurgence:block/egide_leaves", "x": -135, "y": 40, "z": -45 }
+        ]
+  }
+}

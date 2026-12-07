@@ -111,6 +111,8 @@ public class RenderersRegister {
 		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.ICE_COOLER_SHELF_LEFT, RenderLayer.getCutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.ICE_COOLER_SHELF_RIGHT, RenderLayer.getCutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.PLASTIC_TRASH_CAN_BROWN, RenderLayer.getCutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.EGIDE_LEAVES, RenderLayer.getCutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.EGIDE_VINES, RenderLayer.getCutout());
 
 
 		BlockEntityRendererFactories.register(MBlocks.LOOTED_BLOCK.getEntityType(), LootedBlockEntityRenderer::new);

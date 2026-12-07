@@ -3,6 +3,8 @@ package com.diamssword.greenresurgence;
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
 import com.diamssword.greenresurgence.blocks.*;
 import com.diamssword.greenresurgence.blocks.SpawnerBlock;
+import com.diamssword.greenresurgence.blocks.natural.EgideLeaves;
+import com.diamssword.greenresurgence.blocks.natural.EgideVines;
 import com.diamssword.greenresurgence.datagen.BlockLootGenerator;
 import com.diamssword.greenresurgence.datagen.ModelGenerator;
 import com.diamssword.greenresurgence.genericBlocks.GenericBlocks;
@@ -145,6 +147,11 @@ public class MBlocks implements BlockRegistryContainer {
 	public static final DeployableMachineBlock DEPLOYABLE_MACHINE_BLOCK = new DeployableMachineBlock(AbstractBlock.Settings.create().nonOpaque().dropsNothing().strength(99999, 99999).suffocates(Blocks::never));
 	@NoDrop
 	public static final SludgeBlock SLUDGE = new SludgeBlock(AbstractBlock.Settings.create().mapColor(MapColor.DARK_GREEN).replaceable().noCollision().ticksRandomly().sounds(BlockSoundGroup.SLIME).pistonBehavior(PistonBehavior.DESTROY));
+	@DiamsGroup
+	@ModelGen
+	public static final Block EGIDE_LEAVES = new EgideLeaves();
+	@DiamsGroup
+	public static final Block EGIDE_VINES = new EgideVines();
 
 	@Override
 	public void afterFieldProcessing() {

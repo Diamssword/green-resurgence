@@ -61,6 +61,8 @@
   "item.green_resurgence.holo_style_floppy": "Floppy Disk: HoloStyle[%s]",
   "item.green_resurgence.custom_holo_style_floppy": "Floppy Disk: HoloStyle[Custom]",
   "item.green_resurgence.pimpboy": "Pimpboy",
+  "block.green_resurgence.egide_leaves": "Egide Leaves",
+  "block.green_resurgence.egide_vines": "Egide Vines",
   "block.green_resurgence.connector": "Electric Post Connector",
   "block.green_resurgence.looted_block": "Looted Block",
   "block.green_resurgence.metro_corridor": "Metro Corridor",

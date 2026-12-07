@@ -1,0 +1,7 @@
+{
+	"parent": "green_resurgence:block/generic/parent_leaves_willow",
+	"textures": {
+		"leaves_1": "green_resurgence:block/nature/egide_vines_cross",
+		"leaves_2": "green_resurgence:block/nature/egide_vines_angled"
+	}
+}

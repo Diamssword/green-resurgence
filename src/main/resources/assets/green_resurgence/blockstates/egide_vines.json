@@ -1,0 +1,16 @@
+{
+    "variants": {
+        "toggle=1": [
+            { "model": "green_resurgence:block/egide/vines" },
+			{ "model": "green_resurgence:block/egide/vines_1", "y": 90 },
+			{ "model": "green_resurgence:block/egide/vines_2", "y": 180 },
+			{ "model": "green_resurgence:block/egide/vines_3", "y": 270 }
+        ],
+        "toggle=2": [
+          { "model": "green_resurgence:block/egide/vines_bottom" },
+          { "model": "green_resurgence:block/egide/vines_1_bottom", "y": 90 },
+          { "model": "green_resurgence:block/egide/vines_2_bottom", "y": 180 },
+          { "model": "green_resurgence:block/egide/vines_3_bottom", "y": 270 }
+        ]
+    }
+}
