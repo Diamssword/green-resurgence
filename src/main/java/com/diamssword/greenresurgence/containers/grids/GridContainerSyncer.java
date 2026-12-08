@@ -1,11 +1,10 @@
 package com.diamssword.greenresurgence.containers.grids;
 
+import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.blockEntities.ArmorTinkererBlockEntity;
-import com.diamssword.greenresurgence.containers.player.grids.ArmorGrid;
-import com.diamssword.greenresurgence.containers.player.grids.BagsGrid;
-import com.diamssword.greenresurgence.containers.player.grids.OffHandGrid;
-import com.diamssword.greenresurgence.containers.player.grids.PlayerGrid;
+import com.diamssword.greenresurgence.containers.player.grids.*;
 import com.diamssword.greenresurgence.utils.TriFunction;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
@@ -14,6 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 
 public class GridContainerSyncer {
 
@@ -28,12 +28,23 @@ public class GridContainerSyncer {
 	static {
 		registerGridSerializer(GridContainer.class, "basic", GridContainer::new);
 		registerGridSerializer(PlayerGrid.class, "player", PlayerGrid::unserializeWithRules);
+		registerGridSerializer(HotbarGrid.class, "hotbar", withPlayerOnClient(HotbarGrid::new, HotbarGrid::new));
 		registerGridSerializer(ArmorGrid.class, "playerArmor", ArmorGrid::new);
-		registerGridSerializer(OffHandGrid.class, "playerOffhand", OffHandGrid::new);
+		registerGridSerializer(OffHandGrid.class, "playerOffhand", withPlayerOnClient(OffHandGrid::new, OffHandGrid::new));
 		registerGridSerializer(BagsGrid.class, "bagSlots", BagsGrid::new);
 		registerGridSerializer(ContainerArmorGrid.class, "containerArmor", ContainerArmorGrid::new);
 		registerGridSerializer(ArmorTinkererBlockEntity.Grid.class, "containerArmorEq", ArmorTinkererBlockEntity.Grid::new);
 		registerGridSerializer(ExtractOnlyGrid.class, "extractOnly", ExtractOnlyGrid::new);
+	}
+
+	private static TriFunction<String, Integer, Integer, IGridContainer> withPlayerOnClient(BiFunction<String, PlayerEntity, IGridContainer> withPlayer, TriFunction<String, Integer, Integer, IGridContainer> without) {
+		return (name, w, h) -> {
+			var pl = GreenResurgence.clientHelper.getPlayer();
+			if(pl != null)
+				return withPlayer.apply(name, pl);
+			else
+				return without.accept(name, w, h);
+		};
 	}
 
 	public int count;

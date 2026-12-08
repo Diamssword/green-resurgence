@@ -4,10 +4,7 @@ import com.diamssword.characters.api.ICharacterStored;
 import com.diamssword.characters.api.http.ApiCharacterValues;
 import com.diamssword.greenresurgence.containers.*;
 import com.diamssword.greenresurgence.containers.grids.IGridContainer;
-import com.diamssword.greenresurgence.containers.player.grids.ArmorGrid;
-import com.diamssword.greenresurgence.containers.player.grids.BagsGrid;
-import com.diamssword.greenresurgence.containers.player.grids.OffHandGrid;
-import com.diamssword.greenresurgence.containers.player.grids.PlayerGrid;
+import com.diamssword.greenresurgence.containers.player.grids.*;
 import com.diamssword.greenresurgence.items.helpers.AbstractBackpackItem;
 import com.diamssword.greenresurgence.network.Channels;
 import com.diamssword.greenresurgence.network.InventoryPackets;
@@ -108,7 +105,7 @@ public class CustomPlayerInventory implements ICharacterStored {
 		List<IGridContainer> res = new ArrayList<>();
 
 		var hot = getHotBar();
-		res.add(new PlayerGrid("hotbar", hot, hot.size(), 1));
+		res.add(new HotbarGrid("hotbar", hot, hot.size(), 1));
 		if(!pickingOnly)
 			res.add(new OffHandGrid("offhand", getOffhand(), 1, 1));
 		res.add(new PlayerGrid("player", getMain(), 3, 3));
@@ -173,6 +170,7 @@ public class CustomPlayerInventory implements ICharacterStored {
 
 	public void fromNBT(NbtCompound tag, PlayerEntity player) {
 		this.parent = player;
+		cachedInventories.clear();
 		bags = new PlayerLinkedInventory(parent, 3);
 		if(tag.contains("accessories")) {bags.readNbtList(tag.getList("accessories", NbtElement.COMPOUND_TYPE));}
 		if(tag.contains("cursorStack")) {cursorStack = ItemStack.fromNbt(tag.getCompound("cursorStack"));}
