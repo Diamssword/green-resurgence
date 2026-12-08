@@ -32,16 +32,37 @@ import java.util.ArrayList;
 
 @Environment(EnvType.CLIENT)
 public class FlashlightLightBehavior implements DynamicLightBehavior {
+	private static final double EDGE_SOFTNESS_RATIO = 0.45;
+	private static final double MIN_EDGE_SOFTNESS = 1.5;
+	private static final double MAX_EDGE_SOFTNESS = 4.0;
+	// Clear the soft edge by one block. Keeping this tight avoids scheduling ss
+	// unnecessary neighbouring chunk rebuilds every tick.
+	private static final double BOUNDS_MARGIN = MAX_EDGE_SOFTNESS / 2.0 + 1.0;
+
+	// 2x2x2 samples per block. Averaging over the block volume stops the cone
+	// edge from snapping between neighbouring block centers on slopes and
+	// jagged terrain.
+	private static final double SAMPLE_RADIUS = 0.5;
+	private static final int SAMPLES = 8;
+
+	// Broad radial falloff from the beam center. The depth-only attenuation can
+	// make a slope facing the light brighter toward the cone rim, which reads
+	// as a bright ring just inside the soft edge.
+	private static final double RADIAL_FALLOFF = 0.6;
+
 	private final Entity entity;
 	private final float RADIUS = 8F;
 	private final float DEPTH = 20F;
 	private final float DISTANCE_DELTA = 3F;
 
 	private double prevX;
-	private double prevY;
+	private double prevEyeY;
 	private double prevZ;
 	private float prevYaw;
 	private float prevPitch;
+	private int prevChunkX = Integer.MIN_VALUE;
+	private int prevChunkY = Integer.MIN_VALUE;
+	private int prevChunkZ = Integer.MIN_VALUE;
 	private Matrix3d rotationMatrix;
 	private Vec2f offset;
 	private Matrix3d inverseRotationMatrix;
@@ -65,14 +86,46 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 		double z = pos.getZ() + 0.5;
 
 		Vector3d coord = this.worldToEntitySpace(new Vector3d(x, y, z));
-		// Signed distance field function for a vertical cone centered at (0, 0)
-		double sdf = Math.min(RADIUS * (0.5F - coord.y() / DEPTH) - Math.sqrt(coord.x() * coord.x() + coord.z() * coord.z()), DEPTH * 0.5F - Math.abs(coord.y()));
+		double light = 0.0;
 
-		double distance = DEPTH / 2.F - coord.y() - DISTANCE_DELTA;
-		double intensity = DEPTH / Math.pow(distance, 1.5);
-		double light = intensity * 15.F;
+		for(int sx = -1; sx <= 1; sx += 2) {
+			for(int sy = -1; sy <= 1; sy += 2) {
+				for(int sz = -1; sz <= 1; sz += 2) {
+					double sampleX = coord.x() + sx * SAMPLE_RADIUS;
+					double sampleY = coord.y() + sy * SAMPLE_RADIUS;
+					double sampleZ = coord.z() + sz * SAMPLE_RADIUS;
 
-		return clamp(smoothstep(sdf), 0.F, 1.F) * light;
+					// The back part of the SDF cone is behind the eye; the old s
+					// negative intensity suppressed it.
+					double distance = DEPTH / 2.F - sampleY - DISTANCE_DELTA;
+					if(distance <= 0.0)
+						continue;
+
+					double coneRadius = RADIUS * (0.5F - sampleY / DEPTH);
+					double sdf = Math.min(
+							coneRadius - Math.sqrt(sampleX * sampleX + sampleZ * sampleZ),
+							DEPTH * 0.5F - Math.abs(sampleY)
+					);
+
+					// The cone edge used to fade over a single block, which reads as a
+					// hard halo while moving. Use a wider penumbra that scales with the
+					// local cone radius, centered on the original cone surface.
+					double softness = clamp(
+							coneRadius * EDGE_SOFTNESS_RATIO,
+							MIN_EDGE_SOFTNESS,
+							MAX_EDGE_SOFTNESS
+					);
+					double edge = smoothstep(0.5 + sdf / softness);
+					double radial = Math.sqrt(sampleX * sampleX + sampleZ * sampleZ);
+					double normalizedRadius = clamp(radial / Math.max(coneRadius, 1.0e-4), 0.0, 1.0);
+					double radialFalloff = 1.0 - RADIAL_FALLOFF * normalizedRadius * normalizedRadius;
+					double intensity = DEPTH / (distance * Math.sqrt(distance));
+					light += edge * radialFalloff * Math.min(intensity * 15.F, 15.0);
+				}
+			}
+		}
+
+		return clamp(light / SAMPLES, 0.0, 15.0);
 	}
 
 	public static double clamp(double value, double min, double max) {
@@ -104,8 +157,14 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 	public @NotNull BoundingBox getBoundingBox() {
 		// To calculate the bounding box, we create a cuboid in entity space encapsulating the entire source, then transform it to world space.
 		// We then calculate the larger xyz aligned cuboid encapsulating the first one by taking the minimum and maximum of each x and y coordinate.
-		var horizontalValues = new double[]{-RADIUS, RADIUS};
-		var yValues = new double[]{-Math.ceil(DEPTH / 2), Math.floor(DEPTH / 2)};
+		var horizontalValues = new double[]{
+				-RADIUS - BOUNDS_MARGIN,
+				RADIUS + BOUNDS_MARGIN
+		};
+		var yValues = new double[]{
+				-Math.ceil(DEPTH / 2) - BOUNDS_MARGIN,
+				Math.floor(DEPTH / 2) + BOUNDS_MARGIN
+		};
 		var vectors = new ArrayList<Vector3d>();
 
 		for(double x : horizontalValues) {
@@ -116,58 +175,63 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 			}
 		}
 
-		double minX = Double.MAX_VALUE;
 		double minY = Double.MAX_VALUE;
-		double minZ = Double.MAX_VALUE;
-		double maxX = -Double.MAX_VALUE;
 		double maxY = -Double.MAX_VALUE;
-		double maxZ = -Double.MAX_VALUE;
 
 		for(var vector : vectors) {
-			if(vector.x() < minX) {
-				minX = vector.x();
-			}
-			if(vector.y() < minY) {
-				minY = vector.y();
-			}
-			if(vector.z() < minZ) {
-				minZ = vector.z();
-			}
-			if(vector.x() > maxX) {
-				maxX = vector.x();
-			}
-			if(vector.y() > maxY) {
-				maxY = vector.y();
-			}
-			if(vector.z() > maxZ) {
-				maxZ = vector.z();
-			}
+			minY = Math.min(minY, vector.y());
+			maxY = Math.max(maxY, vector.y());
 		}
 
+		// Keep the horizontal box stable for the whole player chunk. The
+		// behaviour's light only reaches ~10 blocks, so one chunk of margin
+		// covers every light-bearing chunk. Crossing a chunk boundary then
+		// only adds/removes distant, dark chunks instead of resetting the
+		// chunks that contain the visible edge.
+		int chunkX = entity.getBlockX() >> 4;
+		int chunkZ = entity.getBlockZ() >> 4;
+		int boxMinX = (chunkX - 1) << 4;
+		int boxMaxX = ((chunkX + 2) << 4) - 1;
+		int boxMinZ = (chunkZ - 1) << 4;
+		int boxMaxZ = ((chunkZ + 2) << 4) - 1;
+
 		return new BoundingBox(
-				MathHelper.floor(minX),
+				boxMinX,
 				MathHelper.floor(minY),
-				MathHelper.floor(minZ),
-				MathHelper.ceil(maxX),
+				boxMinZ,
+				boxMaxX,
 				MathHelper.ceil(maxY),
-				MathHelper.ceil(maxZ)
+				boxMaxZ
 		);
 	}
 
 	@Override
 	public boolean hasChanged() {
-		if(
-				Math.abs(entity.getX() - this.prevX) >= 0.1
-						|| Math.abs(entity.getY() - this.prevY) >= 0.1
-						|| Math.abs(entity.getZ() - this.prevZ) >= 0.1
-						|| Math.abs(entity.getYaw() - this.prevYaw) >= 0.1
-						|| Math.abs(entity.getPitch() - this.prevPitch) >= 0.1
-		) {
+		// Use total movement (0.05 blocks) instead of per-axis movement, and
+		// track eye height so crouching/swimming updates the cone origin.
+		double dx = entity.getX() - this.prevX;
+		double dy = entity.getEyeY() - this.prevEyeY;
+		double dz = entity.getZ() - this.prevZ;
+		float dyaw = Math.abs(entity.getYaw() - this.prevYaw);
+		float dpitch = Math.abs(entity.getPitch() - this.prevPitch);
+		int chunkX = entity.getBlockX() >> 4;
+		int chunkY = entity.getBlockY() >> 4;
+		int chunkZ = entity.getBlockZ() >> 4;
+
+		if(dx * dx + dy * dy + dz * dz >= 0.0025
+				|| dyaw >= 0.05F
+				|| dpitch >= 0.05F
+				|| chunkX != this.prevChunkX
+				|| chunkY != this.prevChunkY
+				|| chunkZ != this.prevChunkZ) {
 			this.prevX = entity.getX();
-			this.prevY = entity.getY();
+			this.prevEyeY = entity.getEyeY();
 			this.prevZ = entity.getZ();
 			this.prevYaw = entity.getYaw();
 			this.prevPitch = entity.getPitch();
+			this.prevChunkX = chunkX;
+			this.prevChunkY = chunkY;
+			this.prevChunkZ = chunkZ;
 
 			this.computeMatrices();
 
@@ -197,7 +261,7 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 
 	// ! mutates !
 	private Vector3d entityToWorldSpace(Vector3d in) {
-		in.y -= -1 + DEPTH / 2 - DISTANCE_DELTA;
+		in.y -= offset.x + DEPTH / 2 - DISTANCE_DELTA;
 		in.mul(this.inverseRotationMatrix);
 		in.add(entity.getX(), entity.getEyeY(), entity.getZ());
 
