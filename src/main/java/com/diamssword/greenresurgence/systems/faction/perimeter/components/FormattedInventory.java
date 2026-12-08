@@ -85,14 +85,17 @@ public class FormattedInventory implements Inventory {
 	public ItemStack removeStack(int slot, int amount) {
 		var stack = getDisplayInSlot(slot);
 		var s1 = findStackInParent(stack);
-		var re = parent.removeStack(s1, amount);
-		if(re.getCount() < amount) {
-			s1 = findStackInParent(stack);
-			var re1 = parent.removeStack(s1, amount - re.getCount());
-			re.setCount(re.getCount() + re1.getCount());
+		if(s1 > -1) {
+			var re = parent.removeStack(s1, amount);
+			if(re.getCount() < amount) {
+				s1 = findStackInParent(stack);
+				var re1 = parent.removeStack(s1, amount - re.getCount());
+				re.setCount(re.getCount() + re1.getCount());
+			}
+			return re;
 		}
+		return ItemStack.EMPTY;
 
-		return re;
 	}
 
 	@Override

@@ -165,9 +165,10 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 			var b = max != h.getSize();
 			h.setStacks(ls);
 
-			root.onChildMutated(h);
+
 			h.setSelected(client.player.getInventory().selectedSlot);
 			if(b) {
+				root.onChildMutated(h);
 				this.resize(client, 0, 0);
 				this.resize(client, client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
 			}

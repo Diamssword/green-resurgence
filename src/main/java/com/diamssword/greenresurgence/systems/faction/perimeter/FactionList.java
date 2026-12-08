@@ -112,7 +112,8 @@ public class FactionList implements ServerTickingComponent {
 		var ls = guilds.stream().filter(v -> v.getOwner().isPlayer() && v.getOwner().getId().equals(playerID));
 		var f = ls.findFirst();
 		if(f.isEmpty() && !ownerOnly) {
-			f = guilds.stream().filter(v -> v.getMembers().contains(playerID)).findFirst();
+			var m = new FactionMember(playerID, "Notch", false);
+			f = guilds.stream().filter(v -> v.getMembers().contains(m)).findFirst();
 		}
 		return f;
 	}

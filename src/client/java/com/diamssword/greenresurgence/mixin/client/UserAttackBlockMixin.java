@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ClientPlayerInteractionManager.class)
 public class UserAttackBlockMixin {
-	@Inject(at = @At("HEAD"), method = "attackBlock")
+	@Inject(at = @At("HEAD"), method = "attackBlock", cancellable = true)
 	private void attackBlock(BlockPos pos, Direction direction, CallbackInfoReturnable<Boolean> cir) {
-		AttackBlockCallback.EVENT.invoker().interact(pos,direction);
+		cir.setReturnValue(AttackBlockCallback.EVENT.invoker().interact(pos, direction).isAccepted());
 	}
 }

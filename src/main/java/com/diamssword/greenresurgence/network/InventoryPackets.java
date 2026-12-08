@@ -17,8 +17,10 @@ public class InventoryPackets {
 		Channels.MAIN.registerServerbound(InventoryPackets.SyncCreativeHotbar.class, (msg, ctx) -> {
 			if(ctx.player().isCreative()) {
 				var inv = ctx.player().getComponent(Components.PLAYER_INVENTORY);
+				var bar = inv.getInventory().getHotBar();
 				for(int i = 0; i < msg.stacks.length; i++) {
-					inv.getInventory().getHotBar().setStack(i, msg.stacks[i]);
+					if(i < bar.size())
+						bar.setStack(i, msg.stacks[i]);
 				}
 			}
 

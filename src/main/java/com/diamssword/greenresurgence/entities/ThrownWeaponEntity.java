@@ -160,7 +160,7 @@ public class ThrownWeaponEntity extends PersistentProjectileEntity {
 		}
 
 		this.dealtDamage = nbt.getBoolean("DealtDamage");
-		this.dataTracker.set(LOYALTY, nbt.getByte("Loyalty"));
+		this.dataTracker.set(LOYALTY, nbt.getByte("loyalty"));
 	}
 
 	@Override

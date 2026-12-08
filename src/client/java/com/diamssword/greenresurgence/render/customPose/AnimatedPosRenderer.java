@@ -48,7 +48,7 @@ public class AnimatedPosRenderer implements ICustomPoseRenderer {
 		model.leftSleeve.copyTransform(model.leftArm);
 		model.rightSleeve.copyTransform(model.rightArm);
 		model.leftPants.copyTransform(model.leftLeg);
-		model.rightPants.copyTransform(model.rightPants);
+		model.rightPants.copyTransform(model.rightLeg);
 		model.hat.copyTransform(model.head);
 		model.jacket.copyTransform(model.body);
 	}

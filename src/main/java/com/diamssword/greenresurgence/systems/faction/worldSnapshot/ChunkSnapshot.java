@@ -51,8 +51,8 @@ public class ChunkSnapshot implements Component {
 	@Override
 	public void writeToNbt(NbtCompound tag) {
 		var ls = new NbtList();
-		var nb = new NbtCompound();
 		blocks.forEach((p, b) -> {
+			var nb = new NbtCompound();
 			nb.putLong("pos", p.asLong());
 			nb.put("state", NbtHelper.fromBlockState(b));
 			var tile = tiles.get(p);

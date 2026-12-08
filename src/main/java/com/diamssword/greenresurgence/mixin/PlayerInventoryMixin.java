@@ -45,6 +45,7 @@ public abstract class PlayerInventoryMixin {
 			int j = (this.selectedSlot + i) % max;
 			if(this.main.get(j).isEmpty()) {
 				cir.setReturnValue(j);
+				return;
 			}
 		}
 
@@ -52,6 +53,7 @@ public abstract class PlayerInventoryMixin {
 			int j = (this.selectedSlot + ix) % max;
 			if(!this.main.get(j).hasEnchantments()) {
 				cir.setReturnValue(j);
+				return;
 			}
 		}
 		cir.setReturnValue(this.selectedSlot);

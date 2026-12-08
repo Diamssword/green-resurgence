@@ -127,7 +127,7 @@ public class MultiEquipmentTinkererBlockEntity extends BlockEntity {
 			currentTools[index] = inventory.getStack(index).getItem();
 			IEquipmentDef edef = null;
 			if(currentTools[index] instanceof IEquipementItem eqi) {
-				edef = eqi.getEquipment(inventory.getStack(0)).getEquipment();
+				edef = eqi.getEquipment(inventory.getStack(index)).getEquipment();
 			} else if(currentTools[index] instanceof IEquipmentBlueprint bp) {
 				edef = bp.getEquipment();
 			}

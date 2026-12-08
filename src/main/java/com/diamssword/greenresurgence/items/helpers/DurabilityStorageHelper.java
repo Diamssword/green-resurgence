@@ -120,7 +120,10 @@ public class DurabilityStorageHelper extends ItemStorageHelper {
 					d = getIteMaxDamage(st);
 					reste += a - m;
 				}
-				st.setDamage(d);
+				if(st.getItem() instanceof StackableDamagableItem) {
+					StackableDamagableItem.setDamage(st, d);
+				} else
+					st.setDamage(d);
 				if(getItemDamage(st) >= getIteMaxDamage(st)) {
 					inv.setStack(i, ItemStack.EMPTY);
 				}

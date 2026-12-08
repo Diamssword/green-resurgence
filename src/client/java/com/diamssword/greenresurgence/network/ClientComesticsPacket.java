@@ -4,14 +4,17 @@ public class ClientComesticsPacket {
 	public static void init() {
 		Channels.MAIN.registerClientbound(PosesPackets.LiftOtherPlayer.class, (msg, ctx) -> {
 			var player = ctx.runtime().world.getPlayerByUuid(msg.player());
-			if (msg.carried())
-				ctx.player().startRiding(player);
-			else
-				player.startRiding(ctx.player(), true);
+			if(player != null) {
+				if(msg.carried())
+					ctx.player().startRiding(player);
+				else
+					player.startRiding(ctx.player(), true);
+			}
 		});
 		Channels.MAIN.registerClientbound(PosesPackets.DismountedPlayerNotify.class, (msg, ctx) -> {
 			var player = ctx.runtime().world.getPlayerByUuid(msg.player());
-			player.dismountVehicle();
+			if(player != null)
+				player.dismountVehicle();
 		});
 
 	}

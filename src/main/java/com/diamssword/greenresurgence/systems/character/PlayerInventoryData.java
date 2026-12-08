@@ -81,7 +81,7 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 	}
 
 	public ItemStack getBag(int index) {
-		if(index < bags.size())
+		if(index > -1 && index < bags.size())
 			return bags.get(index);
 		return ItemStack.EMPTY;
 	}

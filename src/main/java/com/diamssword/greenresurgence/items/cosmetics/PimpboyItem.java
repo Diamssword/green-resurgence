@@ -80,10 +80,11 @@ public class PimpboyItem extends Item implements IGuiStackPacketReceiver {
 		@Override
 		public void onClosed(PlayerEntity player) {
 			super.onClosed(player);
-			var st = this.getInventory("pimpboy").getInventory().getStack(0);
-			if(!player.giveItemStack(st))
-				player.dropItem(st, true);
-
+			if(!player.getWorld().isClient) {
+				var st = this.getInventory("pimpboy").getInventory().getStack(0);
+				if(!player.giveItemStack(st))
+					player.dropItem(st, true);
+			}
 		}
 
 		@Override

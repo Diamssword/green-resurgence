@@ -134,9 +134,11 @@ public class GuildPackets {
 
 					}
 				} else {
-					if(g.get().addRole(msg.role))
-						Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "addRole", msg.role.getName()));
-					else
+					var m = new FactionMember(ctx.player());
+					if(g.get().isAllowed(m, Perms.EDIT_ROLE)) {
+						if(g.get().addRole(msg.role))
+							Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "addRole", msg.role.getName()));
+					} else
 						Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "errEditRole", Text.translatable("message.green_resurgence.guild.packet.role.edit.error.name")));
 				}
 

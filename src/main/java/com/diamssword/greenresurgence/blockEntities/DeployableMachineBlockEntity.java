@@ -82,7 +82,7 @@ public class DeployableMachineBlockEntity extends BlockEntity {
 		if(nbt.contains("nextMachine") && nbt.contains("direction")) {
 			DeployingMachines.instantiate(nbt.getString("nextMachine"), pos, Direction.byId(nbt.getInt("direction"))).ifPresent(m -> {
 				this.nextMachine = m;
-				this.nextMachine.setExtraDatas(nbt.getCompound("machineExtra"));
+				this.nextMachine.setExtraDatas(nbt.getCompound("newMachineExtra"));
 			});
 		}
 	}

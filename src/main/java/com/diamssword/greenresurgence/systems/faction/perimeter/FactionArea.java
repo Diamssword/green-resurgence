@@ -87,7 +87,7 @@ public class FactionArea {
 		tag.put("storage", t1);
 		var t2 = new NbtCompound();
 		energyStorage.toNBT(t2);
-		tag.put("energy", t1);
+		tag.put("energy", t2);
 	}
 
 	public FactionTerrainStorage getStorage() {

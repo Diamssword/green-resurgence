@@ -144,7 +144,7 @@ public class BoxRenderers {
 					DebugRenderer.drawString(ctx.matrixStack(), store1, b.getMiddle().toString(), p1.getX(), p1.getY() - 1, p1.getZ(), 0xffffff, 0.1f, true, 0, true);
 					drawStructureBox(ctx, consumers, new Vec3d(b.getRight().getMinX(), b.getRight().getMinY(), b.getRight().getMinZ()), Vec3d.of(b.getRight().getDimensions().add(1, 1, 1)), red, green, blue, 1);
 				});
-			} else if(ClaimAntennaGui.viewBounds && mc.player != null) {
+			} else if(ClaimAntennaGui.viewBounds && mc.player != null && CurrentZonePacket.currentZone != null) {
 				CurrentZonePacket.currentZone.zones.forEach(z -> {
 					var b = z.getBounds();
 					if(b.getCenter().isWithinDistance(mc.cameraEntity.getPos(), 128)) {

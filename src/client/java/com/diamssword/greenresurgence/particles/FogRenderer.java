@@ -68,9 +68,13 @@ public class FogRenderer {
 	}
 
 	public static void updateFog(ClientWorld clientWorld) {
+		var ls = new ArrayList<FogArea>();
 		for(FogArea area : areas) {
+			if(area.isDead())
+				ls.add(area);
 			area.tick(clientWorld);
 		}
+		areas.removeAll(ls);
 		SporeParticle.globalWindTick();
 
 	}

@@ -37,6 +37,7 @@ Usage:
 Options:
   -w, --workflow <name>   Workflow to run (default: ${DEFAULT_WORKFLOW})
   -o, --out <path>        Copy the result here (project-relative or absolute)
+  -i, --image <path>      Reference image (repeatable; workflows with $IMAGE slots)
       --prompt <text>     Prompt (alternative to positional arguments)
   -y, --yes               Actually spend credits (default is a dry run)
   -f, --force             Regenerate even if this prompt is cached; allow overwrite
@@ -55,6 +56,7 @@ Examples:
   node .opencode/skills/pixel-art/scripts/generate.mjs "rusted atm casing"
   node .opencode/skills/pixel-art/scripts/generate.mjs --yes "rusted atm casing"
   node .opencode/skills/pixel-art/scripts/generate.mjs -w krea2_pixel_nobg --out textures/item/atm_card.png "atm card icon"
+  node .opencode/skills/pixel-art/scripts/generate.mjs -w krea2_refmix --image subject.png --image style.png --out refmix.png "the subject from Picture 1 in the style of Picture 2"
 `;
 
 function fail(message) {
@@ -66,6 +68,7 @@ function parseArgs(argv) {
     workflow: DEFAULT_WORKFLOW,
     out: null,
     prompt: null,
+    images: [],
     yes: false,
     force: false,
     noCopy: false,
@@ -86,6 +89,11 @@ function parseArgs(argv) {
     }
     if (a === "--workflow" || a === "-w") opts.workflow = argv[++i];
     else if (a === "--out" || a === "-o") opts.out = argv[++i];
+    else if (a === "--image" || a === "-i") {
+      const image = argv[++i];
+      if (!image) fail("--image requires a path");
+      opts.images.push(image);
+    }
     else if (a === "--prompt") opts.prompt = argv[++i];
     else if (a === "--yes" || a === "-y") opts.yes = true;
     else if (a === "--force" || a === "-f") opts.force = true;
@@ -113,16 +121,35 @@ function assertCli() {
   }
 }
 
+function countImageSlots(value) {
+  let max = 0;
+  const scan = (item) => {
+    if (typeof item === "string") {
+      for (const match of item.matchAll(/\$IMAGE(\d+)/g)) {
+        max = Math.max(max, Number(match[1]));
+      }
+    } else if (Array.isArray(item)) {
+      item.forEach(scan);
+    } else if (item && typeof item === "object") {
+      Object.values(item).forEach(scan);
+    }
+  };
+  scan(value);
+  return max;
+}
+
 function describeWorkflow(json) {
   const nodes = Object.values(json || {});
   const refiner = nodes.find((n) => n && n.class_type === "Krea2PixelArtRefiner");
+  const latent = nodes.find((n) => n && n.class_type === "EmptyLatentImage");
   const save = nodes.find((n) => n && n.class_type === "SaveImage");
   const transparent = nodes.some((n) => n && n.class_type === "RemoveBackground");
   return {
-    width: refiner?.inputs?.width ?? null,
-    height: refiner?.inputs?.height ?? null,
+    width: refiner?.inputs?.width ?? latent?.inputs?.width ?? null,
+    height: refiner?.inputs?.height ?? latent?.inputs?.height ?? null,
     colors: refiner?.inputs?.colors ?? null,
     transparent,
+    referenceSlots: countImageSlots(nodes),
     filenamePrefix: save?.inputs?.filename_prefix ?? null,
   };
 }
@@ -146,8 +173,13 @@ function formatWorkflow(meta) {
   if (!meta) return "";
   const size = meta.width && meta.height ? `${meta.width}x${meta.height}` : "unknown size";
   const colors = meta.colors ? `, ${meta.colors} colors` : "";
-  const alpha = meta.transparent ? ", transparent" : ", opaque";
-  return `${size}${colors}${alpha}`;
+  const refs = meta.referenceSlots ? `, ${meta.referenceSlots} refs` : "";
+  const alpha = meta.referenceSlots
+    ? ""
+    : meta.transparent
+      ? ", transparent"
+      : ", opaque";
+  return `${size}${colors}${refs}${alpha}`;
 }
 
 function loadState() {
@@ -235,13 +267,17 @@ function findOutputPaths(stdout) {
   return paths;
 }
 
-function runCli(opts) {
+function runCli(opts, imagePaths = []) {
   return new Promise((resolve, reject) => {
     const env = { ...process.env };
     if (Number.isFinite(opts.timeout) && opts.timeout > 0) {
       env.RUNPOD_TIMEOUT_SECONDS = String(opts.timeout);
     }
-    const child = spawn("bun", ["run", "cli.ts", opts.workflow, opts.prompt], {
+    const args = ["run", "cli.ts", opts.workflow, opts.prompt];
+    for (const imagePath of imagePaths) {
+      args.push("--image", imagePath);
+    }
+    const child = spawn("bun", args, {
       cwd: CLI_DIR,
       env,
       stdio: ["ignore", "pipe", "pipe"],
@@ -267,7 +303,7 @@ function copyResult(source, out) {
   fs.copyFileSync(source, out);
 }
 
-function printPlan({ opts, meta, key, cacheHit, used, max, blocked, predictedOut }) {
+function printPlan({ opts, meta, key, cacheHit, used, max, blocked, predictedOut, images = [] }) {
   if (opts.json) {
     console.log(JSON.stringify({
       ok: true,
@@ -277,6 +313,7 @@ function printPlan({ opts, meta, key, cacheHit, used, max, blocked, predictedOut
       workflow: opts.workflow,
       workflowMeta: meta,
       prompt: opts.prompt,
+      images,
       cache: cacheHit ? "hit" : "miss",
       budget: { used, max, date: todayKey() },
       blocked: blocked || null,
@@ -286,9 +323,10 @@ function printPlan({ opts, meta, key, cacheHit, used, max, blocked, predictedOut
     return;
   }
 
-  console.log("Pixel-art generation plan (dry run — no credits spent)");
+  console.log("Generation plan (dry run — no credits spent)");
   console.log(`  Workflow: ${opts.workflow} (${formatWorkflow(meta)})`);
   console.log(`  Prompt:   ${opts.prompt}`);
+  if (images.length) console.log(`  Images:   ${images.join(", ")}`);
   console.log(`  Cache:    ${cacheHit ? "hit (run without --force to reuse)" : "miss"}`);
   console.log(`  Budget:   ${used}/${max} used today`);
   if (blocked) console.log(`  Blocked:  ${blocked}`);
@@ -301,7 +339,7 @@ function printPlan({ opts, meta, key, cacheHit, used, max, blocked, predictedOut
   }
 }
 
-function printReuse({ opts, meta, source, out, used, max }) {
+function printReuse({ opts, meta, source, out, used, max, images = [] }) {
   const file = out || source;
   if (opts.json) {
     console.log(JSON.stringify({
@@ -312,6 +350,7 @@ function printReuse({ opts, meta, source, out, used, max }) {
       workflow: opts.workflow,
       workflowMeta: meta,
       prompt: opts.prompt,
+      images,
       source,
       file: rel(file),
       out: out ? rel(out) : null,
@@ -321,13 +360,14 @@ function printReuse({ opts, meta, source, out, used, max }) {
   }
   console.log("Reused cached generation (no credits spent)");
   console.log(`  Source: ${source}`);
+  if (images.length) console.log(`  Images: ${images.join(", ")}`);
   if (out) console.log(`  Output: ${rel(out)}`);
   console.log(`  Budget: ${used}/${max} used today`);
   console.log("");
   console.log(rel(file));
 }
 
-function printSuccess({ opts, meta, source, out, used, max }) {
+function printSuccess({ opts, meta, source, out, used, max, images = [] }) {
   const file = out || source;
   if (opts.json) {
     console.log(JSON.stringify({
@@ -338,6 +378,7 @@ function printSuccess({ opts, meta, source, out, used, max }) {
       workflow: opts.workflow,
       workflowMeta: meta,
       prompt: opts.prompt,
+      images,
       source,
       file: rel(file),
       out: out ? rel(out) : null,
@@ -347,6 +388,7 @@ function printSuccess({ opts, meta, source, out, used, max }) {
   }
   console.log("Generated image");
   console.log(`  Workflow: ${opts.workflow} (${formatWorkflow(meta)})`);
+  if (images.length) console.log(`  Images:   ${images.join(", ")}`);
   console.log(`  Source:   ${source}`);
   if (out) console.log(`  Output:   ${rel(out)}`);
   console.log(`  Budget:   ${used}/${max} used today`);
@@ -396,8 +438,41 @@ async function main() {
   }
   const meta = describeWorkflow(JSON.parse(fs.readFileSync(workflowPath, "utf8")));
 
+  const imagePaths = opts.images.map((image) => path.resolve(PROJECT_ROOT, image));
+
+  for (const imagePath of imagePaths) {
+    if (!fs.existsSync(imagePath)) {
+      fail(`Reference image not found: ${imagePath}`);
+    }
+  }
+
+  if (meta.referenceSlots > 0 && imagePaths.length === 0) {
+    fail(
+      `Workflow "${opts.workflow}" expects up to ${meta.referenceSlots} reference image(s). Pass --image <path>.`
+    );
+  }
+
+  if (imagePaths.length > meta.referenceSlots) {
+    fail(
+      `Workflow "${opts.workflow}" has ${meta.referenceSlots} image slot(s), but ${imagePaths.length} image(s) were provided.`
+    );
+  }
+
+  const images = imagePaths.map(rel);
+
+  const cacheParts = [opts.workflow, opts.prompt];
+
+  if (imagePaths.length > 0) {
+    const imageHashes = imagePaths
+      .map((imagePath) =>
+        crypto.createHash("sha256").update(fs.readFileSync(imagePath)).digest("hex")
+      )
+      .join(":");
+    cacheParts.push(imageHashes);
+  }
+
   const key = crypto.createHash("sha256")
-    .update(`${opts.workflow}\n${opts.prompt}`)
+    .update(cacheParts.join("\n"))
     .digest("hex");
   const state = loadState();
   const today = todayKey();
@@ -429,7 +504,7 @@ async function main() {
       cached.out = out;
       cached.lastUsedAt = new Date().toISOString();
       saveState(state);
-      printReuse({ opts, meta, source, out, used, max });
+      printReuse({ opts, meta, source, out, used, max, images });
       return;
     }
   }
@@ -451,6 +526,7 @@ async function main() {
       max,
       blocked: budgetBlocked,
       predictedOut,
+      images,
     });
     return;
   }
@@ -465,7 +541,7 @@ async function main() {
     console.error(`Warning: bypassing the daily cap (${used}/${max}).`);
   }
 
-  const result = await runCli(opts);
+  const result = await runCli(opts, imagePaths);
   if (result.code !== 0) {
     const tail = (result.stderr || result.stdout).split(/\r?\n/).filter(Boolean).slice(-12).join("\n");
     fail(`RunPod CLI exited with code ${result.code}${tail ? `:\n${tail}` : ""}`);
@@ -495,6 +571,7 @@ async function main() {
   state.entries[key] = {
     workflow: opts.workflow,
     prompt: opts.prompt,
+    images,
     source,
     out,
     createdAt: now,
@@ -503,7 +580,7 @@ async function main() {
   state.usage[today] = used + 1;
   saveState(state);
 
-  printSuccess({ opts, meta, source, out, used: used + 1, max });
+  printSuccess({ opts, meta, source, out, used: used + 1, max, images });
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

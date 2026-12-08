@@ -22,8 +22,8 @@ public class Keybinds {
 	private static final String CAT = "category." + GreenResurgence.ID;
 	private static final String K = "key." + GreenResurgence.ID;
 	private static final MinecraftClient client = MinecraftClient.getInstance();
-	public static KeyBinding FACTION_INV = registerOnPress(new KeyBinding(K + ".base_inv", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, CAT), () -> Channels.MAIN.clientHandle().send(new GuiPackets.KeyPress(GuiPackets.KEY.Inventory)));
-	public static KeyBinding FACTION_MAIN = registerOnPress(new KeyBinding(K + ".faction", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F, CAT), () -> {
+	public static KeyBinding FACTION_INV = registerOnTap(new KeyBinding(K + ".base_inv", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, CAT), 5, () -> Channels.MAIN.clientHandle().send(new GuiPackets.KeyPress(GuiPackets.KEY.Inventory)));
+	public static KeyBinding FACTION_MAIN = registerOnTap(new KeyBinding(K + ".faction", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F, CAT), 5, () -> {
 		if(CurrentZonePacket.myGuild != null)
 			client.setScreen(new FactionMainGui(CurrentZonePacket.myGuild.id(), CurrentZonePacket.myGuild.name()));
 	});
@@ -51,11 +51,12 @@ public class Keybinds {
 		return key;
 	}
 
-	public static KeyBinding registerOnRelease(KeyBinding key, Runnable callback) {
+	public static KeyBinding registerOnPress(KeyBinding key, Runnable callback) {
 
 		bindings.put(key, () -> {
-			if(key.wasPressed())
+			if(key.wasPressed()) {
 				callback.run();
+			}
 		});
 		return key;
 	}
@@ -74,7 +75,7 @@ public class Keybinds {
 		return key;
 	}
 
-	public static KeyBinding registerOnPress(KeyBinding key, Runnable callback) {
+	public static KeyBinding registerContinuous(KeyBinding key, Runnable callback) {
 
 		bindings.put(key, () -> {
 			if(key.isPressed())

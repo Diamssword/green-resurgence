@@ -119,7 +119,7 @@ public class RecipeLoader implements SimpleSynchronousResourceReloadListener {
 					if(jsonElement.has("type")) {
 						var type = jsonElement.get("type").getAsString();
 						var providerF = recipesProviders.get(type);
-						if(recipesProviders != null) {
+						if(providerF != null) {
 							var provider = providerF.get();
 							provider.fromJson(jsonElement);
 							var id1 = new Identifier(id.getNamespace(), id.getPath().substring(id.getPath().indexOf("/") + 1));

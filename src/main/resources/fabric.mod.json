@@ -52,7 +52,7 @@
     "character_sheet": ">=2.0.2"
   },
   "suggests": {
-    "another-mod": "*"
+
   },
   "custom": {
     "cardinal-components": [
