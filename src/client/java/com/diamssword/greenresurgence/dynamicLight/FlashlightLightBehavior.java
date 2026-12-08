@@ -175,33 +175,33 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 			}
 		}
 
+		double minX = Double.MAX_VALUE;
 		double minY = Double.MAX_VALUE;
+		double minZ = Double.MAX_VALUE;
+		double maxX = -Double.MAX_VALUE;
 		double maxY = -Double.MAX_VALUE;
+		double maxZ = -Double.MAX_VALUE;
 
 		for(var vector : vectors) {
+			minX = Math.min(minX, vector.x());
 			minY = Math.min(minY, vector.y());
+			minZ = Math.min(minZ, vector.z());
+			maxX = Math.max(maxX, vector.x());
 			maxY = Math.max(maxY, vector.y());
+			maxZ = Math.max(maxZ, vector.z());
 		}
 
-		// Keep the horizontal box stable for the whole player chunk. The
-		// behaviour's light only reaches ~10 blocks, so one chunk of margin
-		// covers every light-bearing chunk. Crossing a chunk boundary then
-		// only adds/removes distant, dark chunks instead of resetting the
-		// chunks that contain the visible edge.
-		int chunkX = entity.getBlockX() >> 4;
-		int chunkZ = entity.getBlockZ() >> 4;
-		int boxMinX = (chunkX - 1) << 4;
-		int boxMaxX = ((chunkX + 2) << 4) - 1;
-		int boxMinZ = (chunkZ - 1) << 4;
-		int boxMaxZ = ((chunkZ + 2) << 4) - 1;
-
+		// Keep the box tight around the actual light volume. A chunk-stable
+		// box kept nine horizontal chunk columns dirty every tick; this is
+		// roughly half to a quarter of that, giving the mesh builder less work
+		// to do when crossing a chunk boundary.
 		return new BoundingBox(
-				boxMinX,
+				MathHelper.floor(minX),
 				MathHelper.floor(minY),
-				boxMinZ,
-				boxMaxX,
+				MathHelper.floor(minZ),
+				MathHelper.ceil(maxX),
 				MathHelper.ceil(maxY),
-				boxMaxZ
+				MathHelper.ceil(maxZ)
 		);
 	}
 
