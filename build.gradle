@@ -77,6 +77,10 @@ loom {
 fabricApi {
     configureDataGeneration()
 }
+
+// Datagen output (`src/main/generated`) is not checked in. Run
+// `./gradlew runDatagen` once before `build` from a clean checkout; CI runs it
+// as a separate step before the build (see .github/workflows/build.yml).
 dependencies {
     // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -154,8 +158,11 @@ java {
     // If you remove this line, sources will not be generated.
     withSourcesJar()
 
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    // Loom 1.13 requires Java 21 to run. Compile with a 21 toolchain and let
+    // `options.release = 17` below keep the mod Java 17-compatible.
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
 }
 
 jar {

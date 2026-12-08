@@ -23,6 +23,13 @@ run1
 *.tar.gz
 *.rar
 
+# Build bootstrap binaries. These are required by a clean checkout and CI:
+# the Gradle wrapper and the local character_sheet API/runtime jars referenced
+# from build.gradle. Keep them tracked despite the *.jar rule above.
+!gradle/wrapper/gradle-wrapper.jar
+!libs/character_sheet-api-2.0.6-transformProductionFabric.jar
+!libs/character_sheet-fabric-2.0.6.jar
+
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*

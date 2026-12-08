@@ -14,6 +14,7 @@ import org.apache.commons.io.FileUtils;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -111,8 +112,12 @@ public class LangGenerator extends FabricLanguageProvider {
 
 			links.forEach((k, v) -> {
 				try {
-					translationBuilder.add(v);
-					translationBuilder.add(k);
+					// The generated file only exists for en_us; fr_fr only has the
+					// source file. Skip missing paths instead of logging a stack trace.
+					if(Files.exists(v))
+						translationBuilder.add(v);
+					if(Files.exists(k))
+						translationBuilder.add(k);
 				} catch(IOException e) {
 					e.printStackTrace();
 				}
