@@ -104,10 +104,11 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 	@Override
 	public void setStoredEnergy(ItemStack stack, long newAmount) {
 		var inv = this.getAsInventory(stack);
-		long reste = 0;
 		var btc = this.maxItems - getEmptySlots(inv);
 		if(btc <= 0)
 			return;
+		// Integer division leaves a remainder; keep it for the overflow pass.
+		long reste = newAmount % btc;
 		var splited = newAmount / btc;
 		for(int i = 0; i < inv.size(); i++) {
 			var st = inv.getStack(i);
@@ -127,9 +128,10 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 					var s = it.getStoredEnergy(st);
 					var max = it.getEnergyCapacity(st);
 					if(s < max) {
-						var r = max - s;
-						reste -= r;
-						it.setStoredEnergy(st, r);
+						var room = max - s;
+						var added = Math.min(room, reste);
+						reste -= added;
+						it.setStoredEnergy(st, s + added);
 						if(reste == 0)
 							break;
 					}

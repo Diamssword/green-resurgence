@@ -16,6 +16,7 @@ import com.diamssword.greenresurgence.render.AdventureBlockHighlight;
 import com.diamssword.greenresurgence.render.BoxRenderers;
 import com.diamssword.greenresurgence.render.WireRenderer;
 import com.diamssword.greenresurgence.render.entities.NPCEntityRenderer;
+import com.diamssword.greenresurgence.render.images.TextureCache;
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.faction.BaseInteractions;
 import com.diamssword.greenresurgence.systems.faction.perimeter.components.FactionZone;
@@ -51,6 +52,7 @@ public class ClientEvents {
 	public static void initialize() {
 
 		ClientPlayConnectionEvents.INIT.register((a, b) -> GreenResurgence.onPostInit());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> TextureCache.instance().clear());
 		ClientPlayConnectionEvents.JOIN.register((a, b, c) -> {
 			if(c.world != null) {
 				NPCEntityRenderer rend = (NPCEntityRenderer) c.getEntityRenderDispatcher().getRenderer(new NPCEntity(MEntities.NPC, c.world));
