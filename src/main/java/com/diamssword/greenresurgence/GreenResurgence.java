@@ -22,6 +22,7 @@ import com.diamssword.greenresurgence.systems.faction.BaseInteractions;
 import com.diamssword.greenresurgence.systems.lootables.Lootables;
 import com.diamssword.greenresurgence.utils.ClientSideHelper;
 import com.diamssword.greenresurgence.utils.CreateCompat;
+import com.diamssword.greenresurgence.utils.DiegesisCompat;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.wispforest.owo.registration.annotations.RegistryNamespace;
 import io.wispforest.owo.registration.reflect.AutoRegistryContainer;
@@ -83,6 +84,9 @@ public class GreenResurgence implements ModInitializer {
 		Attributes.init();
 		Events.init();
 		Equipments.init();
+		if(FabricLoader.getInstance().isModLoaded("diegesis")) {
+			DiegesisCompat.init();
+		}
 		registerCommand("giveStructureItem", StructureItemCommand::register);
 		registerCommand("faction", FactionCommand::register);
 		registerCommand("structureBlockHelper", StructureBlockHelperCommand::register);
