@@ -1,22 +1,22 @@
 package com.diamssword.greenresurgence.blockEntities;
 
 import com.diamssword.greenresurgence.network.GuiPackets;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec2f;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.Nullable;
 
 public class ImageBlockEntity extends BlockEntity implements IGuiPacketReceiver {
 	private float rotation = 0;
-	private Vec2f size = new Vec2f(1, 1);
+	private Vec2 size = new Vec2(1, 1);
 	private String content = "";
 	private boolean stretch = false;
 	private boolean offsetX = false;
@@ -27,7 +27,7 @@ public class ImageBlockEntity extends BlockEntity implements IGuiPacketReceiver 
 	}
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
+	public void saveAdditional(CompoundTag nbt) {
 		// Save the current value of the number to the nbt
 		nbt.putFloat("sizeX", size.x);
 		nbt.putFloat("sizeY", size.y);
@@ -36,13 +36,13 @@ public class ImageBlockEntity extends BlockEntity implements IGuiPacketReceiver 
 		nbt.putBoolean("stretch", stretch);
 		nbt.putBoolean("offsetX", offsetX);
 		nbt.putBoolean("offsetY", offsetY);
-		super.writeNbt(nbt);
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
-		size = new Vec2f(Math.max(1, nbt.getFloat("sizeX")), Math.max(1, nbt.getFloat("sizeY")));
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
+		size = new Vec2(Math.max(1, nbt.getFloat("sizeX")), Math.max(1, nbt.getFloat("sizeY")));
 		rotation = nbt.getFloat("rotation");
 		content = nbt.getString("content");
 		stretch = nbt.getBoolean("stretch");
@@ -61,21 +61,21 @@ public class ImageBlockEntity extends BlockEntity implements IGuiPacketReceiver 
 	}
 
 
-	public Vec2f getSize() {
+	public Vec2 getSize() {
 		return size;
 	}
 
 	public void setSizeY(float size) {
-		this.size = new Vec2f(this.size.x, size);
+		this.size = new Vec2(this.size.x, size);
 		saveAndUpdate();
 	}
 
 	public void setSizeX(float size) {
-		this.size = new Vec2f(size, this.size.y);
+		this.size = new Vec2(size, this.size.y);
 		saveAndUpdate();
 	}
 
-	public void setSize(Vec2f size) {
+	public void setSize(Vec2 size) {
 		this.size = size;
 		saveAndUpdate();
 	}
@@ -91,19 +91,19 @@ public class ImageBlockEntity extends BlockEntity implements IGuiPacketReceiver 
 
 	@Nullable
 	@Override
-	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return BlockEntityUpdateS2CPacket.create(this);
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
 	@Override
-	public NbtCompound toInitialChunkDataNbt() {
-		return createNbt();
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
 	}
 
 	private void saveAndUpdate() {
-		this.markDirty();
-		if(this.world instanceof ServerWorld sw)
-			sw.getChunkManager().markForUpdate(pos);
+		this.setChanged();
+		if(this.level instanceof ServerLevel sw)
+			sw.getChunkSource().blockChanged(worldPosition);
 	}
 
 	public void setStretch(boolean b) {
@@ -133,7 +133,7 @@ public class ImageBlockEntity extends BlockEntity implements IGuiPacketReceiver 
 		return offsetY;
 	}
 
-	public void receiveGuiPacket(PlayerEntity player, GuiPackets.GuiTileValue msg) {
+	public void receiveGuiPacket(Player player, GuiPackets.GuiTileValue msg) {
 		if(!player.isCreative())
 			return;
 		switch(msg.key()) {

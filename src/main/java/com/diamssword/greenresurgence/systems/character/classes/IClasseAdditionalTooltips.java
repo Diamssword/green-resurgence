@@ -1,10 +1,9 @@
 package com.diamssword.greenresurgence.systems.character.classes;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
 public interface IClasseAdditionalTooltips {
-	public void getTextForLevel(PlayerEntity player, int palier, List<Text> lines);
+	public void getTextForLevel(Player player, int palier, List<Component> lines);
 }

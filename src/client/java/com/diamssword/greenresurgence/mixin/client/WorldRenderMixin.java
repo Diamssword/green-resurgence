@@ -2,27 +2,27 @@ package com.diamssword.greenresurgence.mixin.client;
 
 import com.diamssword.greenresurgence.render.customPose.CustomPoseRenderManager;
 import com.diamssword.greenresurgence.systems.Components;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.player.PlayerEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.entity.player.Player;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(WorldRenderer.class)
+@Mixin(LevelRenderer.class)
 public abstract class WorldRenderMixin {
-	@Inject(method = "render", at = @At("TAIL"))
-	private void injectCustomRender(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f projectionMatrix, CallbackInfo ci) {
-		MinecraftClient client = MinecraftClient.getInstance();
-		ClientWorld world = client.world;
-		PlayerEntity player = client.player;
+	@Inject(method = "renderLevel", at = @At("TAIL"))
+	private void injectCustomRender(PoseStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightTexture lightmapTextureManager, Matrix4f projectionMatrix, CallbackInfo ci) {
+		Minecraft client = Minecraft.getInstance();
+		ClientLevel world = client.level;
+		Player player = client.player;
 
 		if(world == null || player == null) return;
 		var comp = client.player.getComponent(Components.PLAYER_DATA);

@@ -7,60 +7,60 @@ import com.diamssword.greenresurgence.network.GuiPackets;
 import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class SpawnEggGui extends MultiInvHandledScreen<CustomSpawnEgg.ScreenHandler, FlowLayout> {
 
-	public NbtCompound itemData = new NbtCompound();
-	public NbtCompound changedData = new NbtCompound();
+	public CompoundTag itemData = new CompoundTag();
+	public CompoundTag changedData = new CompoundTag();
 
-	public SpawnEggGui(CustomSpawnEgg.ScreenHandler handler, PlayerInventory inv, Text title) {
+	public SpawnEggGui(CustomSpawnEgg.ScreenHandler handler, Inventory inv, Component title) {
 		super(handler, FlowLayout.class, BaseUIModelScreen.DataSource.asset(GreenResurgence.asRessource("spawn_egg_gui")));
-		this.client = MinecraftClient.getInstance();
+		this.minecraft = Minecraft.getInstance();
 		updateStack();
 
 
 	}
 
 	@Override
-	public void close() {
+	public void onClose() {
 		if(!changedData.isEmpty())
 			Channels.MAIN.clientHandle().send(new GuiPackets.ItemStackValue(changedData));
-		super.close();
+		super.onClose();
 	}
 
 	private void updateStack() {
-		var ne = new NbtCompound();
-		var st = this.client.player.getMainHandStack();
+		var ne = new CompoundTag();
+		var st = this.minecraft.player.getMainHandItem();
 		if(st.getItem() instanceof CustomSpawnEgg)
-			ne = st.getOrCreateSubNbt("EntityTag");
+			ne = st.getOrCreateTagElement("EntityTag");
 		else {
-			st = this.client.player.getOffHandStack();
+			st = this.minecraft.player.getOffhandItem();
 			if(st.getItem() instanceof CustomSpawnEgg)
-				ne = st.getOrCreateSubNbt("EntityTag");
+				ne = st.getOrCreateTagElement("EntityTag");
 		}
 		if(!itemData.equals(ne) && this.uiAdapter != null) {
 			itemData = ne;
 			onChange(this.uiAdapter.rootComponent);
 		}
 		itemData = ne;
-		if(this.client.world.getTime() % 20 == 0) {
+		if(this.minecraft.level.getGameTime() % 20 == 0) {
 			if(!changedData.isEmpty()) {
 				Channels.MAIN.clientHandle().send(new GuiPackets.ItemStackValue(changedData));
-				changedData = new NbtCompound();
+				changedData = new CompoundTag();
 			}
 		}
 	}
 
 	private void onChange(FlowLayout root) {
 		var c = root.childById(TextBoxComponent.class, "in_entity");
-		var i = c.getCursor();
-		c.setText(itemData.getString("id"));
-		c.setCursor(i);
+		var i = c.getCursorPosition();
+		c.setValue(itemData.getString("id"));
+		c.moveCursorTo(i);
 
 	}
 
@@ -72,13 +72,13 @@ public class SpawnEggGui extends MultiInvHandledScreen<CustomSpawnEgg.ScreenHand
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if(this.client.options.inventoryKey.matchesKey(keyCode, scanCode)) {
+		if(this.minecraft.options.keyInventory.matches(keyCode, scanCode)) {
 			return true;
 		}
 		return super.keyPressed(keyCode, scanCode, modifiers);
@@ -88,25 +88,25 @@ public class SpawnEggGui extends MultiInvHandledScreen<CustomSpawnEgg.ScreenHand
 	protected void build(FlowLayout root) {
 		onChange(root);
 		var c = root.childById(TextBoxComponent.class, "in_entity");
-		c.setCursorToStart();
+		c.moveCursorToStart();
 		c.onChanged().subscribe(e -> {
 			changedData.putString("id", e);
 		});
 		var nameB = root.childById(TextBoxComponent.class, "in_name");
-		nameB.setText(itemData.getString("customName"));
-		nameB.setCursorToStart();
+		nameB.setValue(itemData.getString("customName"));
+		nameB.moveCursorToStart();
 		nameB.onChanged().subscribe(e -> {
 			changedData.putString("name", e);
 		});
 		var potionB = root.childById(TextBoxComponent.class, "in_potions");
-		potionB.setText(itemData.getString("customPotions"));
-		potionB.setCursorToStart();
+		potionB.setValue(itemData.getString("customPotions"));
+		potionB.moveCursorToStart();
 		potionB.onChanged().subscribe(e -> {
 			changedData.putString("potions", e);
 		});
 		var v = itemData.getInt("customHealth");
 		this.bindNumber("vie", v > 0 ? v + "" : "", 2000);
-	/*	BlockState st = tile.getWorld().getBlockState(tile.getPos());
+	/*	BlockState st = tile.getLevel().getBlockState(tile.getPos());
 		this.bindNumber("max_entity", tile.getLogic().getMaxNearbyEntities(), 200);
 		this.bindNumber("player_range", tile.getLogic().getRequiredPlayerRange(), 512);
 		this.bindNumber("spawncount", tile.getLogic().getSpawnCount(), 100);
@@ -119,13 +119,13 @@ public class SpawnEggGui extends MultiInvHandledScreen<CustomSpawnEgg.ScreenHand
 	}
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
 	}
 
 	private void bindNumber(String name, String base, int max) {
 		var t = this.component(TextBoxComponent.class, "in_" + name);
-		t.setTextPredicate(s -> {
+		t.setFilter(s -> {
 			if(s.isEmpty())
 				return true;
 			try {

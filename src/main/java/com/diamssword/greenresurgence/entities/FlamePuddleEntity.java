@@ -2,56 +2,59 @@ package com.diamssword.greenresurgence.entities;
 
 import com.diamssword.greenresurgence.MEntities;
 import com.google.common.collect.Maps;
-import net.minecraft.entity.*;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.Map;
 
-public class FlamePuddleEntity extends AreaEffectCloudEntity {
+public class FlamePuddleEntity extends AreaEffectCloud {
 	private final Map<Entity, Integer> affectedEntities = Maps.<Entity, Integer>newHashMap();
 
-	public FlamePuddleEntity(EntityType<? extends AreaEffectCloudEntity> entityType, World world) {
+	public FlamePuddleEntity(EntityType<? extends AreaEffectCloud> entityType, Level world) {
 		super(entityType, world);
 	}
 
-	public FlamePuddleEntity(World world, double x, double y, double z) {
+	public FlamePuddleEntity(Level world, double x, double y, double z) {
 		this(MEntities.FLAME_PUDDLE, world);
-		this.setPosition(x, y, z);
-		this.setParticleType(ParticleTypes.SMALL_FLAME);
+		this.setPos(x, y, z);
+		this.setParticle(ParticleTypes.SMALL_FLAME);
 		this.setRadius(0.8f);
-		this.setRadiusGrowth(0.005f);
+		this.setRadiusPerTick(0.005f);
 		this.setDuration(200);
-		this.groundCollision = true;
-		this.noClip = false;
+		this.verticalCollisionBelow = true;
+		this.noPhysics = false;
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
-		if(!getWorld().isClient) {
-			if(!hasNoGravity()) {
-				move(MovementType.SELF, new Vec3d(0, -0.3f, 0));
+		if(!level().isClientSide) {
+			if(!isNoGravity()) {
+				move(MoverType.SELF, new Vec3(0, -0.3f, 0));
 			}
-			if(this.age >= this.getWaitTime() + (this.getDuration() / 2) && getRadiusGrowth() > 0)
-				this.setRadiusGrowth(-getRadiusGrowth());
-			if(this.age % 5 == 0) {
-				this.affectedEntities.entrySet().removeIf(entry -> this.age >= (Integer) entry.getValue());
+			if(this.tickCount >= this.getWaitTime() + (this.getDuration() / 2) && getRadiusPerTick() > 0)
+				this.setRadiusPerTick(-getRadiusPerTick());
+			if(this.tickCount % 5 == 0) {
+				this.affectedEntities.entrySet().removeIf(entry -> this.tickCount >= (Integer) entry.getValue());
 
-				List<LivingEntity> list2 = this.getWorld().getNonSpectatingEntities(LivingEntity.class, this.getBoundingBox());
+				List<LivingEntity> list2 = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox());
 				if(!list2.isEmpty()) {
 					for(LivingEntity livingEntity : list2) {
-						if(!this.affectedEntities.containsKey(livingEntity) && livingEntity.isAffectedBySplashPotions()) {
+						if(!this.affectedEntities.containsKey(livingEntity) && livingEntity.isAffectedByPotions()) {
 							double q = livingEntity.getX() - this.getX();
 							double r = livingEntity.getZ() - this.getZ();
 							double s = q * q + r * r;
 							var f = getRadius();
 							if(s <= f * f) {
-								this.affectedEntities.put(livingEntity, this.age + 20);
+								this.affectedEntities.put(livingEntity, this.tickCount + 20);
 
-								livingEntity.setOnFireFor(2);
+								livingEntity.setSecondsOnFire(2);
 								if(this.getRadiusOnUse() != 0.0F) {
 									f += this.getRadiusOnUse();
 									if(f < 0.5F) {

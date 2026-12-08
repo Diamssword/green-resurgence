@@ -6,66 +6,62 @@ import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
 import com.diamssword.greenresurgence.blocks.ConnectorBlock;
 import com.diamssword.greenresurgence.containers.*;
 import com.diamssword.greenresurgence.network.GuiPackets;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 
 public class BlockVariantItem extends Item {
-    private List<Identifier> variants =new ArrayList<>();
-    public BlockVariantItem(Settings properties) {
+    private List<ResourceLocation> variants =new ArrayList<>();
+    public BlockVariantItem(Properties properties) {
         super(properties);
     }
-    public void addVariant(Identifier id)
+    public void addVariant(ResourceLocation id)
     {
         variants.add(id);
     }
-    public List<Identifier> getVariants()
+    public List<ResourceLocation> getVariants()
     {
     return variants;
     }
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-                tooltip.addAll(Text.of("Cliquez pour choisir une variante").getWithStyle(Style.EMPTY.withItalic(true)));
+    public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
+                tooltip.addAll(Component.nullToEmpty("Cliquez pour choisir une variante").toFlatList(Style.EMPTY.withItalic(true)));
     }
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-        if(!user.getWorld().isClient) {
+    public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
+        if(!user.level().isClientSide) {
             Containers.createHandler(user,null, (sync, inv, p1) -> new Container(sync, inv,true));
         }
-        return TypedActionResult.success(user.getStackInHand(hand));
+        return InteractionResultHolder.success(user.getItemInHand(hand));
     }
     public static class Container extends CreativeMultiInvScreenHandler {
-        public Container(int syncId, PlayerInventory playerInventory) {
+        public Container(int syncId, Inventory playerInventory) {
             super(syncId, playerInventory);
         }
 
-        public Container(int syncId, PlayerInventory player,boolean unused) {
+        public Container(int syncId, Inventory player,boolean unused) {
             super(syncId, player, true);
         }
 
         @Override
-        public ScreenHandlerType<BlockVariantItem.Container> type() {
+        public MenuType<BlockVariantItem.Container> type() {
             return Containers.BLOCK_VARIANT_INV;
         }
     }

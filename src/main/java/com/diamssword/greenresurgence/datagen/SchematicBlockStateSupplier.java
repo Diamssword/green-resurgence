@@ -1,12 +1,11 @@
 package com.diamssword.greenresurgence.datagen;
 
 import com.google.gson.*;
-import net.minecraft.block.Block;
-import net.minecraft.data.client.BlockStateSupplier;
-
 import java.util.Map;
+import net.minecraft.data.models.blockstates.BlockStateGenerator;
+import net.minecraft.world.level.block.Block;
 
-public record SchematicBlockStateSupplier(Block block, String baseModel, Map<String, String> searchAndReplace) implements BlockStateSupplier {
+public record SchematicBlockStateSupplier(Block block, String baseModel, Map<String, String> searchAndReplace) implements BlockStateGenerator {
 
 	@Override
 	public Block getBlock() {

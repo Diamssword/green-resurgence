@@ -12,17 +12,17 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BiConsumer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public interface SubPanel {
 	String guiLocation();
 
-	MutableText guiName();
+	MutableComponent guiName();
 
 	String guiIcon();
 
@@ -69,7 +69,7 @@ public interface SubPanel {
 					}));
 				});
 				if(grid.parent() instanceof FlowLayout fl) {
-					fl.child(Components.button(Text.translatable("gui.green_resurgence.generic.back"), b -> {
+					fl.child(Components.button(Component.translatable("gui.green_resurgence.generic.back"), b -> {
 						recreateFn.accept(scr, config);
 					}).renderer(HoloPanels.button()).margins(Insets.top(1)));
 				}
@@ -95,7 +95,7 @@ public interface SubPanel {
 			return true;
 		}
 
-		public NbtCompound encode(NbtCompound encode);
+		public CompoundTag encode(CompoundTag encode);
 
 		public static FreeRowGridLayout basePanel(SubScreenLayout scr, BiConsumer<SubScreenLayout, HoloPanelConfig> recreateFn, HoloPanelConfig config, boolean hasParent) {
 			scr.setLayout("survival/subpanel/swap_panel");
@@ -103,14 +103,14 @@ public interface SubPanel {
 			var flow = scr.getRoot().childById(FlowLayout.class, "mainFlow");
 			var lab = flow.childById(AdaptiveLabelComponent.class, "editLabel");
 			if(lab != null)
-				lab.text(Text.translatable("gui.green_resurgence.dynamic_panels.settings.settings"));
+				lab.text(Component.translatable("gui.green_resurgence.dynamic_panels.settings.settings"));
 			if(flow != null) {
 				var c = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-				c.child(Components.button(Text.translatable("gui.green_resurgence.generic.back"), b -> {
+				c.child(Components.button(Component.translatable("gui.green_resurgence.generic.back"), b -> {
 					recreateFn.accept(scr, config);
 				}).renderer(HoloPanels.button()));
 				if(!hasParent) {
-					c.child(Components.button(Text.translatable("gui.green_resurgence.dynamic_panels.settings.panels"), b -> {
+					c.child(Components.button(Component.translatable("gui.green_resurgence.dynamic_panels.settings.panels"), b -> {
 						SubPanelInstance.baseSwapPanel(scr, recreateFn, config);
 					}).renderer(HoloPanels.button()));
 				}

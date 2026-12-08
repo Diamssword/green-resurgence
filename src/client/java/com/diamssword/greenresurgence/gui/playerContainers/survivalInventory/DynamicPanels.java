@@ -14,14 +14,14 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
-import net.minecraft.util.Pair;
 import org.joml.Vector2i;
 
 import java.util.*;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Tuple;
 
 public class DynamicPanels {
 	public static String DEFAULT_PANEL = "stats";
@@ -47,7 +47,7 @@ public class DynamicPanels {
 
 	public DynamicPanels() {
 		try {
-			config.addAll(Arrays.asList(com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY.get(MinecraftClient.getInstance().player).getHoloPanels()));
+			config.addAll(Arrays.asList(com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY.get(Minecraft.getInstance().player).getHoloPanels()));
 			var settings = GreenResurgence.CONFIG.clientOptions.holoSettings;
 			lastParentSize = new Vector2i(Math.max(0, settings.lastGuiSizeW()), Math.max(0, settings.lastGuiSizeH()));
 		} catch(JsonSyntaxException e) {
@@ -85,10 +85,10 @@ public class DynamicPanels {
 		panels.clear();
 		config.forEach(cfg -> {
 			var created = createComponent(cfg);
-			panels.put(created.getLeft(), created.getRight());
-			root.child(created.getLeft());
-			created.getLeft().editMode(editMode);
-			root.onChildMutated(created.getLeft());
+			panels.put(created.getA(), created.getB());
+			root.child(created.getA());
+			created.getA().editMode(editMode);
+			root.onChildMutated(created.getA());
 		});
 
 	}
@@ -104,7 +104,7 @@ public class DynamicPanels {
 			}
 		} else flg = true;
 		if(flg) {
-			var pl = com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY.get(MinecraftClient.getInstance().player);
+			var pl = com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY.get(Minecraft.getInstance().player);
 			pl.syncHoloPanels(config.toArray(new HoloPanelConfig[0]));
 
 		}
@@ -140,13 +140,13 @@ public class DynamicPanels {
 	public FlowLayout getControlPanel() {
 		var c = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(22));
 		c.allowOverflow(true);
-		var btPlus = HoloPanels.button(Components.button(Text.literal("+"), b -> {
+		var btPlus = HoloPanels.button(Components.button(Component.literal("+"), b -> {
 			newWindowPopup(c);
-		})).sizing(Sizing.fixed(22)).tooltip(Text.translatable("gui.green_resurgence.dynamic_panels.add_panel.button"));
-		var txtA = Text.translatable("gui.green_resurgence.dynamic_panels.add_panel.edit");
-		var txtB = Text.translatable("gui.green_resurgence.dynamic_panels.add_panel.tooltip");
+		})).sizing(Sizing.fixed(22)).tooltip(Component.translatable("gui.green_resurgence.dynamic_panels.add_panel.button"));
+		var txtA = Component.translatable("gui.green_resurgence.dynamic_panels.add_panel.edit");
+		var txtB = Component.translatable("gui.green_resurgence.dynamic_panels.add_panel.tooltip");
 
-		c.child(HoloPanels.button(Components.button(Text.literal("E"), (b) -> {
+		c.child(HoloPanels.button(Components.button(Component.literal("E"), (b) -> {
 			editMode = !editMode;
 			editMode(editMode);
 			b.tooltip(editMode ? txtB : txtA);
@@ -164,7 +164,7 @@ public class DynamicPanels {
 	private FlowLayout activePopup;
 
 	public static RButtonComponent makPanelButton(SubPanel panel, Consumer<RButtonComponent> onPress) {
-		var b = HoloPanels.button(new RButtonComponent(Text.literal(""), onPress).icon(panel.guiIcon()));
+		var b = HoloPanels.button(new RButtonComponent(Component.literal(""), onPress).icon(panel.guiIcon()));
 		b.tooltip(panel.guiName()).sizing(Sizing.fixed(20));
 		return b;
 	}
@@ -179,7 +179,7 @@ public class DynamicPanels {
 			activePopup = c;
 			c.padding(Insets.of(2));
 			c.zIndex(1000);
-			c.child(new AdaptiveLabelComponent(Text.translatable("gui.green_resurgence.dynamic_panels.add_panel")).horizontalSizing(Sizing.fill(100)).margins(Insets.of(2)));
+			c.child(new AdaptiveLabelComponent(Component.translatable("gui.green_resurgence.dynamic_panels.add_panel")).horizontalSizing(Sizing.fill(100)).margins(Insets.of(2)));
 			var grid = new FreeRowGridLayout(Sizing.fill(100), Sizing.fill(100), Math.min(8, subpanels.size()));
 			subpanels.forEach((k, v) -> {
 				grid.child(makPanelButton(v, (b) -> {
@@ -202,10 +202,10 @@ public class DynamicPanels {
 	public void instantiateWindow(HoloPanelConfig config) {
 		if(this.root != null) {
 			var c = createComponent(config);
-			c.getLeft().editMode(editMode);
-			root.child(c.getLeft());
-			root.onChildMutated(c.getLeft());
-			panels.put(c.getLeft(), c.getRight());
+			c.getA().editMode(editMode);
+			root.child(c.getA());
+			root.onChildMutated(c.getA());
+			panels.put(c.getA(), c.getB());
 		}
 	}
 
@@ -218,16 +218,16 @@ public class DynamicPanels {
 	 * @param height initial height of the window
 	 * @param panel  initial panel id of the window
 	 */
-	public Pair<DraggableResizable<SubScreenLayout>, SubPanel.SubPanelInstance> createWindow(int x, int y, int width, int height, String panel) {
+	public Tuple<DraggableResizable<SubScreenLayout>, SubPanel.SubPanelInstance> createWindow(int x, int y, int width, int height, String panel) {
 		if(this.root != null) {
 			var cfg = new HoloPanelConfig(x, y, width, height, panel);
 			config.add(cfg);
 			saveIn = 10;
 			var c = createComponent(cfg);
-			c.getLeft().editMode(editMode);
-			root.child(c.getLeft());
-			root.onChildMutated(c.getLeft());
-			panels.put(c.getLeft(), c.getRight());
+			c.getA().editMode(editMode);
+			root.child(c.getA());
+			root.onChildMutated(c.getA());
+			panels.put(c.getA(), c.getB());
 			return c;
 		}
 		return null;
@@ -238,11 +238,11 @@ public class DynamicPanels {
 
 	}
 
-	protected Pair<DraggableResizable<SubScreenLayout>, SubPanel.SubPanelInstance> createComponent(HoloPanelConfig config) {
+	protected Tuple<DraggableResizable<SubScreenLayout>, SubPanel.SubPanelInstance> createComponent(HoloPanelConfig config) {
 		var subscreen = buildPanel(Optional.empty(), config, gui);
 
-		var d = new DraggableResizable<>(Sizing.fixed(config.getWidth()), Sizing.fixed(config.getHeight()), subscreen.getLeft());
-		d.minSize(Math.max(24, subscreen.getRight().minWidth()), Math.max(24, subscreen.getRight().minHeight()));
+		var d = new DraggableResizable<>(Sizing.fixed(config.getWidth()), Sizing.fixed(config.getHeight()), subscreen.getA());
+		d.minSize(Math.max(24, subscreen.getB().minWidth()), Math.max(24, subscreen.getB().minHeight()));
 		d.positioning(Positioning.absolute(config.getX(), config.getY()));
 
 		d.addListener((c, a, x, y) -> {
@@ -259,7 +259,7 @@ public class DynamicPanels {
 		d.dragObservable.observe(c -> {
 			config.onChange(c.x, c.y, c.z, c.w);
 		});
-		return new Pair<>(d, subscreen.getRight());
+		return new Tuple<>(d, subscreen.getB());
 
 	}
 
@@ -275,7 +275,7 @@ public class DynamicPanels {
 		}
 	}
 
-	public static Pair<SubScreenLayout, SubPanel.SubPanelInstance> buildPanel(Optional<SubScreenLayout> layout, HoloPanelConfig config, PlayerBasedGui<?> gui) {
+	public static Tuple<SubScreenLayout, SubPanel.SubPanelInstance> buildPanel(Optional<SubScreenLayout> layout, HoloPanelConfig config, PlayerBasedGui<?> gui) {
 		var pn = subpanels.get(config.getPanel() == null ? DEFAULT_PANEL : config.getPanel());
 		if(pn == null)
 			pn = subpanels.get(DEFAULT_PANEL);
@@ -303,7 +303,7 @@ public class DynamicPanels {
 		if(s.getRoot() != null)
 			inst.build(s.getRoot(), gui);
 
-		return new Pair<>(s, inst);
+		return new Tuple<>(s, inst);
 
 	}
 
@@ -317,9 +317,9 @@ public class DynamicPanels {
 				h = 250;
 			}
 			var c = createWindow(5, y, Math.min(150, mg.x() - 40), h, "quickaccess");
-			var tag = new NbtCompound();
+			var tag = new CompoundTag();
 			tag.putString("p", "stats");
-			c.getRight().getSettings().encode(tag);
+			c.getB().getSettings().encode(tag);
 
 
 		}

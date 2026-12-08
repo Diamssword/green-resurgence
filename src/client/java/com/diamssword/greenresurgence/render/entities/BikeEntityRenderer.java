@@ -2,11 +2,11 @@ package com.diamssword.greenresurgence.render.entities;
 
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.entities.vehicles.BikeEntity;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.molang.MolangParser;
@@ -15,18 +15,18 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 public class BikeEntityRenderer extends GeoEntityRenderer<BikeEntity> {
 
-	public BikeEntityRenderer(EntityRendererFactory.Context ctx) {
+	public BikeEntityRenderer(EntityRendererProvider.Context ctx) {
 		super(ctx, new BikeModele());
 	}
 
 	@Override
 	public int getPackedOverlay(BikeEntity animatable, float u, float partialTick) {
-		return OverlayTexture.DEFAULT_UV;
+		return OverlayTexture.NO_OVERLAY;
 	}
 
 	public static class BikeModele extends DefaultedEntityGeoModel<BikeEntity> {
 
-		private final Identifier[] texturesPath = new Identifier[16];
+		private final ResourceLocation[] texturesPath = new ResourceLocation[16];
 
 		public BikeModele() {
 			super(GreenResurgence.asRessource("bike"));
@@ -36,12 +36,12 @@ public class BikeEntityRenderer extends GeoEntityRenderer<BikeEntity> {
 		}
 
 		@Override
-		public Identifier getTextureResource(BikeEntity animatable) {
+		public ResourceLocation getTextureResource(BikeEntity animatable) {
 			return this.getTexture(animatable);
 		}
 
 		@Override
-		public Identifier getTexture(BikeEntity animatable) {
+		public ResourceLocation getTexture(BikeEntity animatable) {
 			if(animatable != null) {
 				return texturesPath[Math.max(0, Math.min(animatable.getColor(), 15))];
 			}
@@ -59,8 +59,8 @@ public class BikeEntityRenderer extends GeoEntityRenderer<BikeEntity> {
 		}
 
 		@Override
-		public RenderLayer getRenderType(BikeEntity animatable, Identifier texture) {
-			return RenderLayer.getEntityCutoutNoCull(getTextureResource(animatable));
+		public RenderType getRenderType(BikeEntity animatable, ResourceLocation texture) {
+			return RenderType.entityCutoutNoCull(getTextureResource(animatable));
 		}
 
 		@Override

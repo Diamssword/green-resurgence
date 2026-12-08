@@ -1,13 +1,12 @@
 package com.diamssword.greenresurgence.gui.components;
 
 import com.diamssword.greenresurgence.GreenResurgence;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
-
 import java.util.function.Consumer;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 
 public class ScrollPart {
-    public static final Identifier SCROLLER_TEXTURE=GreenResurgence.asRessource("textures/gui/scroller.png");
+    public static final ResourceLocation SCROLLER_TEXTURE=GreenResurgence.asRessource("textures/gui/scroller.png");
     public int width;
     public int height;
     public int x;
@@ -50,12 +49,12 @@ public class ScrollPart {
         if(callback!=null)
             callback.accept(this.scroll);
     }
-    public void draw(DrawContext ctx)
+    public void draw(GuiGraphics ctx)
     {
-        ctx.drawTexture(SCROLLER_TEXTURE,x,y,this.width, 5,32,0,32,10,64,64);
-        ctx.drawTexture(SCROLLER_TEXTURE,x,y+this.height-5,this.width, 5,32,54,32,10,64,64);
-        ctx.drawTexture(SCROLLER_TEXTURE,x,y+5,this.width, this.height-10,32,10,32,44,64,64);
-        ctx.drawTexture(SCROLLER_TEXTURE,x, (int) (y+((height-(this.width*2))*scrollPercent())),this.width, this.width*2,0,0,32,64,64,64);
+        ctx.blit(SCROLLER_TEXTURE,x,y,this.width, 5,32,0,32,10,64,64);
+        ctx.blit(SCROLLER_TEXTURE,x,y+this.height-5,this.width, 5,32,54,32,10,64,64);
+        ctx.blit(SCROLLER_TEXTURE,x,y+5,this.width, this.height-10,32,10,32,44,64,64);
+        ctx.blit(SCROLLER_TEXTURE,x, (int) (y+((height-(this.width*2))*scrollPercent())),this.width, this.width*2,0,0,32,64,64,64);
     }
     public float scrollPercent()
     {

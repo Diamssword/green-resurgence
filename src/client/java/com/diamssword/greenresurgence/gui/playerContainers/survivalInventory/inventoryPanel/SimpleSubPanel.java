@@ -1,8 +1,8 @@
 package com.diamssword.greenresurgence.gui.playerContainers.survivalInventory.inventoryPanel;
 
 import com.diamssword.greenresurgence.GreenResurgence;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public abstract class SimpleSubPanel implements SubPanel {
 	private final String name;
@@ -21,8 +21,8 @@ public abstract class SimpleSubPanel implements SubPanel {
 	}
 
 	@Override
-	public MutableText guiName() {
-		return Text.translatable(GreenResurgence.ID + ".gui.survival_inventory.panels.name." + name);
+	public MutableComponent guiName() {
+		return Component.translatable(GreenResurgence.ID + ".gui.survival_inventory.panels.name." + name);
 	}
 
 	@Override

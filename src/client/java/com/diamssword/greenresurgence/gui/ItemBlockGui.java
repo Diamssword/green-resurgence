@@ -12,14 +12,14 @@ import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.SmallCheckboxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class ItemBlockGui extends MultiInvHandledScreen<ItemBlock.ScreenHandler,FlowLayout> {
     private ItemBlockEntity tile;
-    public ItemBlockGui(ItemBlock.ScreenHandler handler, PlayerInventory inv, Text title) {
+    public ItemBlockGui(ItemBlock.ScreenHandler handler, Inventory inv, Component title) {
         super(handler, FlowLayout.class, BaseUIModelScreen.DataSource.asset(GreenResurgence.asRessource("itemblockgui")));
         if(handler.isReady()) {
             tile = ClientGuiPacket.getTile(ItemBlockEntity.class, handler.getPos());
@@ -33,7 +33,7 @@ public class ItemBlockGui extends MultiInvHandledScreen<ItemBlock.ScreenHandler,
         
     }
     @Override
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
     @Override
@@ -42,23 +42,23 @@ public class ItemBlockGui extends MultiInvHandledScreen<ItemBlock.ScreenHandler,
     }
 
     @Override
-    protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+    protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
     }
 
     private void onReady()
     {
-        bindSlider("posX",(100+(tile.getPosition().getX()))/200f,0.005);
-        bindSlider("posY",(100+(tile.getPosition().getY()))/200f,0.005);
-        bindSlider("posZ",(100+(tile.getPosition().getZ()))/200f,0.005);
-        bindSlider("rotX",(180+(tile.getRotation().getX()))/360f,0.003);
-        bindSlider("rotY",(180+(tile.getRotation().getY()))/360f,0.003);
-        bindSlider("rotZ",(180+(tile.getRotation().getZ()))/360f,0.003);
+        bindSlider("posX",(100+(tile.getPosition().x))/200f,0.005);
+        bindSlider("posY",(100+(tile.getPosition().y))/200f,0.005);
+        bindSlider("posZ",(100+(tile.getPosition().z))/200f,0.005);
+        bindSlider("rotX",(180+(tile.getRotation().x))/360f,0.003);
+        bindSlider("rotY",(180+(tile.getRotation().y))/360f,0.003);
+        bindSlider("rotZ",(180+(tile.getRotation().z))/360f,0.003);
         bindSlider("size",(-1+tile.getSize())/100f,0.01);
-        BlockState st=tile.getWorld().getBlockState(tile.getPos());
+        BlockState st=tile.getLevel().getBlockState(tile.getBlockPos());
         if(st.getBlock() == MBlocks.ITEM_BLOCK) {
-            this.component(SmallCheckboxComponent.class, "collision").checked(st.get(ItemBlock.COLLISION)).onChanged().subscribe(v -> {
-                Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getPos(), "collision", v ? 1 : 0));
+            this.component(SmallCheckboxComponent.class, "collision").checked(st.getValue(ItemBlock.COLLISION)).onChanged().subscribe(v -> {
+                Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getBlockPos(), "collision", v ? 1 : 0));
             });
         }
         else {
@@ -70,14 +70,14 @@ public class ItemBlockGui extends MultiInvHandledScreen<ItemBlock.ScreenHandler,
             this.component(LabelComponent.class, "rem5").remove();
         }
         this.component(SmallCheckboxComponent.class,"light").checked(tile.isLightOffset()).onChanged().subscribe(v->{
-            Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getPos(),"light",v?1:0));
+            Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getBlockPos(),"light",v?1:0));
         });
 
     }
     private void bindSlider(String name, double value,double step)
     {
         this.component(DiscreteSliderComponent.class, name).scrollStep(step).value(value).onChanged().subscribe(v -> {
-            Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getPos(),name,v));
+            Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getBlockPos(),name,v));
         });
     }
 }

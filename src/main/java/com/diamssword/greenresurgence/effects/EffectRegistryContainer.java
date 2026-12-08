@@ -1,18 +1,18 @@
 package com.diamssword.greenresurgence.effects;
 
 import io.wispforest.owo.registration.reflect.AutoRegistryContainer;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.effect.MobEffect;
 
-public interface EffectRegistryContainer extends AutoRegistryContainer<StatusEffect> {
+public interface EffectRegistryContainer extends AutoRegistryContainer<MobEffect> {
 	@Override
-	default Registry<StatusEffect> getRegistry() {
-		return Registries.STATUS_EFFECT;
+	default Registry<MobEffect> getRegistry() {
+		return BuiltInRegistries.MOB_EFFECT;
 	}
 
 	@Override
-	default Class<StatusEffect> getTargetFieldType() {
-		return StatusEffect.class;
+	default Class<MobEffect> getTargetFieldType() {
+		return MobEffect.class;
 	}
 }

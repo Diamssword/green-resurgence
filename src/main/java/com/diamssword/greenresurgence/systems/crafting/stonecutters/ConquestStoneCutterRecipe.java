@@ -2,19 +2,19 @@ package com.diamssword.greenresurgence.systems.crafting.stonecutters;
 
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.systems.crafting.UniversalResource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class ConquestStoneCutterRecipe implements IStoneCutterTypeRecipe {
 	public final static Map<String, Integer> variants = new HashMap<>();
@@ -44,10 +44,10 @@ public class ConquestStoneCutterRecipe implements IStoneCutterTypeRecipe {
 	}
 
 	@Override
-	public List<UniversalResource> getResultForInput(UniversalResource input, @Nullable PlayerEntity player) {
+	public List<UniversalResource> getResultForInput(UniversalResource input, @Nullable Player player) {
 		var st = input.asItem();
 		if(!st.isEmpty()) {
-			var id = Registries.ITEM.getId(st.getItem());
+			var id = BuiltInRegistries.ITEM.getKey(st.getItem());
 			if(id.getNamespace().equals("minecraft") || id.getNamespace().equals("conquest")) {
 				var m = variants.keySet().stream().filter(p -> id.getPath().endsWith(p)).toList();
 				if(!m.isEmpty()) {
@@ -57,11 +57,11 @@ public class ConquestStoneCutterRecipe implements IStoneCutterTypeRecipe {
 							variant = s;
 					}
 					return makeForVariant(input, variant);
-				} else if(st.getItem() instanceof BlockItem be && be.getBlock().getDefaultState().isFullCube(GreenResurgence.clientHelper.getMainWorld(), BlockPos.ORIGIN)) {
+				} else if(st.getItem() instanceof BlockItem be && be.getBlock().defaultBlockState().isCollisionShapeFullBlock(GreenResurgence.clientHelper.getMainWorld(), BlockPos.ZERO)) {
 					var ls = new ArrayList<UniversalResource>();
 					for(var variant : variants.entrySet()) {
-						var id1 = new Identifier("conquest", id.getPath() + "_" + variant.getKey());
-						var item1 = Registries.ITEM.get(id1);
+						var id1 = new ResourceLocation("conquest", id.getPath() + "_" + variant.getKey());
+						var item1 = BuiltInRegistries.ITEM.get(id1);
 						if(item1 != Items.AIR && item1 != st.getItem()) {
 							ls.add(UniversalResource.fromItem(new ItemStack(item1, variant.getValue())));
 						}
@@ -80,8 +80,8 @@ public class ConquestStoneCutterRecipe implements IStoneCutterTypeRecipe {
 		for(var v1 : variants.entrySet()) {
 			var c = v1.getValue() / cost;
 			if(!v1.getKey().equals(variant) && c > 0) {
-				var id1 = new Identifier("conquest", baseID + v1.getKey());
-				var item1 = Registries.ITEM.get(id1);
+				var id1 = new ResourceLocation("conquest", baseID + v1.getKey());
+				var item1 = BuiltInRegistries.ITEM.get(id1);
 				if(item1 != Items.AIR) {
 					ls.add(UniversalResource.fromItem(new ItemStack(item1, c)));
 				}

@@ -4,39 +4,39 @@ import com.diamssword.characters.api.CharactersApi;
 import com.diamssword.characters.api.http.ApiSkinValues;
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.entities.NPCEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.model.EntityModelLayer;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.resources.ResourceLocation;
 
-public class NPCEntityRenderer extends LivingEntityRenderer<NPCEntity, PlayerEntityModel<NPCEntity>> {
-	public final static Identifier DEFAULT_SKIN = GreenResurgence.asRessource("textures/entity/npc.png");
-	private final PlayerEntityModel<NPCEntity> slimModel;
-	private final PlayerEntityModel<NPCEntity> normalModel;
+public class NPCEntityRenderer extends LivingEntityRenderer<NPCEntity, PlayerModel<NPCEntity>> {
+	public final static ResourceLocation DEFAULT_SKIN = GreenResurgence.asRessource("textures/entity/npc.png");
+	private final PlayerModel<NPCEntity> slimModel;
+	private final PlayerModel<NPCEntity> normalModel;
 
-	public NPCEntityRenderer(EntityRendererFactory.Context ctx) {
-		super(ctx, new PlayerEntityModel<>(ctx.getPart(new EntityModelLayer(new Identifier("character_sheet:player"), "main")), false), 0.4f);
-		slimModel = new PlayerEntityModel<>(ctx.getPart(new EntityModelLayer(new Identifier("character_sheet:player_slim"), "main")), true);
+	public NPCEntityRenderer(EntityRendererProvider.Context ctx) {
+		super(ctx, new PlayerModel<>(ctx.bakeLayer(new ModelLayerLocation(new ResourceLocation("character_sheet:player"), "main")), false), 0.4f);
+		slimModel = new PlayerModel<>(ctx.bakeLayer(new ModelLayerLocation(new ResourceLocation("character_sheet:player_slim"), "main")), true);
 		normalModel = model;
 		initClothLayers();
 	}
 
 	public void initClothLayers() {
-		this.features.clear();
-		CharactersApi.skin().getClothLayersForEntity(this).forEach(this::addFeature);
+		this.layers.clear();
+		CharactersApi.skin().getClothLayersForEntity(this).forEach(this::addLayer);
 	}
 
 	@Override
-	protected void scale(NPCEntity entity, MatrixStack matrices, float amount) {
+	protected void scale(NPCEntity entity, PoseStack matrices, float amount) {
 		var sc = ApiSkinValues.HeightMToMCScale(1, entity.getSkinDatas().size);
 		matrices.scale(sc, sc, sc);
 	}
 
 	@Override
-	public void render(NPCEntity livingEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i) {
+	public void render(NPCEntity livingEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i) {
 		if(livingEntity.getSkinDatas().slim)
 			this.model = slimModel;
 		else
@@ -45,12 +45,12 @@ public class NPCEntityRenderer extends LivingEntityRenderer<NPCEntity, PlayerEnt
 	}
 
 	@Override
-	protected boolean hasLabel(NPCEntity livingEntity) {
+	protected boolean shouldShowName(NPCEntity livingEntity) {
 		return false;
 	}
 
 	@Override
-	public Identifier getTexture(NPCEntity entity) {
+	public ResourceLocation getTextureLocation(NPCEntity entity) {
 		var t = entity.getCachedSkin();
 		if(t == null) {
 			if(entity.getSkinDatas().layers.length > 0) {

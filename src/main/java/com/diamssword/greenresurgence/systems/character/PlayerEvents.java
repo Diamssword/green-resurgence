@@ -12,12 +12,12 @@ public class PlayerEvents {
 		PlayerTickEvent.onTick.register((pl, end) -> {
 			if(!end) {
 				var comp = pl.getComponent(Components.PLAYER_DATA);
-				if(!pl.getWorld().isClient) {
-					var stack = pl.getMainHandStack();
+				if(!pl.level().isClientSide) {
+					var stack = pl.getMainHandItem();
 					if(stack.getItem() instanceof ICustomPoseWeapon wep) {
-						if(wep.shouldRemoveOffHand() && !pl.getOffHandStack().isEmpty() && !(pl.getOffHandStack().getItem() instanceof ISimpleEnergyItemTiered)) {
-							var st = pl.getOffHandStack().copyAndEmpty();
-							if(!pl.giveItemStack(st)) {pl.dropStack(st);}
+						if(wep.shouldRemoveOffHand() && !pl.getOffhandItem().isEmpty() && !(pl.getOffhandItem().getItem() instanceof ISimpleEnergyItemTiered)) {
+							var st = pl.getOffhandItem().copyAndClear();
+							if(!pl.addItem(st)) {pl.spawnAtLocation(st);}
 						}
 						var pose = wep.customPoseId(stack);
 						if(pose != null)

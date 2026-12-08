@@ -6,7 +6,6 @@ import io.wispforest.owo.ui.core.*;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
 import io.wispforest.owo.util.Observable;
-import net.minecraft.client.gui.screen.Screen;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2i;
 import org.joml.Vector4i;
@@ -15,6 +14,7 @@ import org.w3c.dom.Element;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.gui.screens.Screen;
 
 public class DraggableResizable<C extends Component> extends WrappingParentComponent<C> {
 
@@ -46,11 +46,11 @@ public class DraggableResizable<C extends Component> extends WrappingParentCompo
 
 	@Override
 	public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
-		if(this.alwaysOnTop) context.getMatrices().translate(0, 0, 500);
+		if(this.alwaysOnTop) context.pose().translate(0, 0, 500);
 		super.draw(context, mouseX, mouseY, partialTicks, delta);
 		if(editMode) {
-			context.getMatrices().push();
-			context.getMatrices().translate(0, 0, zIndex() + 10);
+			context.pose().pushPose();
+			context.pose().translate(0, 0, zIndex() + 10);
 			context.drawRectOutline(this.x(), this.y(), this.width(), this.height(), ColorUtils.whithAlpha(ColorUtils.WHITE, 0xFF));
 			if((grabbed.length() != 0 || isInBoundingBox(mouseX, mouseY))) {
 
@@ -64,19 +64,19 @@ public class DraggableResizable<C extends Component> extends WrappingParentCompo
 					context.fill(this.x(), this.y(), this.x() + this.width, this.y() + this.grabBorderSize(), ColorUtils.whithAlpha(ColorUtils.ORANGE, 0xFF));
 
 			}
-			context.getMatrices().translate(0, 0, -(zIndex() + 10));
-			context.getMatrices().pop();
+			context.pose().translate(0, 0, -(zIndex() + 10));
+			context.pose().popPose();
 		}
 
 		this.drawChildren(context, mouseX, mouseY, partialTicks, delta, this.childView);
-		if(this.alwaysOnTop) context.getMatrices().translate(0, 0, -500);
+		if(this.alwaysOnTop) context.pose().translate(0, 0, -500);
 	}
 
 	@Override
 	public void drawTooltip(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
-		if(this.alwaysOnTop) context.getMatrices().translate(0, 0, 500);
+		if(this.alwaysOnTop) context.pose().translate(0, 0, 500);
 		super.drawTooltip(context, mouseX, mouseY, partialTicks, delta);
-		if(this.alwaysOnTop) context.getMatrices().translate(0, 0, -500);
+		if(this.alwaysOnTop) context.pose().translate(0, 0, -500);
 	}
 
 	@Override

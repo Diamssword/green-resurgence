@@ -1,13 +1,13 @@
 package com.diamssword.greenresurgence.utils;
 
 import com.diamssword.greenresurgence.GreenResurgence;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public class ClientSideHelper {
 	private Boolean isDatagen = null;
-	private World mainWorld;
+	private Level mainWorld;
 
 	public boolean isShiftPressed() {
 		return false;
@@ -18,7 +18,7 @@ public class ClientSideHelper {
 	}
 
 	@Nullable
-	public PlayerEntity getPlayer() {
+	public Player getPlayer() {
 		return null;
 	}
 
@@ -28,12 +28,12 @@ public class ClientSideHelper {
 		return isDatagen;
 	}
 
-	public void setMainWorld(World world) {
+	public void setMainWorld(Level world) {
 		this.mainWorld = world;
 	}
 
 	@Nullable
-	public World getMainWorld() {
+	public Level getMainWorld() {
 		return mainWorld;
 	}
 

@@ -3,18 +3,18 @@ package com.diamssword.greenresurgence.structure;
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.MBlocks;
 import com.mojang.serialization.Codec;
-import net.minecraft.nbt.NbtHelper;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.state.property.Property;
-import net.minecraft.structure.StructurePlacementData;
-import net.minecraft.structure.StructureTemplate;
-import net.minecraft.structure.processor.StructureProcessorType;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.WorldView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,17 +25,17 @@ public class StructureProcessor {
 	);
 
 	public static final StructureProcessorType<StructureProcessor.Processor> PROCESSOR_TYPE = Registry.register(
-			Registries.STRUCTURE_PROCESSOR,
+			BuiltInRegistries.STRUCTURE_PROCESSOR,
 			GreenResurgence.asRessource("structure_processor"),
 			() -> PROCESSOR_CODEC
 	);
-	private static final ThreadLocal<ServerPlayerEntity> PLACEMENT_DATA_PLAYER = new ThreadLocal<>();
+	private static final ThreadLocal<ServerPlayer> PLACEMENT_DATA_PLAYER = new ThreadLocal<>();
 
-	public static void setPlayerPlacement(ServerPlayerEntity player) {
+	public static void setPlayerPlacement(ServerPlayer player) {
 		PLACEMENT_DATA_PLAYER.set(player);
 	}
 
-	public static ServerPlayerEntity getPlayerPlacement() {
+	public static ServerPlayer getPlayerPlacement() {
 		return PLACEMENT_DATA_PLAYER.get();
 	}
 
@@ -47,16 +47,16 @@ public class StructureProcessor {
 	}
 
 
-	public static class Processor extends net.minecraft.structure.processor.StructureProcessor {
+	public static class Processor extends net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor {
 		@Nullable
 		@Override
-		public StructureTemplate.StructureBlockInfo process(
-				@NotNull WorldView level, @NotNull BlockPos pos, @NotNull BlockPos pivot,
+		public StructureTemplate.StructureBlockInfo processBlock(
+				@NotNull LevelReader level, @NotNull BlockPos pos, @NotNull BlockPos pivot,
 				@NotNull StructureTemplate.StructureBlockInfo blockInfo, @NotNull StructureTemplate.StructureBlockInfo relativeBlockInfo,
-				@NotNull StructurePlacementData settings) {
+				@NotNull StructurePlaceSettings settings) {
 			if(PLACEMENT_DATA_PLAYER.get() != null) {
-				if(PLACEMENT_DATA_PLAYER.get().isSneaking()) {
-					if(!level.isAir(relativeBlockInfo.pos()) && !level.isWater(relativeBlockInfo.pos())) {
+				if(PLACEMENT_DATA_PLAYER.get().isShiftKeyDown()) {
+					if(!level.isEmptyBlock(relativeBlockInfo.pos()) && !level.isWaterAt(relativeBlockInfo.pos())) {
 
 						return null;
 					}
@@ -67,18 +67,18 @@ public class StructureProcessor {
 			}
 			if(MBlocks.CRUMBELING_BLOCK == relativeBlockInfo.state().getBlock()) {
 				if(relativeBlockInfo.nbt().contains("block")) {
-					var state = NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), relativeBlockInfo.nbt().getCompound("block"));
+					var state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), relativeBlockInfo.nbt().getCompound("block"));
 					state.getProperties().forEach(p -> {
-						if(p.getType() == Direction.class) {
-							Direction dir = (Direction) state.get(p);
-							var state1 = state.with((Property<Direction>) p, settings.getRotation().rotate(dir));
-							relativeBlockInfo.nbt().put("block", NbtHelper.fromBlockState(state1));
-						} else if(p.getType() == Direction.Axis.class) {
-							Direction.Axis dir = (Direction.Axis) (Object) state.get(p);
-							if(dir.isHorizontal() && settings.getRotation() == BlockRotation.CLOCKWISE_90 || settings.getRotation() == BlockRotation.COUNTERCLOCKWISE_90) {
+						if(p.getValueClass() == Direction.class) {
+							Direction dir = (Direction) state.getValue(p);
+							var state1 = state.setValue((Property<Direction>) p, settings.getRotation().rotate(dir));
+							relativeBlockInfo.nbt().put("block", NbtUtils.writeBlockState(state1));
+						} else if(p.getValueClass() == Direction.Axis.class) {
+							Direction.Axis dir = (Direction.Axis) (Object) state.getValue(p);
+							if(dir.isHorizontal() && settings.getRotation() == Rotation.CLOCKWISE_90 || settings.getRotation() == Rotation.COUNTERCLOCKWISE_90) {
 								dir = dir == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
-								var state1 = state.with((Property<Direction.Axis>) p, dir);
-								relativeBlockInfo.nbt().put("block", NbtHelper.fromBlockState(state1));
+								var state1 = state.setValue((Property<Direction.Axis>) p, dir);
+								relativeBlockInfo.nbt().put("block", NbtUtils.writeBlockState(state1));
 							}
 						}
 					});

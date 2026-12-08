@@ -13,14 +13,13 @@ import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.component.SmallCheckboxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class ItemBlockGuiSimple extends MultiInvHandledScreen<ShelfBlock.ScreenHandler,FlowLayout> {
     private ItemBlockEntity tile;
-    public ItemBlockGuiSimple(ShelfBlock.ScreenHandler handler, PlayerInventory inv, Text title) {
+    public ItemBlockGuiSimple(ShelfBlock.ScreenHandler handler, Inventory inv, Component title) {
         super(handler, FlowLayout.class, BaseUIModelScreen.DataSource.asset(GreenResurgence.asRessource("itemblockguisimple")));
         if(handler.isReady()) {
             tile = ClientGuiPacket.getTile(ItemBlockEntity.class, handler.getPos());
@@ -34,7 +33,7 @@ public class ItemBlockGuiSimple extends MultiInvHandledScreen<ShelfBlock.ScreenH
         
     }
     @Override
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
     @Override
@@ -43,7 +42,7 @@ public class ItemBlockGuiSimple extends MultiInvHandledScreen<ShelfBlock.ScreenH
     }
 
     @Override
-    protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+    protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
     }
 

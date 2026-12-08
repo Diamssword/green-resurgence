@@ -95,8 +95,8 @@ public class HoloBarComponent extends BaseComponent implements IHideableComponen
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
 
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 		matrices.translate(x, y, 0);
 		crtSurface.draw(context, 0, 0, width, height);
 		barDrawer().render(context, this, fillPercent);
@@ -106,7 +106,7 @@ public class HoloBarComponent extends BaseComponent implements IHideableComponen
 
 		RenderSystem.disableBlend();
 
-		matrices.pop();
+		matrices.popPose();
 	}
 
 	public HoloBarComponent inverted(boolean inverted) {

@@ -8,18 +8,18 @@ import com.diamssword.greenresurgence.containers.player.CustomPlayerInventory;
 import com.diamssword.greenresurgence.entities.ILightAndSoundMount;
 import com.diamssword.greenresurgence.items.helpers.IGuiStackPacketReceiver;
 import com.diamssword.greenresurgence.systems.Components;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.RideableInventory;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.HasCustomInventoryScreen;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 public class GuiPackets {
@@ -43,15 +43,15 @@ public class GuiPackets {
 	}
 
 
-	public record ItemStackValue(NbtCompound tag) {}
+	public record ItemStackValue(CompoundTag tag) {}
 
 	public record GuiTileValue(BlockPos pos, String key, String value) {
 		public GuiTileValue(BlockPos pos, String key, float value) {
 			this(pos, key, value + "");
 		}
 
-		public GuiTileValue(BlockPos pos, String key, Text text) {
-			this(pos, key, Text.Serializer.toJson(text));
+		public GuiTileValue(BlockPos pos, String key, Component text) {
+			this(pos, key, Component.Serializer.toJson(text));
 		}
 
 		public GuiTileValue(BlockPos pos, String key, int value) {
@@ -66,8 +66,8 @@ public class GuiPackets {
 			this(pos, key, value ? "1" : "0");
 		}
 
-		public void replyTo(PlayerEntity player, String key, String value) {
-			if(!player.getWorld().isClient)
+		public void replyTo(Player player, String key, String value) {
+			if(!player.level().isClientSide)
 				Channels.MAIN.serverHandle(player).send(new GuiTileValue(this.pos, key, value));
 		}
 
@@ -76,8 +76,8 @@ public class GuiPackets {
 				Channels.MAIN.clientHandle().send(new GuiTileValue(this.pos, key, value));
 		}
 
-		public void replyTo(PlayerEntity player, String key, float value) {
-			if(!player.getWorld().isClient)
+		public void replyTo(Player player, String key, float value) {
+			if(!player.level().isClientSide)
 				Channels.MAIN.serverHandle(player).send(new GuiTileValue(this.pos, key, value));
 		}
 
@@ -86,9 +86,9 @@ public class GuiPackets {
 				Channels.MAIN.clientHandle().send(new GuiTileValue(this.pos, key, value));
 		}
 
-		public void replyTo(PlayerEntity player, String key, int value) {
+		public void replyTo(Player player, String key, int value) {
 
-			if(!player.getWorld().isClient)
+			if(!player.level().isClientSide)
 				Channels.MAIN.serverHandle(player).send(new GuiTileValue(this.pos, key, value));
 		}
 
@@ -97,8 +97,8 @@ public class GuiPackets {
 				Channels.MAIN.clientHandle().send(new GuiTileValue(this.pos, key, value));
 		}
 
-		public void replyTo(PlayerEntity player, String key, double value) {
-			if(!player.getWorld().isClient)
+		public void replyTo(Player player, String key, double value) {
+			if(!player.level().isClientSide)
 				Channels.MAIN.serverHandle(player).send(new GuiTileValue(this.pos, key, value));
 		}
 
@@ -107,8 +107,8 @@ public class GuiPackets {
 				Channels.MAIN.clientHandle().send(new GuiTileValue(this.pos, key, value));
 		}
 
-		public void replyTo(PlayerEntity player, String key, boolean value) {
-			if(!player.getWorld().isClient)
+		public void replyTo(Player player, String key, boolean value) {
+			if(!player.level().isClientSide)
 				Channels.MAIN.serverHandle(player).send(new GuiTileValue(this.pos, key, value));
 		}
 
@@ -117,8 +117,8 @@ public class GuiPackets {
 				Channels.MAIN.clientHandle().send(new GuiTileValue(this.pos, key, value));
 		}
 
-		public MutableText asText() {
-			return Text.Serializer.fromJson(value);
+		public MutableComponent asText() {
+			return Component.Serializer.fromJson(value);
 		}
 
 		public String asString() {
@@ -164,13 +164,13 @@ public class GuiPackets {
 	public static void init() {
 		Channels.MAIN.registerClientboundDeferred(GuiPacket.class);
 		Channels.MAIN.registerServerbound(ItemStackValue.class, (msg, ctx) -> {
-			var hand = ctx.player().getMainHandStack();
+			var hand = ctx.player().getMainHandItem();
 			if(hand.getItem() instanceof IGuiStackPacketReceiver re) {
 				re.receiveGuiPacket(ctx.player(), hand, msg.tag);
 			}
 		});
 		Channels.MAIN.registerServerbound(GuiTileValue.class, (msg, ctx) -> {
-			BlockEntity te = ctx.player().getWorld().getBlockEntity(msg.pos);
+			BlockEntity te = ctx.player().level().getBlockEntity(msg.pos);
 			if(te != null) {
 				if(te instanceof IGuiPacketReceiver ib)
 					ib.receiveGuiPacket(ctx.player(), msg);
@@ -181,43 +181,43 @@ public class GuiPackets {
 			switch(msg.key) {
 
 				case Inventory -> {
-					var ls = ctx.player().getWorld().getComponent(Components.BASE_LIST);
-					var terr = ls.getAreaAt(ctx.player().getBlockPos());
+					var ls = ctx.player().level().getComponent(Components.BASE_LIST);
+					var terr = ls.getAreaAt(ctx.player().blockPosition());
 					terr.ifPresent(v -> {
-						NamedScreenHandlerFactory screen = new NamedScreenHandlerFactory() {
+						MenuProvider screen = new MenuProvider() {
 							@Nullable
 							@Override
-							public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+							public AbstractContainerMenu createMenu(int syncId, Inventory playerInventory, Player player) {
 								return terr.get().getStorage().createMenu(syncId, playerInventory, player);
 							}
 
 							@Override
-							public Text getDisplayName() {
+							public Component getDisplayName() {
 								return terr.get().getStorage().getDisplayName();
 							}
 						};
-						ctx.player().openHandledScreen(screen);
+						ctx.player().openMenu(screen);
 
 					});
 
 
 				}
 				case PInventory -> {
-					if(ctx.player().getVehicle() instanceof RideableInventory rideableInventory) {
+					if(ctx.player().getVehicle() instanceof HasCustomInventoryScreen rideableInventory) {
 						if(rideableInventory instanceof IOptionalInventory op) {
 							if(op.hasInventory(ctx.player()))
-								rideableInventory.openInventory(ctx.player());
+								rideableInventory.openCustomInventoryScreen(ctx.player());
 							else
 								CustomPlayerInventory.openInventoryScreen(ctx.player());
 						} else
-							rideableInventory.openInventory(ctx.player());
+							rideableInventory.openCustomInventoryScreen(ctx.player());
 					} else
 						CustomPlayerInventory.openInventoryScreen(ctx.player());
 				}
 				case Crawl -> {
 					if(ctx.player().isCreative() || ComponentManager.getPlayerDatas(ctx.player()).getStats().getLevel("survivant") >= 10) {
 						var dt = ctx.player().getComponent(Components.PLAYER_DATA);
-						dt.setForcedPose(dt.getPose() == EntityPose.SWIMMING ? EntityPose.STANDING : EntityPose.SWIMMING);
+						dt.setForcedPose(dt.getPose() == Pose.SWIMMING ? Pose.STANDING : Pose.SWIMMING);
 					}
 
 				}
@@ -232,7 +232,7 @@ public class GuiPackets {
 				case Flashlight -> {
 					var v = ctx.player().getVehicle();
 					if(v instanceof ILightAndSoundMount mount) {
-						v.playSound(SoundEvents.BLOCK_LEVER_CLICK, 0.5f, (float) (1f + Math.random()));
+						v.playSound(SoundEvents.LEVER_CLICK, 0.5f, (float) (1f + Math.random()));
 						mount.setHasLight(!mount.isLightOn(v, null));
 					}
 				}
@@ -240,11 +240,11 @@ public class GuiPackets {
 		});
 	}
 
-	public static void send(PlayerEntity entity, GUI gui) {
-		Channels.MAIN.serverHandle(entity).send(new GuiPacket(gui, entity.getBlockPos()));
+	public static void send(Player entity, GUI gui) {
+		Channels.MAIN.serverHandle(entity).send(new GuiPacket(gui, entity.blockPosition()));
 	}
 
-	public static void send(PlayerEntity entity, GUI gui, BlockPos b) {
+	public static void send(Player entity, GUI gui, BlockPos b) {
 		Channels.MAIN.serverHandle(entity).send(new GuiPacket(gui, b));
 	}
 }

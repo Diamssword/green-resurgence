@@ -10,14 +10,14 @@
 package com.diamssword.greenresurgence.dynamicLight;
 
 
+import com.mojang.math.Axis;
 import dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec2f;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec2;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 import org.joml.Matrix3d;
@@ -64,16 +64,16 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 	private int prevChunkY = Integer.MIN_VALUE;
 	private int prevChunkZ = Integer.MIN_VALUE;
 	private Matrix3d rotationMatrix;
-	private Vec2f offset;
+	private Vec2 offset;
 	private Matrix3d inverseRotationMatrix;
 
 	public FlashlightLightBehavior(Entity entity) {
 		this.entity = entity;
-		this.offset = new Vec2f(-1f, 0);
+		this.offset = new Vec2(-1f, 0);
 		this.computeMatrices();
 	}
 
-	public FlashlightLightBehavior(Entity entity, Vec2f offset) {
+	public FlashlightLightBehavior(Entity entity, Vec2 offset) {
 		this.entity = entity;
 		this.computeMatrices();
 		this.offset = offset;
@@ -196,12 +196,12 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 		// roughly half to a quarter of that, giving the mesh builder less work
 		// to do when crossing a chunk boundary.
 		return new BoundingBox(
-				MathHelper.floor(minX),
-				MathHelper.floor(minY),
-				MathHelper.floor(minZ),
-				MathHelper.ceil(maxX),
-				MathHelper.ceil(maxY),
-				MathHelper.ceil(maxZ)
+				Mth.floor(minX),
+				Mth.floor(minY),
+				Mth.floor(minZ),
+				Mth.ceil(maxX),
+				Mth.ceil(maxY),
+				Mth.ceil(maxZ)
 		);
 	}
 
@@ -212,8 +212,8 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 		double dx = entity.getX() - this.prevX;
 		double dy = entity.getEyeY() - this.prevEyeY;
 		double dz = entity.getZ() - this.prevZ;
-		float dyaw = Math.abs(entity.getYaw() - this.prevYaw);
-		float dpitch = Math.abs(entity.getPitch() - this.prevPitch);
+		float dyaw = Math.abs(entity.getYRot() - this.prevYaw);
+		float dpitch = Math.abs(entity.getXRot() - this.prevPitch);
 		int chunkX = entity.getBlockX() >> 4;
 		int chunkY = entity.getBlockY() >> 4;
 		int chunkZ = entity.getBlockZ() >> 4;
@@ -227,8 +227,8 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 			this.prevX = entity.getX();
 			this.prevEyeY = entity.getEyeY();
 			this.prevZ = entity.getZ();
-			this.prevYaw = entity.getYaw();
-			this.prevPitch = entity.getPitch();
+			this.prevYaw = entity.getYRot();
+			this.prevPitch = entity.getXRot();
 			this.prevChunkX = chunkX;
 			this.prevChunkY = chunkY;
 			this.prevChunkZ = chunkZ;
@@ -243,10 +243,10 @@ public class FlashlightLightBehavior implements DynamicLightBehavior {
 
 	private void computeMatrices() {
 		var matrix = new Matrix3d();
-		matrix.rotate(RotationAxis.POSITIVE_Z.rotationDegrees(entity.getPitch()));  // rotat
-		matrix.rotate(RotationAxis.NEGATIVE_Z.rotation(MathHelper.HALF_PI));       // rotat but again
-		matrix.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(entity.getYaw()));  // rotat a third time
-		matrix.rotate(RotationAxis.POSITIVE_Y.rotation(MathHelper.HALF_PI));       // THE ULTIMATE ROTAT
+		matrix.rotate(Axis.ZP.rotationDegrees(entity.getXRot()));  // rotat
+		matrix.rotate(Axis.ZN.rotation(Mth.HALF_PI));       // rotat but again
+		matrix.rotate(Axis.YP.rotationDegrees(entity.getYRot()));  // rotat a third time
+		matrix.rotate(Axis.YP.rotation(Mth.HALF_PI));       // THE ULTIMATE ROTAT
 		this.rotationMatrix = matrix;
 		this.inverseRotationMatrix = matrix.invert(new Matrix3d());
 	}

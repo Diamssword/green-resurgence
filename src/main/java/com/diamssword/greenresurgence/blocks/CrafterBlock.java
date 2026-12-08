@@ -5,25 +5,24 @@ import com.diamssword.greenresurgence.blockEntities.CrafterBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
 import com.diamssword.greenresurgence.containers.Containers;
 import com.diamssword.greenresurgence.containers.MultiInvScreenHandler;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.MapColor;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
 import java.lang.reflect.InvocationTargetException;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class CrafterBlock extends ModBlockEntity<CrafterBlockEntity> {
 	public CrafterBlock() {
-		super(Settings.create().sounds(BlockSoundGroup.METAL).strength(5).mapColor(MapColor.BLACK));
+		super(Properties.of().sound(SoundType.METAL).strength(5).mapColor(MapColor.COLOR_BLACK));
 		this.setTickerFactory((p, w) -> CrafterBlockEntity::tick);
 	}
 
@@ -33,8 +32,8 @@ public class CrafterBlock extends ModBlockEntity<CrafterBlockEntity> {
 	}
 
 	@Override
-	public BlockRenderType getRenderType(BlockState state) {
-		return BlockRenderType.MODEL;
+	public RenderShape getRenderShape(BlockState state) {
+		return RenderShape.MODEL;
 	}
 
 	@Override
@@ -43,33 +42,33 @@ public class CrafterBlock extends ModBlockEntity<CrafterBlockEntity> {
 	}
 
 	@Deprecated
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if(!world.isClient) {
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if(!world.isClientSide) {
 			Containers.createHandler(player, pos, (sync, inv, p1) -> new CrafterBlock.ScreenHandler(sync, inv, true).setPos(pos));
-			return ActionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
 		}
-		return ActionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 
 	public static class ScreenHandler extends MultiInvScreenHandler {
 
-		public ScreenHandler(int syncId, PlayerInventory playerInventory) {
+		public ScreenHandler(int syncId, Inventory playerInventory) {
 			super(syncId, playerInventory);
 		}
 
-		public ScreenHandler(int syncId, PlayerInventory playerInventory, boolean unused) {
+		public ScreenHandler(int syncId, Inventory playerInventory, boolean unused) {
 			super(syncId, playerInventory.player, true);
 		}
 
 		@Override
-		public void onClosed(PlayerEntity player) {
-			super.onClosed(player);
-			if(player.getWorld().getBlockEntity(this.getPos()) instanceof CrafterBlockEntity cb)
+		public void removed(Player player) {
+			super.removed(player);
+			if(player.level().getBlockEntity(this.getPos()) instanceof CrafterBlockEntity cb)
 				cb.onClose(player);
 		}
 
 		@Override
-		public ScreenHandlerType<CrafterBlock.ScreenHandler> type() {
+		public MenuType<CrafterBlock.ScreenHandler> type() {
 			return Containers.CRAFTER;
 		}
 

@@ -9,26 +9,26 @@ import com.diamssword.greenresurgence.systems.equipement.utils.TooltipHelper;
 import com.diamssword.greenresurgence.utils.Utils;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.stat.Stats;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.stats.Stats;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 
 public class StackBasedEquipment implements IUpgradableEquipment {
 
@@ -50,7 +50,7 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 		this.subcategory = subcategory;
 		this.stack = stack;
 		this.equipment = Equipments.getEquipment(category, subcategory).get();
-		fromNBT(stack.getOrCreateNbt());
+		fromNBT(stack.getOrCreateTag());
 	}
 
 	public StackBasedEquipment(IEquipmentDef def, ItemStack stack) {
@@ -58,7 +58,7 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 		this.subcategory = def.getEquipmentSubtype();
 		this.stack = stack;
 		this.equipment = def;
-		fromNBT(stack.getOrCreateNbt());
+		fromNBT(stack.getOrCreateTag());
 	}
 
 	public StackBasedEquipment(String category, String subcategory, ItemStack stack, Map<String, EffectLevel> upgrades) {
@@ -67,7 +67,7 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 		this.stack = stack;
 		this.equipment = Equipments.getEquipment(category, subcategory).get();
 		this.baseUpgrades = upgrades;
-		fromNBT(stack.getOrCreateNbt());
+		fromNBT(stack.getOrCreateTag());
 	}
 
 	public StackBasedEquipment(IEquipmentDef def, ItemStack stack, Map<String, EffectLevel> upgrades) {
@@ -76,7 +76,7 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 		this.stack = stack;
 		this.equipment = def;
 		this.baseUpgrades = upgrades;
-		fromNBT(stack.getOrCreateNbt());
+		fromNBT(stack.getOrCreateTag());
 	}
 
 	public StackBasedEquipment setBaseToolUpgrades(Map<String, EffectLevel> upgrades) {
@@ -84,21 +84,21 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 		return this;
 	}
 
-	protected void fromNBT(NbtCompound tag) {
+	protected void fromNBT(CompoundTag tag) {
 		content.clear();
 		broken.clear();
 		if(tag.contains("upgrades")) {
 			var ut = tag.getCompound("upgrades");
-			for(var k : ut.getKeys()) {
+			for(var k : ut.getAllKeys()) {
 				var st = ut.getCompound(k);
-				content.put(k, ItemStack.fromNbt(st));
+				content.put(k, ItemStack.of(st));
 			}
 		}
 		if(tag.contains("broken")) {
 			var ut = tag.getCompound("broken");
-			for(var k : ut.getKeys()) {
+			for(var k : ut.getAllKeys()) {
 				var st = ut.getString(k);
-				broken.put(k, Registries.ITEM.get(new Identifier(st)));
+				broken.put(k, BuiltInRegistries.ITEM.get(new ResourceLocation(st)));
 			}
 		}
 		if(tag.contains("skin"))
@@ -135,7 +135,7 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 			this.content.put(slot, upgradeItem);
 			this.broken.remove(slot);
 			if(slot.equals(Equipments.P_SKIN)) {
-				skin = upgradeItem.getOrCreateNbt().getString("skin");
+				skin = upgradeItem.getOrCreateTag().getString("skin");
 			}
 			computeEffects();
 		}
@@ -157,17 +157,17 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 	}
 
 	public void save() {
-		var nbt = stack.getOrCreateNbt();
-		var ups = new NbtCompound();
+		var nbt = stack.getOrCreateTag();
+		var ups = new CompoundTag();
 		content.forEach((k, v) -> {
-			ups.put(k, v.writeNbt(new NbtCompound()));
+			ups.put(k, v.save(new CompoundTag()));
 		});
 		nbt.put("upgrades", ups);
 		if(skin != null)
 			nbt.putString("skin", skin);
-		var brokens = new NbtCompound();
+		var brokens = new CompoundTag();
 		broken.forEach((k, v) -> {
-			brokens.putString(k, Registries.ITEM.getId(v).toString());
+			brokens.putString(k, BuiltInRegistries.ITEM.getKey(v).toString());
 		});
 		nbt.put("broken", brokens);
 		((StackEquipmentHolder) (Object) stack).green_resurgence$invalidateEquipment();
@@ -194,11 +194,11 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 	}
 
 	@Override
-	public Multimap<EntityAttribute, EntityAttributeModifier> getAttributeModifiers(AdvEquipmentSlot slot, @Nullable LivingEntity player) {
+	public Multimap<Attribute, AttributeModifier> getAttributeModifiers(AdvEquipmentSlot slot, @Nullable LivingEntity player) {
 		if(!isComputed)
 			computeEffects();
 
-		Multimap<EntityAttribute, EntityAttributeModifier> map = ArrayListMultimap.create();
+		Multimap<Attribute, AttributeModifier> map = ArrayListMultimap.create();
 		var ctx = createContext(player, null, UpgradeActionContext.ItemContext.TOOL, slot);
 		ctx.setWeapon(stack);
 		combinedEffects.forEach((k, v) -> {
@@ -277,13 +277,13 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 
 	public boolean onToolDamage(LivingEntity owner, AdvEquipmentSlot slot, float amount) {
 		if(content.isEmpty()) return true;
-		var keys = this.content.keySet().stream().filter(v -> getAsEquipment(v).map(EquipmentUpgradeItem::isDamageable).orElse(false));
+		var keys = this.content.keySet().stream().filter(v -> getAsEquipment(v).map(EquipmentUpgradeItem::canBeDepleted).orElse(false));
 		var picked = Utils.selectRandomWeighted(keys.toList(), k -> getAsEquipment(k).map((e) -> e.damageWeight() + this.equipment.getDamageChance(k)).orElse(0f));
-		var dura = this.content.get(picked).getDamage() + Math.max(1, amount);
+		var dura = this.content.get(picked).getDamageValue() + Math.max(1, amount);
 		var eq = getAsEquipment(picked).get();
 		if(dura >= eq.maxDurability()) {
-			if(owner instanceof PlayerEntity) {
-				((PlayerEntity) owner).incrementStat(Stats.BROKEN.getOrCreateStat(eq));
+			if(owner instanceof Player) {
+				((Player) owner).awardStat(Stats.ITEM_BROKEN.get(eq));
 			}
 			if(eq instanceof IOnUpgradeBreak ub)
 				ub.onUpgradeBreak(owner, this.stack, getUpgradeItem(picked));
@@ -292,22 +292,22 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 				return true;
 			} else {
 				var vsl = slot.getParent();
-				if(vsl != null) {owner.sendEquipmentBreakStatus(vsl);}
+				if(vsl != null) {owner.broadcastBreakEvent(vsl);}
 			}
 		} else {
-			this.content.get(picked).setDamage((int) dura);
+			this.content.get(picked).setDamageValue((int) dura);
 		}
 		return false;
 	}
 
-	public void appendTooltip(List<Text> tooltip) {
+	public void appendTooltip(List<Component> tooltip) {
 		if(!isComputed)
 			computeEffects();
 		var ctx = createContext(null, null, UpgradeActionContext.ItemContext.TOOL, AdvEquipmentSlot.DISPLAY);
 		if(GreenResurgence.clientHelper.isShiftPressed())
 			ctx.setShowExtra();
 		ctx.setWeapon(stack);
-		List<Text> subList = new ArrayList<>();
+		List<Component> subList = new ArrayList<>();
 		combinedEffectsString.forEach((k, v) -> {
 			var eff = EquipmentEffects.get(k);
 			eff.ifPresent(p -> {
@@ -319,13 +319,13 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 			tooltip.addAll(subList);
 		}
 		if(!GreenResurgence.clientHelper.isShiftPressed()) {
-			tooltip.add(Text.translatable("equipment." + GreenResurgence.ID + ".tooltip.press_shift").formatted(Formatting.GRAY, Formatting.ITALIC));
+			tooltip.add(Component.translatable("equipment." + GreenResurgence.ID + ".tooltip.press_shift").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
 		} else {
 			if(!broken.isEmpty()) {
-				tooltip.add(Text.translatable("equipment." + GreenResurgence.ID + ".tooltip.broken_parts").formatted(Formatting.RED));
+				tooltip.add(Component.translatable("equipment." + GreenResurgence.ID + ".tooltip.broken_parts").withStyle(ChatFormatting.RED));
 				for(String s : broken.keySet()) {
 
-					tooltip.add(Text.literal(" - ").append(Text.translatable("equipment.green_resurgence.gui." + s)).formatted(Formatting.LIGHT_PURPLE));
+					tooltip.add(Component.literal(" - ").append(Component.translatable("equipment.green_resurgence.gui." + s)).withStyle(ChatFormatting.LIGHT_PURPLE));
 				}
 			}
 		}
@@ -337,7 +337,7 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 			computeEffects();
 		if(needTicking) {
 			UpgradeActionContext ctx;
-			if(parent instanceof PlayerEntity pl) {
+			if(parent instanceof Player pl) {
 				ctx = createContext(pl, null, UpgradeActionContext.ItemContext.TOOL, slot);
 			} else {
 				ctx = new UpgradeGroundActionContext(parent, UpgradeActionContext.ItemContext.TOOL).setLevels(combinedEffectsString);
@@ -348,13 +348,13 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 		}
 	}
 
-	public Pair<Integer, Integer> getDurabilityAndMax() {
-		var ls = this.content.keySet().stream().filter(v -> getAsEquipment(v).map(EquipmentUpgradeItem::isDamageable).orElse(false)).toList();
+	public Tuple<Integer, Integer> getDurabilityAndMax() {
+		var ls = this.content.keySet().stream().filter(v -> getAsEquipment(v).map(EquipmentUpgradeItem::canBeDepleted).orElse(false)).toList();
 		var act = 0;
 		var max = 0;
 		for(var k : ls) {
 			max += getAsEquipment(k).get().maxDurability();
-			act += content.get(k).getDamage();
+			act += content.get(k).getDamageValue();
 		}
 		for(var k : this.broken.keySet()) {
 			var v = this.broken.get(k);
@@ -363,14 +363,14 @@ public class StackBasedEquipment implements IUpgradableEquipment {
 				act += up.maxDurability();
 			}
 		}
-		return new Pair<>(act, max);
+		return new Tuple<>(act, max);
 	}
 
 	public float getDurabilityProgress() {
 		var p = getDurabilityAndMax();
-		if(p.getRight() == 0)
+		if(p.getB() == 0)
 			return 1;
-		return 1f - ((float) p.getLeft() / (float) p.getRight());
+		return 1f - ((float) p.getA() / (float) p.getB());
 	}
 
 }

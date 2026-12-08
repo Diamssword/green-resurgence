@@ -2,14 +2,14 @@ package com.diamssword.greenresurgence.gui.playerContainers;
 
 import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
 import com.diamssword.greenresurgence.network.ClientGuiPacket;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class LootableInvGui extends PlayerBasedGui<LootedBlockEntity.Container> {
 	private LootedBlockEntity tile;
 
-	public LootableInvGui(LootedBlockEntity.Container handler, PlayerInventory inv, Text title) {
+	public LootableInvGui(LootedBlockEntity.Container handler, Inventory inv, Component title) {
 		super(handler, "survival/lootablegui");
 		handler.onReady(v -> {
 			tile = ClientGuiPacket.getTile(LootedBlockEntity.class, v.getPos());
@@ -19,7 +19,7 @@ public class LootableInvGui extends PlayerBasedGui<LootedBlockEntity.Container> 
 
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
 	}
 

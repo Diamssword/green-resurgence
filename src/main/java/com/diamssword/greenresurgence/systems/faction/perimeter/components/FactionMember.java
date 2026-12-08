@@ -1,40 +1,40 @@
 package com.diamssword.greenresurgence.systems.faction.perimeter.components;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 
 public class FactionMember {
 
-	private PlayerEntity player;
+	private Player player;
 	private final String name;
 	private final UUID id;
 	private final boolean isGuild;
 	private FactionGuild guild;
 
-	public World getWorld() {
+	public Level getWorld() {
 		if(player != null)
-			return player.getWorld();
+			return player.level();
 		else if(guild != null)
 			return guild.getOwner().getWorld();
 		return null;
 	}
 
-	public Optional<PlayerEntity> asPlayer(@Nullable WorldAccess w) {
+	public Optional<Player> asPlayer(@Nullable LevelAccessor w) {
 		if(isGuild)
 			return Optional.empty();
 		if(player != null)
 			return Optional.of(player);
 		if(w == null)
 			return Optional.empty();
-		return Optional.ofNullable(w.getPlayerByUuid(id));
+		return Optional.ofNullable(w.getPlayerByUUID(id));
 	}
 
 	public boolean isPlayer() {
@@ -58,15 +58,15 @@ public class FactionMember {
 		this.name = name;
 	}
 
-	public FactionMember(PlayerEntity player) {
-		this.id = player.getUuid();
+	public FactionMember(Player player) {
+		this.id = player.getUUID();
 		this.player = player;
 		this.isGuild = false;
 		this.name = player.getName().getString();
 	}
 
-	public FactionMember(NbtCompound tag) {
-		this.id = tag.getUuid("id");
+	public FactionMember(CompoundTag tag) {
+		this.id = tag.getUUID("id");
 		this.isGuild = tag.getBoolean("isGuild");
 		this.name = tag.getString("name");
 	}
@@ -89,8 +89,8 @@ public class FactionMember {
 		return Objects.hash(id, isGuild);
 	}
 
-	public void writeNbt(NbtCompound tag) {
-		tag.putUuid("id", id);
+	public void writeNbt(CompoundTag tag) {
+		tag.putUUID("id", id);
 		tag.putString("name", name);
 		tag.putBoolean("isGuild", isGuild);
 	}
@@ -99,14 +99,14 @@ public class FactionMember {
 		return this.name;
 	}
 
-	public static void serializer(PacketByteBuf write, FactionMember val) {
-		write.writeUuid(val.getId());
-		write.writeString(val.getName());
+	public static void serializer(FriendlyByteBuf write, FactionMember val) {
+		write.writeUUID(val.getId());
+		write.writeUtf(val.getName());
 		write.writeBoolean(val.isGuild);
 
 	}
 
-	public static FactionMember unserializer(PacketByteBuf read) {
-		return new FactionMember(read.readUuid(), read.readString(), read.readBoolean());
+	public static FactionMember unserializer(FriendlyByteBuf read) {
+		return new FactionMember(read.readUUID(), read.readUtf(), read.readBoolean());
 	}
 }

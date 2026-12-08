@@ -2,19 +2,19 @@ package com.diamssword.greenresurgence.systems.environment;
 
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.utils.Utils;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class FogArea implements EffectArea {
-	public Box box;
+	public AABB box;
 	public Vector3f fogColor;
 	public Vector3f vignetteColor;
 	public float contamination;
@@ -24,10 +24,10 @@ public class FogArea implements EffectArea {
 	private Vector4f particleColor1;
 
 	public FogArea() {
-		this.box = new Box(0, 0, 0, 0, 0, 0);
+		this.box = new AABB(0, 0, 0, 0, 0, 0);
 	}
 
-	public FogArea(Vector3f fogColor, Vector3f vignetteColor, boolean bottomHeavy, Box box) {
+	public FogArea(Vector3f fogColor, Vector3f vignetteColor, boolean bottomHeavy, AABB box) {
 		this.box = box;
 		this.fogColor = fogColor;
 		this.vignetteColor = vignetteColor;
@@ -35,12 +35,12 @@ public class FogArea implements EffectArea {
 	}
 
 	@Override
-	public Box getArea() {
+	public AABB getArea() {
 		return box;
 	}
 
 	@Override
-	public void setArea(Box box) {
+	public void setArea(AABB box) {
 		this.box = box;
 	}
 
@@ -50,10 +50,10 @@ public class FogArea implements EffectArea {
 	}
 
 	@Override
-	public void tick(List<PlayerEntity> playerInside, World world) {
+	public void tick(List<Player> playerInside, Level world) {
 		playerInside.forEach(pl -> {
-			if(pl instanceof ServerPlayerEntity pl1 && pl1.interactionManager.getGameMode().isSurvivalLike()) {
-				var cont = contaminationPerTick(pl.getPos(), world);
+			if(pl instanceof ServerPlayer pl1 && pl1.gameMode.getGameModeForPlayer().isSurvival()) {
+				var cont = contaminationPerTick(pl.position(), world);
 				if(cont != 0) {
 					var dt = pl.getComponent(Components.PLAYER_DATA);
 					dt.healthManager.addContaminationMitigated(cont);
@@ -63,8 +63,8 @@ public class FogArea implements EffectArea {
 	}
 
 	@Override
-	public NbtCompound toNBT() {
-		var tag = new NbtCompound();
+	public CompoundTag toNBT() {
+		var tag = new CompoundTag();
 		tag.putFloat("contamination", contamination);
 		tag.put("fog", Utils.vecToNBT(fogColor));
 		tag.put("vignette", Utils.vecToNBT(vignetteColor));
@@ -76,7 +76,7 @@ public class FogArea implements EffectArea {
 	}
 
 	@Override
-	public EffectArea fromNBT(NbtCompound nbt) {
+	public EffectArea fromNBT(CompoundTag nbt) {
 		fogColor = Utils.vecFromNBT(nbt.getCompound("fog"));
 		vignetteColor = Utils.vecFromNBT(nbt.getCompound("vignette"));
 		bottomHeavy = nbt.getBoolean("bottom");
@@ -87,7 +87,7 @@ public class FogArea implements EffectArea {
 	}
 
 	@Override
-	public float contaminationPerTick(Vec3d pos, World world) {
+	public float contaminationPerTick(Vec3 pos, Level world) {
 		return contamination / 20f;
 	}
 }

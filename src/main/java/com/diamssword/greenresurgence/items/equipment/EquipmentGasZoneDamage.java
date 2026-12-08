@@ -7,32 +7,32 @@ import com.diamssword.greenresurgence.systems.equipement.EffectLevel;
 import com.diamssword.greenresurgence.systems.equipement.EquipmentEffects;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.damage.DamageType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
 
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class EquipmentGasZoneDamage extends EquipmentToolGas {
-	public static final RegistryKey<DamageType> CUTTING_WEAPON_DAMAGE = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, GreenResurgence.asRessource("cutting"));
+	public static final ResourceKey<DamageType> CUTTING_WEAPON_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, GreenResurgence.asRessource("cutting"));
 
 	public EquipmentGasZoneDamage(String category, String subCategory, Map<String, EffectLevel> baseEffects, boolean emissive) {
 
@@ -41,37 +41,37 @@ public class EquipmentGasZoneDamage extends EquipmentToolGas {
 	}
 
 	@Override
-	public UseAction getUseAction(ItemStack stack) {
-		return UseAction.NONE;
+	public UseAnim getUseAnimation(ItemStack stack) {
+		return UseAnim.NONE;
 	}
 
 	@Override
-	public int getMaxUseTime(ItemStack stack) {
+	public int getUseDuration(ItemStack stack) {
 		return 72000;
 	}
 
 	@Override
-	public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+	public void releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
 		if(remainingUseTicks > 71995) {
-			var comp = stack.getOrCreateNbt();
-			if(user instanceof PlayerEntity pl)
-				pl.getItemCooldownManager().set(this, getWarmUpSpeed(user, stack));
-			world.playSound(null, user.getX(), user.getY(), user.getZ(), MSounds.BUTTON_CLICK, SoundCategory.PLAYERS, 1, 0.5f + world.random.nextFloat());
+			var comp = stack.getOrCreateTag();
+			if(user instanceof Player pl)
+				pl.getCooldowns().addCooldown(this, getWarmUpSpeed(user, stack));
+			world.playSound(null, user.getX(), user.getY(), user.getZ(), MSounds.BUTTON_CLICK, SoundSource.PLAYERS, 1, 0.5f + world.random.nextFloat());
 			comp.putBoolean("activated", !comp.getBoolean("activated"));
 		}
-		if(world.isClient) {
-			stack.getNbt().remove("isUsed");
-			stack.getNbt().remove("isStarting");
+		if(world.isClientSide) {
+			stack.getTag().remove("isUsed");
+			stack.getTag().remove("isStarting");
 		}
 	}
 
 	@Override
-	public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
-		if(world.isClient) {
-			stack.getNbt().remove("isUsed");
-			stack.getNbt().remove("isStarting");
+	public ItemStack finishUsingItem(ItemStack stack, Level world, LivingEntity user) {
+		if(world.isClientSide) {
+			stack.getTag().remove("isUsed");
+			stack.getTag().remove("isStarting");
 		}
-		return super.finishUsing(stack, world, user);
+		return super.finishUsingItem(stack, world, user);
 	}
 
 	public float getBoxDistance(LivingEntity user, ItemStack stack) {
@@ -79,13 +79,13 @@ public class EquipmentGasZoneDamage extends EquipmentToolGas {
 	}
 
 	@Override
-	public Multimap<EntityAttribute, EntityAttributeModifier> getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
+	public Multimap<Attribute, AttributeModifier> getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
 		return ArrayListMultimap.create();
 	}
 
-	public Box createSelectionBox(Vec3d center, LivingEntity user, ItemStack stack) {
+	public AABB createSelectionBox(Vec3 center, LivingEntity user, ItemStack stack) {
 		double halfSize = 0.5;
-		return new Box(
+		return new AABB(
 				center.x - halfSize,
 				center.y - 0.2 - halfSize,
 				center.z - halfSize,
@@ -96,18 +96,18 @@ public class EquipmentGasZoneDamage extends EquipmentToolGas {
 	}
 
 	public void attackEntityClient(LivingEntity user, ItemStack stack, Entity target) {
-		var random = target.getWorld().random;
+		var random = target.level().random;
 		for(int i = 0; i < 12; i++) {
-			Vec3d dir = new Vec3d(
+			Vec3 dir = new Vec3(
 					random.nextGaussian() * 0.03,
 					random.nextDouble() * 0.03,
 					random.nextGaussian() * 0.03
 			);
 
-			target.getWorld().addParticle(
+			target.level().addParticle(
 					MParticles.BLOOD,
 					target.getX(),
-					target.getBodyY(0.6),
+					target.getY(0.6),
 					target.getZ(),
 					dir.x,
 					dir.y,
@@ -118,7 +118,7 @@ public class EquipmentGasZoneDamage extends EquipmentToolGas {
 
 	public boolean attackEntity(LivingEntity user, ItemStack stack, Entity target) {
 		var val = getEquipmentStack(stack).getEffects().getOrDefault(EquipmentEffects.ATTACK_DAMAGE, new EffectLevel(0f)).getLevel();
-		return target.damage(user.getDamageSources().create(CUTTING_WEAPON_DAMAGE, user), val + 1);
+		return target.hurt(user.damageSources().source(CUTTING_WEAPON_DAMAGE, user), val + 1);
 
 	}
 
@@ -134,29 +134,29 @@ public class EquipmentGasZoneDamage extends EquipmentToolGas {
 		return (int) (50 / (val / 100f));
 	}
 
-	public void performActionOnArea(ItemStack stack, LivingEntity user, Box selectionBox) {
+	public void performActionOnArea(ItemStack stack, LivingEntity user, AABB selectionBox) {
 
 	}
 
 	public float makeHurtBox(ItemStack stack, LivingEntity user) {
 		float used = 0;
-		Vec3d eyePos = user.getEyePos();
-		Vec3d center = eyePos.add(user.getRotationVec(1.0F).multiply(getBoxDistance(user, stack)));
+		Vec3 eyePos = user.getEyePosition();
+		Vec3 center = eyePos.add(user.getViewVector(1.0F).scale(getBoxDistance(user, stack)));
 
-		var hit = user.getWorld().raycast(new RaycastContext(eyePos, center, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, user));
+		var hit = user.level().clip(new ClipContext(eyePos, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
 		var canSee = false;
 		if(hit.getType() == HitResult.Type.BLOCK) {
-			var st = user.getWorld().getBlockState(hit.getBlockPos());
-			canSee = st.getCollisionShape(user.getWorld(), hit.getBlockPos()).isEmpty();
+			var st = user.level().getBlockState(hit.getBlockPos());
+			canSee = st.getCollisionShape(user.level(), hit.getBlockPos()).isEmpty();
 		} else
 			canSee = true;
 		if(canSee) {
 			var box = createSelectionBox(center, user, stack);
 			performActionOnArea(stack, user, box);
-			List<Entity> entities = user.getWorld().getOtherEntities(user, box, Entity::isAlive);
+			List<Entity> entities = user.level().getEntities(user, box, Entity::isAlive);
 
 			for(Entity entity : entities) {
-				if(!user.getWorld().isClient) {
+				if(!user.level().isClientSide) {
 					if(attackEntity(user, stack, entity)) {
 						used += getGasUseOnTarget(user, stack, entity);
 					}
@@ -173,47 +173,47 @@ public class EquipmentGasZoneDamage extends EquipmentToolGas {
 	}
 
 	@Override
-	public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
-		super.usageTick(world, user, stack, remainingUseTicks);
-		if(world.isClient)
-			stack.getNbt().putBoolean("isStarting", true);
+	public void onUseTick(Level world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
+		super.onUseTick(world, user, stack, remainingUseTicks);
+		if(world.isClientSide)
+			stack.getTag().putBoolean("isStarting", true);
 		var l = 72000 - (getWarmUpSpeed(user, stack) * 0.2);
 		if(remainingUseTicks <= l) {
-			if(!world.isClient) {
+			if(!world.isClientSide) {
 				playUsingSound(user, stack, remainingUseTicks == (int) l);
 			}
 			var used = makeHurtBox(stack, user);
-			if(world.isClient) {
-				stack.getNbt().putBoolean("isStarting", false);
-				stack.getNbt().putBoolean("isUsed", true);
+			if(world.isClientSide) {
+				stack.getTag().putBoolean("isStarting", false);
+				stack.getTag().putBoolean("isUsed", true);
 			}
-			if(user.age % 15 == 0)
-				user.swingHand(user.getActiveHand());
-			if(!user.getWorld().isClient && used > 0) {
+			if(user.tickCount % 15 == 0)
+				user.swing(user.getUsedItemHand());
+			if(!user.level().isClientSide && used > 0) {
 				if(!this.tryUseGas(stack, (long) used)) {
-					stack.getNbt().putBoolean("activated", false);
-					stack.getNbt().remove("isStarting");
-					stack.getNbt().remove("isUsed");
+					stack.getTag().putBoolean("activated", false);
+					stack.getTag().remove("isStarting");
+					stack.getTag().remove("isUsed");
 				}
 			}
 		}
 	}
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
 
-		var st = user.getStackInHand(hand);
-		var comp = st.getOrCreateNbt();
+		var st = user.getItemInHand(hand);
+		var comp = st.getOrCreateTag();
 		if(!comp.getBoolean("activated") && this.getStoredGas(st) > 0) {
-			world.playSound(null, user.getX(), user.getY(), user.getZ(), MSounds.BUTTON_CLICK, SoundCategory.PLAYERS, 1, 0.5f + world.random.nextFloat());
+			world.playSound(null, user.getX(), user.getY(), user.getZ(), MSounds.BUTTON_CLICK, SoundSource.PLAYERS, 1, 0.5f + world.random.nextFloat());
 			comp.putBoolean("activated", !comp.getBoolean("activated"));
-			st.setNbt(comp);
-			user.getItemCooldownManager().set(this, getWarmUpSpeed(user, st));
-			return TypedActionResult.consume(st);
+			st.setTag(comp);
+			user.getCooldowns().addCooldown(this, getWarmUpSpeed(user, st));
+			return InteractionResultHolder.consume(st);
 		} else if(this.getStoredGas(st) > 0) {
-			user.setCurrentHand(hand);
-			return TypedActionResult.consume(st);
+			user.startUsingItem(hand);
+			return InteractionResultHolder.consume(st);
 		} else
-			return TypedActionResult.fail(st);
+			return InteractionResultHolder.fail(st);
 	}
 }

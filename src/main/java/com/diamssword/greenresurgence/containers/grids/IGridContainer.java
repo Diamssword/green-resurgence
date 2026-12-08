@@ -1,24 +1,24 @@
 package com.diamssword.greenresurgence.containers.grids;
 
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public interface IGridContainer {
 	String getName();
 
 	default Slot createSlotFor(int index, int x, int y) {
-		if(this.getInventory() instanceof SimpleInventory se)
+		if(this.getInventory() instanceof SimpleContainer se)
 			return new Slot(this.getInventory(), index, x, y) {
 				@Override
-				public void setStack(ItemStack stack) {
-					super.setStack(stack);
+				public void setByPlayer(ItemStack stack) {
+					super.setByPlayer(stack);
 				}
 
 				@Override
-				public boolean canInsert(ItemStack stack) {
-					return se.canInsert(stack);
+				public boolean mayPlace(ItemStack stack) {
+					return se.canAddItem(stack);
 				}
 			};
 		return new Slot(this.getInventory(), index, x, y);
@@ -38,7 +38,7 @@ public interface IGridContainer {
 		return getWidth() * getHeight();
 	}
 
-	Inventory getInventory();
+	Container getInventory();
 
 	boolean isPlayerContainer();
 

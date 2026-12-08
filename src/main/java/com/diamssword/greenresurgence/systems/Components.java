@@ -14,14 +14,14 @@ import dev.onyxstudios.cca.api.v3.entity.EntityComponentInitializer;
 import dev.onyxstudios.cca.api.v3.entity.RespawnCopyStrategy;
 import dev.onyxstudios.cca.api.v3.world.WorldComponentFactoryRegistry;
 import dev.onyxstudios.cca.api.v3.world.WorldComponentInitializer;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public class Components implements EntityComponentInitializer, WorldComponentInitializer, ChunkComponentInitializer {
-	public static final ComponentKey<FactionList> BASE_LIST = ComponentRegistryV3.INSTANCE.getOrCreate(new Identifier("green_resurgence:base_list"), FactionList.class);
-	public static final ComponentKey<EnvironementAreas> ENVIRONMENT_AREAS = ComponentRegistryV3.INSTANCE.getOrCreate(new Identifier("green_resurgence:environment_areas"), EnvironementAreas.class);
-	public static final ComponentKey<PlayerData> PLAYER_DATA = ComponentRegistryV3.INSTANCE.getOrCreate(new Identifier("green_resurgence:player_data"), PlayerData.class);
-	public static final ComponentKey<PlayerInventoryData> PLAYER_INVENTORY = ComponentRegistryV3.INSTANCE.getOrCreate(new Identifier("green_resurgence:player_inventory"), PlayerInventoryData.class);
-	public static final ComponentKey<ChunkSnapshot> CHUNK_SNAPSHOT = ComponentRegistryV3.INSTANCE.getOrCreate(new Identifier("green_resurgence:chunk_snapshot"), ChunkSnapshot.class);
+	public static final ComponentKey<FactionList> BASE_LIST = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:base_list"), FactionList.class);
+	public static final ComponentKey<EnvironementAreas> ENVIRONMENT_AREAS = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:environment_areas"), EnvironementAreas.class);
+	public static final ComponentKey<PlayerData> PLAYER_DATA = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:player_data"), PlayerData.class);
+	public static final ComponentKey<PlayerInventoryData> PLAYER_INVENTORY = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:player_inventory"), PlayerInventoryData.class);
+	public static final ComponentKey<ChunkSnapshot> CHUNK_SNAPSHOT = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:chunk_snapshot"), ChunkSnapshot.class);
 
 	@Override
 	public void registerEntityComponentFactories(EntityComponentFactoryRegistry registry) {

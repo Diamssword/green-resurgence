@@ -1,66 +1,72 @@
 package com.diamssword.greenresurgence.blocks.natural;
 
 import com.diamssword.greenresurgence.particles.SporeParticleEffect;
-import net.minecraft.block.*;
-import net.minecraft.block.piston.PistonBehavior;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CherryLeavesBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector4f;
 
 public class EgideVines extends LeavesBlock {
-	public static final IntProperty TOGGLE_STATE = IntProperty.of("toggle", 1, 2);
+	public static final IntegerProperty TOGGLE_STATE = IntegerProperty.create("toggle", 1, 2);
 
 	public EgideVines() {
-		super(Settings.create().mapColor(MapColor.WHITE).strength(0.2f).ticksRandomly().sounds(BlockSoundGroup.CHERRY_LEAVES).nonOpaque().allowsSpawning(Blocks::never).suffocates(Blocks::never).solidBlock(Blocks::never).blockVision(Blocks::never).burnable().pistonBehavior(PistonBehavior.DESTROY).solidBlock(Blocks::never));
+		super(Properties.of().mapColor(MapColor.SNOW).strength(0.2f).randomTicks().sound(SoundType.CHERRY_LEAVES).noOcclusion().isValidSpawn(Blocks::never).isSuffocating(Blocks::never).isRedstoneConductor(Blocks::never).isViewBlocking(Blocks::never).ignitedByLava().pushReaction(PushReaction.DESTROY).isRedstoneConductor(Blocks::never));
 	}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-		super.appendProperties(builder);
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		super.createBlockStateDefinition(builder);
 		builder.add(TOGGLE_STATE);
 	}
 
 	@Override
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
 
-		return super.getPlacementState(ctx).with(TOGGLE_STATE, ctx.getWorld().getBlockState(ctx.getBlockPos().up()).getBlock() == this ? 2 : 1);
+		return super.getStateForPlacement(ctx).setValue(TOGGLE_STATE, ctx.getLevel().getBlockState(ctx.getClickedPos().above()).getBlock() == this ? 2 : 1);
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if(!world.isClient && player.isCreative()) {
-			world.setBlockState(pos, state.with(TOGGLE_STATE, state.get(TOGGLE_STATE) == 1 ? 2 : 1), 11);
-			return ActionResult.SUCCESS;
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if(!world.isClientSide && player.isCreative()) {
+			world.setBlock(pos, state.setValue(TOGGLE_STATE, state.getValue(TOGGLE_STATE) == 1 ? 2 : 1), 11);
+			return InteractionResult.SUCCESS;
 		}
-		return ActionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-		return VoxelShapes.empty();
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+		return Shapes.empty();
 	}
 
 	@Override
-	public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random) {
+	public void animateTick(BlockState state, Level world, BlockPos pos, RandomSource random) {
 		int i = pos.getX();
 		int j = pos.getY();
 		int k = pos.getZ();
-		BlockPos blockPos = pos.down();
+		BlockPos blockPos = pos.below();
 		BlockState blockState1 = world.getBlockState(blockPos);
-		if(!CherryLeavesBlock.isFaceFullSquare(blockState1.getCollisionShape(world, blockPos), Direction.UP)) {
+		if(!CherryLeavesBlock.isFaceFull(blockState1.getCollisionShape(world, blockPos), Direction.UP)) {
 
 			double d = (double) i + random.nextDouble();
 			double e = (double) j + 0.7;

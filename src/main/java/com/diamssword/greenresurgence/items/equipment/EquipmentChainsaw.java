@@ -3,13 +3,6 @@ package com.diamssword.greenresurgence.items.equipment;
 import com.diamssword.greenresurgence.MSounds;
 import com.diamssword.greenresurgence.systems.character.PosesManager;
 import com.diamssword.greenresurgence.systems.equipement.EffectLevel;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.world.World;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
@@ -17,6 +10,13 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.PlayState;
 
 import java.util.Map;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class EquipmentChainsaw extends EquipmentElectricZoneDamage implements ICustomPoseWeapon {
 	public static final RawAnimation SLASH_FP_ANIM = RawAnimation.begin().thenLoop("slash_fp");
@@ -42,20 +42,20 @@ public class EquipmentChainsaw extends EquipmentElectricZoneDamage implements IC
 	}
 
 	@Override
-	public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
+	public void inventoryTick(ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
 
 		super.inventoryTick(stack, world, entity, slot, selected);
-		if(!world.isClient && isActivated(stack) && entity.age % 20 == 0) {
-			var cat = entity instanceof PlayerEntity ? SoundCategory.PLAYERS : SoundCategory.NEUTRAL;
-			world.playSound(null, entity.getX(), entity.getBodyY(0.6), entity.getZ(), MSounds.CHAINSAW_IDLE, cat, 1, 0.9f + (world.random.nextFloat() * 0.2f));
+		if(!world.isClientSide && isActivated(stack) && entity.tickCount % 20 == 0) {
+			var cat = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL;
+			world.playSound(null, entity.getX(), entity.getY(0.6), entity.getZ(), MSounds.CHAINSAW_IDLE, cat, 1, 0.9f + (world.random.nextFloat() * 0.2f));
 		}
 	}
 
 	@Override
 	public void playUsingSound(LivingEntity user, ItemStack stack, boolean firstTick) {
-		if(firstTick || user.age % 70 == 0) {
-			var cat = user instanceof PlayerEntity ? SoundCategory.PLAYERS : SoundCategory.NEUTRAL;
-			user.getWorld().playSound(null, user.getX(), user.getBodyY(0.6), user.getZ(), MSounds.CHAINSAW_CUT, cat, 0.6f, 0.9f + (user.getWorld().random.nextFloat() * 0.2f));
+		if(firstTick || user.tickCount % 70 == 0) {
+			var cat = user instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL;
+			user.level().playSound(null, user.getX(), user.getY(0.6), user.getZ(), MSounds.CHAINSAW_CUT, cat, 0.6f, 0.9f + (user.level().random.nextFloat() * 0.2f));
 		}
 	}
 
@@ -78,14 +78,14 @@ public class EquipmentChainsaw extends EquipmentElectricZoneDamage implements IC
 		var cont1 = new AnimationController<>(this, "slash", 1, state -> {
 
 			var st = state.getData(DataTickets.ITEMSTACK);
-			if(st != null && st.hasNbt()) {
+			if(st != null && st.hasTag()) {
 				var perspective = state.getData(DataTickets.ITEM_RENDER_PERSPECTIVE);
-				if(perspective == ModelTransformationMode.FIRST_PERSON_RIGHT_HAND) {
-					if(st.getNbt().getBoolean("isUsed")) {
+				if(perspective == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) {
+					if(st.getTag().getBoolean("isUsed")) {
 
 						state.getController().setAnimation(SLASH_FP_ANIM);
 						return PlayState.CONTINUE;
-					} else if(st.getNbt().getBoolean("isStarting")) {
+					} else if(st.getTag().getBoolean("isStarting")) {
 						state.getController().setAnimation(LOAD_ANIM);
 						return PlayState.CONTINUE;
 					}

@@ -1,28 +1,28 @@
 package com.diamssword.greenresurgence.systems.crafting;
 
 import com.google.gson.JsonObject;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Optional;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 
 public class UniversalResource implements IRessourceDisplay {
 	@Override
-	public UniversalResource getDisplay(@Nullable PlayerEntity player) {
+	public UniversalResource getDisplay(@Nullable Player player) {
 		return this;
 	}
 
@@ -48,16 +48,16 @@ public class UniversalResource implements IRessourceDisplay {
 	private Fluid[] fluidCache = new Fluid[]{};
 	private final int count;
 
-	private NbtCompound data;
-	private final Identifier item;
+	private CompoundTag data;
+	private final ResourceLocation item;
 	private final Type type;
 
 	public static UniversalResource fromItemTag(TagKey<Item> key, int count) {
-		return new UniversalResource(Type.itemtag, key.id(), count, null);
+		return new UniversalResource(Type.itemtag, key.location(), count, null);
 	}
 
-	public static UniversalResource fromItemTag(TagKey<Item> key, int count, NbtCompound tag) {
-		return new UniversalResource(Type.itemtag, key.id(), count, tag);
+	public static UniversalResource fromItemTag(TagKey<Item> key, int count, CompoundTag tag) {
+		return new UniversalResource(Type.itemtag, key.location(), count, tag);
 	}
 
 	public static UniversalResource fromItemOpti(ItemStack stack) {
@@ -65,26 +65,26 @@ public class UniversalResource implements IRessourceDisplay {
 	}
 
 	public static UniversalResource fromItem(ItemStack stack) {
-		return new UniversalResource(Type.item, Registries.ITEM.getId(stack.getItem()), stack.getCount(), null);
+		return new UniversalResource(Type.item, BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getCount(), null);
 	}
 
-	public static UniversalResource fromItem(Identifier itemId) {
+	public static UniversalResource fromItem(ResourceLocation itemId) {
 		return new UniversalResource(Type.item, itemId, 1, null);
 	}
 
-	public static UniversalResource fromItem(ItemStack stack, NbtCompound tag) {
-		return new UniversalResource(Type.item, Registries.ITEM.getId(stack.getItem()), stack.getCount(), tag);
+	public static UniversalResource fromItem(ItemStack stack, CompoundTag tag) {
+		return new UniversalResource(Type.item, BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getCount(), tag);
 	}
 
 	protected UniversalResource(ItemStack stack) {
 		this.count = stack.getCount();
-		this.data = stack.getNbt();
-		this.item = new Identifier("empty");
+		this.data = stack.getTag();
+		this.item = new ResourceLocation("empty");
 		this.type = Type.item;
 		this.itemCache = new ItemStack[]{stack};
 	}
 
-	protected UniversalResource(Type type, Identifier id, int count, @Nullable NbtCompound tag) {
+	protected UniversalResource(Type type, ResourceLocation id, int count, @Nullable CompoundTag tag) {
 		this.count = count;
 		this.data = tag;
 		this.item = id;
@@ -101,52 +101,52 @@ public class UniversalResource implements IRessourceDisplay {
 			itemCache = new ItemStack[]{buildItemStack(this.item)};
 		} else if(type == Type.itemtag) {
 			var r = new ArrayList<ItemStack>();
-			Registries.ITEM.iterateEntries(TagKey.of(RegistryKeys.ITEM, item)).forEach(i -> {
-				i.getKey().ifPresent(v -> {
-					r.add(buildItemStack(v.getValue()));
+			BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, item)).forEach(i -> {
+				i.unwrapKey().ifPresent(v -> {
+					r.add(buildItemStack(v.location()));
 				});
 			});
 			if(r.isEmpty()) {
-				Registries.BLOCK.iterateEntries(TagKey.of(RegistryKeys.BLOCK, item)).forEach(i -> {
-					i.getKey().ifPresent(v -> {
-						r.add(buildItemStack(v.getValue()));
+				BuiltInRegistries.BLOCK.getTagOrEmpty(TagKey.create(Registries.BLOCK, item)).forEach(i -> {
+					i.unwrapKey().ifPresent(v -> {
+						r.add(buildItemStack(v.location()));
 					});
 				});
 			}
 			itemCache = r.toArray(new ItemStack[0]);
 		} else if(type == Type.fluid) {
-			fluidCache = new Fluid[]{Registries.FLUID.get(this.item)};
+			fluidCache = new Fluid[]{BuiltInRegistries.FLUID.get(this.item)};
 		} else if(type == Type.fluidtag) {
 
 			var r = new ArrayList<Fluid>();
-			Registries.FLUID.iterateEntries(TagKey.of(RegistryKeys.FLUID, item)).forEach(i -> {
-				i.getKey().ifPresent(v -> {
-					r.add(Registries.FLUID.get(v.getValue()));
+			BuiltInRegistries.FLUID.getTagOrEmpty(TagKey.create(Registries.FLUID, item)).forEach(i -> {
+				i.unwrapKey().ifPresent(v -> {
+					r.add(BuiltInRegistries.FLUID.get(v.location()));
 				});
 			});
 			fluidCache = r.toArray(new Fluid[0]);
 		}
 	}
 
-	private ItemStack buildItemStack(Identifier id) {
-		var i = new ItemStack(Registries.ITEM.get(id), this.count);
+	private ItemStack buildItemStack(ResourceLocation id) {
+		var i = new ItemStack(BuiltInRegistries.ITEM.get(id), this.count);
 		if(this.data != null)
-			i.setNbt(this.data);
+			i.setTag(this.data);
 		return i;
 	}
 
 	/**
 	 * Only implemented for item types for now
 	 */
-	public UniversalResource withCustomName(@Nullable Text name) {
+	public UniversalResource withCustomName(@Nullable Component name) {
 		if(data == null)
-			data = new NbtCompound();
-		NbtCompound nbtCompound = data.getCompound(ItemStack.DISPLAY_KEY);
-		data.put(ItemStack.DISPLAY_KEY, nbtCompound);
+			data = new CompoundTag();
+		CompoundTag nbtCompound = data.getCompound(ItemStack.TAG_DISPLAY);
+		data.put(ItemStack.TAG_DISPLAY, nbtCompound);
 		if(name != null) {
-			nbtCompound.putString(ItemStack.NAME_KEY, Text.Serializer.toJson(name));
+			nbtCompound.putString(ItemStack.TAG_DISPLAY_NAME, Component.Serializer.toJson(name));
 		} else {
-			nbtCompound.remove(ItemStack.NAME_KEY);
+			nbtCompound.remove(ItemStack.TAG_DISPLAY_NAME);
 		}
 		fillCache();
 		return this;
@@ -158,19 +158,19 @@ public class UniversalResource implements IRessourceDisplay {
 	 *
 	 * @param lorelines if empty, remove all lore
 	 */
-	public UniversalResource withLore(Text... lorelines) {
+	public UniversalResource withLore(Component... lorelines) {
 		if(data == null)
-			data = new NbtCompound();
-		NbtCompound nbtCompound = data.getCompound(ItemStack.DISPLAY_KEY);
-		data.put(ItemStack.DISPLAY_KEY, nbtCompound);
+			data = new CompoundTag();
+		CompoundTag nbtCompound = data.getCompound(ItemStack.TAG_DISPLAY);
+		data.put(ItemStack.TAG_DISPLAY, nbtCompound);
 		if(lorelines.length > 0) {
-			var ls = new NbtList();
-			for(Text loreline : lorelines) {
-				ls.add(NbtString.of(Text.Serializer.toJson(loreline)));
+			var ls = new ListTag();
+			for(Component loreline : lorelines) {
+				ls.add(StringTag.valueOf(Component.Serializer.toJson(loreline)));
 			}
-			nbtCompound.put(ItemStack.LORE_KEY, ls);
+			nbtCompound.put(ItemStack.TAG_LORE, ls);
 		} else {
-			nbtCompound.remove(ItemStack.LORE_KEY);
+			nbtCompound.remove(ItemStack.TAG_LORE);
 		}
 		fillCache();
 		return this;
@@ -184,26 +184,26 @@ public class UniversalResource implements IRessourceDisplay {
 		return this.itemCache;
 	}
 
-	public Identifier getID() {
+	public ResourceLocation getID() {
 		return item;
 	}
 
-	public Identifier[] getAllPossibleIds() {
+	public ResourceLocation[] getAllPossibleIds() {
 		if(type == Type.itemtag) {
-			var r = new Identifier[itemCache.length];
+			var r = new ResourceLocation[itemCache.length];
 			for(int i = 0; i < r.length; i++) {
-				r[i] = Registries.ITEM.getId(itemCache[i].getItem());
+				r[i] = BuiltInRegistries.ITEM.getKey(itemCache[i].getItem());
 			}
 			return r;
 		}
 		if(type == Type.fluidtag) {
-			var r = new Identifier[fluidCache.length];
+			var r = new ResourceLocation[fluidCache.length];
 			for(int i = 0; i < r.length; i++) {
-				r[i] = Registries.FLUID.getId(fluidCache[i]);
+				r[i] = BuiltInRegistries.FLUID.getKey(fluidCache[i]);
 			}
 			return r;
 		}
-		return new Identifier[]{getID()};
+		return new ResourceLocation[]{getID()};
 	}
 
 	/**
@@ -230,7 +230,7 @@ public class UniversalResource implements IRessourceDisplay {
 	 */
 	public ItemStack getCurrentItem(float time) {
 		ItemStack[] itemStacks = this.itemCache;
-		return itemStacks.length == 0 ? ItemStack.EMPTY : itemStacks[MathHelper.floor(time / 30.0F) % itemStacks.length].copy();
+		return itemStacks.length == 0 ? ItemStack.EMPTY : itemStacks[Mth.floor(time / 30.0F) % itemStacks.length].copy();
 	}
 
 	/**
@@ -240,36 +240,36 @@ public class UniversalResource implements IRessourceDisplay {
 	 */
 	public Optional<Fluid> getCurrentFluid(float time) {
 		Fluid[] itemStacks = this.fluidCache;
-		return itemStacks.length == 0 ? Optional.empty() : Optional.of(itemStacks[MathHelper.floor(time / 30.0F) % itemStacks.length]);
+		return itemStacks.length == 0 ? Optional.empty() : Optional.of(itemStacks[Mth.floor(time / 30.0F) % itemStacks.length]);
 	}
 
 	public int getAmount() {
 		return count;
 	}
 
-	public Text getName() {
+	public Component getName() {
 		if(type.isItem)
-			return asItem().getName();
+			return asItem().getHoverName();
 		if(type.isFluid)
-			return asFluid().get().getDefaultState().getBlockState().getBlock().getName();
-		return Text.of("Energy");
+			return asFluid().get().defaultFluidState().createLegacyBlock().getBlock().getName();
+		return Component.nullToEmpty("Energy");
 	}
 
-	public Text getName(float time) {
+	public Component getName(float time) {
 		if(type.isItem)
-			return getCurrentItem(time).getName();
+			return getCurrentItem(time).getHoverName();
 		if(type.isFluid) {
 			var f = getCurrentFluid(time);
 			if(f.isPresent())
-				return f.get().getDefaultState().getBlockState().getBlock().getName();
+				return f.get().defaultFluidState().createLegacyBlock().getBlock().getName();
 			else
-				return Text.of("(Fluid Manquant)");
+				return Component.nullToEmpty("(Fluid Manquant)");
 		}
 
-		return Text.of("⚡ Energie");
+		return Component.nullToEmpty("⚡ Energie");
 	}
 
-	public NbtCompound extra() {
+	public CompoundTag extra() {
 		return this.data;
 	}
 
@@ -311,18 +311,18 @@ public class UniversalResource implements IRessourceDisplay {
 			name = ob.get("name").getAsString();
 		else
 			name = type.toString().toLowerCase();
-		NbtCompound tag = null;
+		CompoundTag tag = null;
 		int c = 1;
 		if(ob.has("count"))
 			c = ob.get("count").getAsInt();
 		if(ob.has("nbt")) {
-			tag = StringNbtReader.parse(ob.get("nbt").getAsString());
+			tag = TagParser.parseTag(ob.get("nbt").getAsString());
 		}
-		return new UniversalResource(type, new Identifier(name), c, tag);
+		return new UniversalResource(type, new ResourceLocation(name), c, tag);
 	}
 
-	public NbtCompound toNBT() {
-		var res = new NbtCompound();
+	public CompoundTag toNBT() {
+		var res = new CompoundTag();
 		res.putString("name", item.toString());
 		switch(type) {
 			case item -> res.putString("type", "item");
@@ -338,8 +338,8 @@ public class UniversalResource implements IRessourceDisplay {
 		return res;
 	}
 
-	public static UniversalResource fromNBT(NbtCompound tag) {
-		var id = new Identifier(tag.getString("name"));
+	public static UniversalResource fromNBT(CompoundTag tag) {
+		var id = new ResourceLocation(tag.getString("name"));
 		var type = Type.item;
 		switch(tag.getString("type")) {
 			case "fluid" -> type = Type.fluid;
@@ -349,7 +349,7 @@ public class UniversalResource implements IRessourceDisplay {
 			case "time" -> type = Type.time;
 		}
 		var count = tag.getInt("count");
-		NbtCompound extra = null;
+		CompoundTag extra = null;
 		if(tag.contains("nbt"))
 			extra = tag.getCompound("nbt");
 		return new UniversalResource(type, id, count, extra);

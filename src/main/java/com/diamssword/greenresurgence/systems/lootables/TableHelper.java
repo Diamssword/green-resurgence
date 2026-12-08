@@ -1,47 +1,46 @@
 package com.diamssword.greenresurgence.systems.lootables;
 
 import com.diamssword.greenresurgence.GreenResurgence;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.LootTable;
-import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.entry.LeafEntry;
-import net.minecraft.loot.function.SetCountLootFunction;
-import net.minecraft.loot.provider.number.UniformLootNumberProvider;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 
 public class TableHelper {
 
-	private static final Map<Identifier, LootTable.Builder> tables = new HashMap<>();
+	private static final Map<ResourceLocation, LootTable.Builder> tables = new HashMap<>();
 
-	public static Identifier create(String name, LootTable.Builder loottable) {
+	public static ResourceLocation create(String name, LootTable.Builder loottable) {
 		var id = GreenResurgence.asRessource("lootable/" + name);
 		tables.put(id, loottable);
 		return id;
 	}
 
-	public static void generate(BiConsumer<Identifier, LootTable.Builder> exporter) {
+	public static void generate(BiConsumer<ResourceLocation, LootTable.Builder> exporter) {
 		tables.forEach(exporter);
 
 	}
 
 
-	public static LeafEntry.Builder<?> item(Identifier item, int min, int max, boolean byToolLevel) {
-		return ItemEntry.builder(Registries.ITEM.get(item)).apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(min, max)));
+	public static LootPoolSingletonContainer.Builder<?> item(ResourceLocation item, int min, int max, boolean byToolLevel) {
+		return LootItem.lootTableItem(BuiltInRegistries.ITEM.get(item)).apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max)));
 	}
 
-	public static LeafEntry.Builder<?> item(Item item, int min, int max, boolean byToolLevel) {
-		return ItemEntry.builder(item).apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(min, max)));
+	public static LootPoolSingletonContainer.Builder<?> item(Item item, int min, int max, boolean byToolLevel) {
+		return LootItem.lootTableItem(item).apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max)));
 	}
 
 	public static LootPool.Builder fixed(int min, int max, boolean byToolLevel) {
-		return LootPool.builder().rolls(UniformLootNumberProvider.create(min, max));
+		return LootPool.lootPool().setRolls(UniformGenerator.between(min, max));
 	}
 
 	public static ToolTableMaterial simple(int min, int max, boolean byToolLevel) {
@@ -56,22 +55,22 @@ public class TableHelper {
 		private final LootPool.Builder pool;
 
 		private ToolTableMaterial(int min, int max, boolean byToolLevel) {
-			pool = LootPool.builder().rolls(UniformLootNumberProvider.create(min, max));
+			pool = LootPool.lootPool().setRolls(UniformGenerator.between(min, max));
 		}
 
 		public ToolTableMaterial add(Item item, int min, int max, boolean byToolLevel) {
-			pool.with(ItemEntry.builder(item).apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(min, max))));
+			pool.add(LootItem.lootTableItem(item).apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max))));
 			return this;
 		}
 
 		public ToolTableMaterial add(Item item, int min, int max, int weight, boolean byToolLevel) {
 
-			pool.with(ItemEntry.builder(item).weight(weight).apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(min, max))));
+			pool.add(LootItem.lootTableItem(item).setWeight(weight).apply(SetItemCountFunction.setCount(UniformGenerator.between(min, max))));
 			return this;
 		}
 
 		public ToolTableMaterial addAir(int weight) {
-			pool.with(ItemEntry.builder(Items.AIR).weight(weight));
+			pool.add(LootItem.lootTableItem(Items.AIR).setWeight(weight));
 			return this;
 		}
 
@@ -84,7 +83,7 @@ public class TableHelper {
 		}
 
 		public LootTable.Builder build() {
-			return LootTable.builder().pool(pool);
+			return LootTable.lootTable().withPool(pool);
 		}
 	}
 }

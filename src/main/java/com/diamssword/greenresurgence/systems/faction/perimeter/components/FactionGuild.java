@@ -4,25 +4,25 @@ import com.diamssword.greenresurgence.events.BaseEventCallBack;
 import com.diamssword.greenresurgence.network.Channels;
 import com.diamssword.greenresurgence.network.CurrentZonePacket;
 import com.diamssword.greenresurgence.systems.faction.perimeter.FactionArea;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 
 public class FactionGuild {
 	private String name;
 	private final UUID id;
 	private FactionMember owner;
-	private List<ServerPlayerEntity> inBase = new ArrayList<>();
+	private List<ServerPlayer> inBase = new ArrayList<>();
 	private final Map<String, FactionPerm> roles = new HashMap<>();
 	private final Map<String, Integer> rolesPriority = new HashMap<>();
 	private String startingRole;
@@ -52,7 +52,7 @@ public class FactionGuild {
 		return members.keySet().stream().toList();
 	}
 
-	public boolean changeRole(FactionMember member, String role, World world) {
+	public boolean changeRole(FactionMember member, String role, Level world) {
 		if(roles.containsKey(role)) {
 			members.put(member, role);
 			onMemberUpdate(member, world);
@@ -83,8 +83,8 @@ public class FactionGuild {
 		return rolesPriority.getOrDefault(role, 1);
 	}
 
-	private void onMemberUpdate(FactionMember member, World world) {
-		if(!world.isClient) {
+	private void onMemberUpdate(FactionMember member, Level world) {
+		if(!world.isClientSide) {
 			if(member.isPlayer()) {
 				member.asPlayer(world).ifPresent(v -> {
 					Channels.MAIN.serverHandle(v).send(new CurrentZonePacket.MyGuild(this.getId(), this.getName()));
@@ -117,7 +117,7 @@ public class FactionGuild {
 
 	}
 
-	public boolean addMember(FactionMember member, String role, World world) {
+	public boolean addMember(FactionMember member, String role, Level world) {
 		if(roles.containsKey(role)) {
 			if(!members.containsKey(member)) {
 				members.put(member, role);
@@ -128,7 +128,7 @@ public class FactionGuild {
 		return false;
 	}
 
-	public void addTerrain(BlockPos center, int size, @Nullable World world) {
+	public void addTerrain(BlockPos center, int size, @Nullable Level world) {
 		FactionArea main;
 		List<FactionArea> validAreas = new ArrayList<>();
 		var zone = new FactionZone(this, center, size);
@@ -153,11 +153,11 @@ public class FactionGuild {
 			}
 
 		}
-		if(world != null && !world.isClient && world.getServer() != null) {
+		if(world != null && !world.isClientSide && world.getServer() != null) {
 			CurrentZonePacket.sendCreativeDebugZoneToAll(world.getServer());
-			if(world instanceof ServerWorld sw) {
-				sw.getPlayers().forEach(p -> {
-					if(main.isIn(p.getBlockPos())) {
+			if(world instanceof ServerLevel sw) {
+				sw.players().forEach(p -> {
+					if(main.isIn(p.blockPosition())) {
 						inBase.add(p);
 						BaseEventCallBack.ENTER.invoker().enterOrLeave(p, this);
 					}
@@ -166,7 +166,7 @@ public class FactionGuild {
 		}
 	}
 
-	public static FactionGuild createForPlayer(PlayerEntity player, BlockPos pos, int radius) {
+	public static FactionGuild createForPlayer(Player player, BlockPos pos, int radius) {
 		var r = new FactionGuild();
 		r.owner = new FactionMember(player);
 		r.areas.add(new FactionArea(r, new FactionZone(r, pos, radius)));
@@ -205,7 +205,7 @@ public class FactionGuild {
 		FactionArea c = null;
 		double dist = maxDistance;
 		for(FactionArea area : areas) {
-			var d1 = area.getBounds().getCenter().getSquaredDistance(pos);
+			var d1 = area.getBounds().getCenter().distSqr(pos);
 			if(d1 < dist) {
 				c = area;
 				dist = d1;
@@ -274,22 +274,22 @@ public class FactionGuild {
 		return false;
 	}
 
-	public void tick(ServerWorld world) {
-		world.getPlayers().forEach(p -> {
+	public void tick(ServerLevel world) {
+		world.players().forEach(p -> {
 			if(inBase.contains(p)) {
-				if(!this.isIn(p.getBlockPos())) {
+				if(!this.isIn(p.blockPosition())) {
 					inBase.remove(p);
 					BaseEventCallBack.LEAVE.invoker().enterOrLeave(p, this);
 				} else
 					BaseEventCallBack.PLAYER_TICK.invoker().tick(p, this);
 			} else {
-				if(this.isIn(p.getBlockPos())) {
+				if(this.isIn(p.blockPosition())) {
 					inBase.add(p);
 					BaseEventCallBack.ENTER.invoker().enterOrLeave(p, this);
 				}
 			}
 		});
-		inBase = new ArrayList<>(inBase.stream().filter(v -> !v.isDead()).toList());
+		inBase = new ArrayList<>(inBase.stream().filter(v -> !v.isDeadOrDying()).toList());
 		var it = deprecatedTerrains.iterator();
 		while(it.hasNext()) {
 			if(it.next().tick(world))
@@ -302,31 +302,31 @@ public class FactionGuild {
 		return this.startingRole;
 	}
 
-	public static FactionGuild fromNBT(NbtCompound tag, World world) {
-		var id = tag.getUuid("id");
+	public static FactionGuild fromNBT(CompoundTag tag, Level world) {
+		var id = tag.getUUID("id");
 		if(id != null) {
 			var res = new FactionGuild(id);
 			res.name = tag.getString("name");
-			NbtList ls = tag.getList("areas", NbtList.COMPOUND_TYPE);
+			ListTag ls = tag.getList("areas", ListTag.TAG_COMPOUND);
 			ls.forEach(c -> {
-				FactionArea b = new FactionArea(res, world, (NbtCompound) c);
+				FactionArea b = new FactionArea(res, world, (CompoundTag) c);
 				res.areas.add(b);
 			});
-			NbtList lsDe = tag.getList("deprecatingTerrains", NbtList.COMPOUND_TYPE);
+			ListTag lsDe = tag.getList("deprecatingTerrains", ListTag.TAG_COMPOUND);
 			lsDe.forEach(c -> {
-				DeprecatingFactionZone b = new DeprecatingFactionZone(res, (NbtCompound) c);
+				DeprecatingFactionZone b = new DeprecatingFactionZone(res, (CompoundTag) c);
 				res.deprecatedTerrains.add(b);
 			});
 			res.owner = new FactionMember(tag.getCompound("owner"));
-			var lsRoles = tag.getList("roles", NbtElement.COMPOUND_TYPE);
+			var lsRoles = tag.getList("roles", Tag.TAG_COMPOUND);
 			res.roles.clear();
 			res.members.clear();
 			res.rolesPriority.clear();
 			for(var el : lsRoles) {
-				var perm = FactionPerm.fromNBT((NbtCompound) el);
+				var perm = FactionPerm.fromNBT((CompoundTag) el);
 				if(perm != null) {
 					res.roles.put(perm.getName(), perm);
-					res.rolesPriority.put(perm.getName(), ((NbtCompound) el).getInt("priority"));
+					res.rolesPriority.put(perm.getName(), ((CompoundTag) el).getInt("priority"));
 				}
 			}
 			var br = tag.getString("defaultRole");
@@ -335,18 +335,18 @@ public class FactionGuild {
 			else
 				res.startingRole = res.roles.keySet().stream().findFirst().get();
 			var ml = tag.getCompound("members");
-			for(var k : ml.getKeys()) {
+			for(var k : ml.getAllKeys()) {
 				if(res.roles.containsKey(k)) {
-					var tm = ml.getList(k, NbtElement.COMPOUND_TYPE);
+					var tm = ml.getList(k, Tag.TAG_COMPOUND);
 					tm.forEach(v -> {
-						res.members.put(new FactionMember((NbtCompound) v), k);
+						res.members.put(new FactionMember((CompoundTag) v), k);
 					});
 				}
 			}
-			var lsAllies = tag.getList("allies", NbtElement.COMPOUND_TYPE);
+			var lsAllies = tag.getList("allies", Tag.TAG_COMPOUND);
 			res.allies.clear();
 			lsAllies.forEach(v -> {
-				NbtCompound tc = (NbtCompound) v;
+				CompoundTag tc = (CompoundTag) v;
 				res.allies.put(new FactionMember(tc.getCompound("member")), FactionPerm.fromNBT(tc.getCompound("perms")));
 			});
 
@@ -355,38 +355,38 @@ public class FactionGuild {
 		return null;
 	}
 
-	public void writeNbt(NbtCompound tag) {
-		tag.putUuid("id", id);
+	public void writeNbt(CompoundTag tag) {
+		tag.putUUID("id", id);
 		tag.putString("name", name);
-		var t3 = new NbtCompound();
+		var t3 = new CompoundTag();
 		owner.writeNbt(t3);
 		tag.put("owner", t3);
-		NbtList zones = new NbtList();
+		ListTag zones = new ListTag();
 		this.areas.forEach(b -> {
-			var tg = new NbtCompound();
+			var tg = new CompoundTag();
 			b.writeNbt(tg);
 			zones.add(tg);
 		});
 		tag.put("areas", zones);
-		NbtList depZones = new NbtList();
+		ListTag depZones = new ListTag();
 		this.deprecatedTerrains.forEach(b -> {
-			var tg = new NbtCompound();
+			var tg = new CompoundTag();
 			b.writeNbt(tg);
 			depZones.add(tg);
 		});
 		tag.put("deprecatingTerrains", depZones);
 
-		var permLS = new NbtList();
-		var memberLs = new NbtCompound();
+		var permLS = new ListTag();
+		var memberLs = new CompoundTag();
 		for(var p : this.roles.values()) {
 			var nb = p.toNBT();
 			nb.putInt("priority", this.rolesPriority.getOrDefault(p.getName(), 1));
 			permLS.add(nb);
 			var membs = getMembersWithRole(p.getName());
 			if(!membs.isEmpty()) {
-				var ls = new NbtList();
+				var ls = new ListTag();
 				membs.forEach(c -> {
-					var e = new NbtCompound();
+					var e = new CompoundTag();
 					c.writeNbt(e);
 					ls.add(e);
 				});
@@ -396,10 +396,10 @@ public class FactionGuild {
 		tag.put("roles", permLS);
 		tag.putString("defaultRole", this.startingRole);
 		tag.put("members", memberLs);
-		var lsAl = new NbtList();
+		var lsAl = new ListTag();
 		allies.forEach((k, v) -> {
-			var e = new NbtCompound();
-			var ne = new NbtCompound();
+			var e = new CompoundTag();
+			var ne = new CompoundTag();
 			k.writeNbt(ne);
 			e.put("member", ne);
 			e.put("perms", v.toNBT());
@@ -440,7 +440,7 @@ public class FactionGuild {
 		return false;
 	}
 
-	public void deprecateTerrain(FactionZone zone, WorldAccess world) {
+	public void deprecateTerrain(FactionZone zone, LevelAccessor world) {
 
 		removeTerrain(zone, world);
 		deprecatedTerrains.add(new DeprecatingFactionZone(zone));
@@ -452,7 +452,7 @@ public class FactionGuild {
 		return r;
 	}
 
-	public boolean deprecateTerrain(BlockPos p, WorldAccess world) {
+	public boolean deprecateTerrain(BlockPos p, LevelAccessor world) {
 		var t = getTerrainAt(p);
 		return t.map(v -> {
 			removeTerrain(v, world);
@@ -461,7 +461,7 @@ public class FactionGuild {
 		}).orElse(false);
 	}
 
-	public void removeTerrain(FactionZone zone, WorldAccess world) {
+	public void removeTerrain(FactionZone zone, LevelAccessor world) {
 		FactionArea areaRem = null;
 		FactionArea picked = null;
 		List<FactionArea> splited = new ArrayList<>();
@@ -481,18 +481,18 @@ public class FactionGuild {
 		if(splited.size() > 1) {
 			areas.remove(picked);
 			areas.addAll(splited);
-			if(world instanceof ServerWorld sw) {
-				for(ServerPlayerEntity p : sw.getPlayers()) {
-					if(picked.isIn(p.getBlockPos())) {
+			if(world instanceof ServerLevel sw) {
+				for(ServerPlayer p : sw.players()) {
+					if(picked.isIn(p.blockPosition())) {
 						inBase.remove(p);
 						BaseEventCallBack.LEAVE.invoker().enterOrLeave(p, this);
 					}
 				}
 			}
 		}
-		if(world instanceof ServerWorld sw) {
-			sw.getPlayers().forEach(p -> {
-				if(zone.isIn(p.getBlockPos())) {
+		if(world instanceof ServerLevel sw) {
+			sw.players().forEach(p -> {
+				if(zone.isIn(p.blockPosition())) {
 					inBase.remove(p);
 					BaseEventCallBack.LEAVE.invoker().enterOrLeave(p, this);
 				}
@@ -502,7 +502,7 @@ public class FactionGuild {
 
 	}
 
-	public boolean removeTerrainAt(BlockPos p, World world) {
+	public boolean removeTerrainAt(BlockPos p, Level world) {
 		var t = getTerrainAt(p);
 		return t.map(v -> {
 			removeTerrain(v, world);

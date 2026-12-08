@@ -4,49 +4,54 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.blockEntities.LootableItemBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
 import com.diamssword.greenresurgence.containers.Containers;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.block.Waterloggable;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.DirectionProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.text.Text;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.*;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class LootableItemBlock extends ModBlockEntity<LootableItemBlockEntity> implements Waterloggable {
-	public static final BooleanProperty WATERLOGGED = Properties.WATERLOGGED;
-	public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
-	public static final VoxelShape SHAPE = Block.createCuboidShape(0, 0, 0, 16, 5, 16);
+public class LootableItemBlock extends ModBlockEntity<LootableItemBlockEntity> implements SimpleWaterloggedBlock {
+	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+	public static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 5, 16);
 
-	public LootableItemBlock(Settings settings) {
+	public LootableItemBlock(Properties settings) {
 		super(settings);
-		this.getDefaultState().with(FACING, Direction.NORTH).with(WATERLOGGED, false);
+		this.defaultBlockState().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false);
 		this.setTickerFactory((w, b) -> LootableItemBlockEntity::tick);
 	}
 
 	@Override
-	public Identifier getCustomBlockEntityName() {
+	public ResourceLocation getCustomBlockEntityName() {
 		return GreenResurgence.asRessource("loot_item_block");
 	}
 
@@ -56,21 +61,21 @@ public class LootableItemBlock extends ModBlockEntity<LootableItemBlockEntity> i
 	}
 
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable BlockView world, List<Text> tooltip, TooltipContext options) {
-		NbtCompound nbtCompound = BlockItem.getBlockEntityNbt(stack);
+	public void appendHoverText(ItemStack stack, @Nullable BlockGetter world, List<Component> tooltip, TooltipFlag options) {
+		CompoundTag nbtCompound = BlockItem.getBlockEntityData(stack);
 		if (nbtCompound != null) {
 			if (nbtCompound.contains("item")) {
-				var item = ItemStack.fromNbt(nbtCompound.getCompound("item"));
-				tooltip.add(Text.literal("Item: ").append(item.getName()));
+				var item = ItemStack.of(nbtCompound.getCompound("item"));
+				tooltip.add(Component.literal("Item: ").append(item.getHoverName()));
 			}
 			if (nbtCompound.contains("positionX")) {
-				tooltip.add(Text.literal("Position: " + nbtCompound.getInt("positionX") + "," + nbtCompound.getInt("positionY") + "," + nbtCompound.getInt("positionZ")));
+				tooltip.add(Component.literal("Position: " + nbtCompound.getInt("positionX") + "," + nbtCompound.getInt("positionY") + "," + nbtCompound.getInt("positionZ")));
 			}
 			if (nbtCompound.contains("rotationX")) {
-				tooltip.add(Text.literal("Rotation: " + nbtCompound.getInt("rotationX") + "," + nbtCompound.getInt("rotationY") + "," + nbtCompound.getInt("rotationZ")));
+				tooltip.add(Component.literal("Rotation: " + nbtCompound.getInt("rotationX") + "," + nbtCompound.getInt("rotationY") + "," + nbtCompound.getInt("rotationZ")));
 			}
 			if (nbtCompound.contains("size")) {
-				tooltip.add(Text.literal("Taille: " + nbtCompound.getDouble("size")));
+				tooltip.add(Component.literal("Taille: " + nbtCompound.getDouble("size")));
 			}
 		}
 
@@ -78,57 +83,57 @@ public class LootableItemBlock extends ModBlockEntity<LootableItemBlockEntity> i
 
 	@Override
 	@Deprecated
-	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		return SHAPE;
 	}
 
 	@Override
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
-		FluidState fluidState = ctx.getWorld().getFluidState(ctx.getBlockPos());
-		return this.getDefaultState().with(WATERLOGGED, fluidState.getFluid() == Fluids.WATER).with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		FluidState fluidState = ctx.getLevel().getFluidState(ctx.getClickedPos());
+		return this.defaultBlockState().setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER).setValue(FACING, ctx.getHorizontalDirection().getOpposite());
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-		return VoxelShapes.empty();
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+		return Shapes.empty();
 	}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING, WATERLOGGED);
 	}
 
 	@Override
-	public BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-		if (state.get(WATERLOGGED)) {
-			world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor world, BlockPos pos, BlockPos neighborPos) {
+		if (state.getValue(WATERLOGGED)) {
+			world.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
 		}
-		return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
+		return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
 	}
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		if (state.get(WATERLOGGED)) {
-			return Fluids.WATER.getStill(false);
+		if (state.getValue(WATERLOGGED)) {
+			return Fluids.WATER.getSource(false);
 		}
 		return super.getFluidState(state);
 	}
 
-	public BlockState rotate(BlockState state, BlockRotation rotation) {
-		return state.with(FACING, rotation.rotate(state.get(FACING)));
+	public BlockState rotate(BlockState state, Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
 	}
 
 	@Override
-	public BlockState mirror(BlockState state, BlockMirror mirror) {
-		return state.rotate(mirror.getRotation(state.get(FACING)));
+	public BlockState mirror(BlockState state, Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if (!world.isClient && player.isCreative()) {
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (!world.isClientSide && player.isCreative()) {
 			Containers.createHandler(player, pos, (sync, inv, p1) -> new ItemBlock.ScreenHandler(sync, player, LootableItemBlock.this.getBlockEntity(pos, world).getContainer()));
-			return ActionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
 		}
-		return ActionResult.PASS;
+		return InteractionResult.PASS;
 	}
 }

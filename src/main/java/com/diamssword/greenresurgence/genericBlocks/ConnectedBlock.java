@@ -1,43 +1,47 @@
 package com.diamssword.greenresurgence.genericBlocks;
 
-import net.minecraft.block.*;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.GlazedTerracottaBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 
-public class ConnectedBlock extends GlazedTerracottaBlock implements Waterloggable {
+public class ConnectedBlock extends GlazedTerracottaBlock implements SimpleWaterloggedBlock {
 	private final boolean horizontal;
-	public static final BooleanProperty LEFT = BooleanProperty.of("left");
-	public static final BooleanProperty RIGHT = BooleanProperty.of("right");
-	public static final BooleanProperty BOTTOM = BooleanProperty.of("bottom");
-	public static final BooleanProperty WATERLOGGED = Properties.WATERLOGGED;
+	public static final BooleanProperty LEFT = BooleanProperty.create("left");
+	public static final BooleanProperty RIGHT = BooleanProperty.create("right");
+	public static final BooleanProperty BOTTOM = BooleanProperty.create("bottom");
+	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
-	public ConnectedBlock(Settings settings, boolean horizontal) {
+	public ConnectedBlock(Properties settings, boolean horizontal) {
 		super(settings);
 		this.horizontal = horizontal;
-		var st = this.getDefaultState();
+		var st = this.defaultBlockState();
 		if (horizontal)
-			st = st.with(LEFT, false).with(RIGHT, false);
+			st = st.setValue(LEFT, false).setValue(RIGHT, false);
 		else
-			st = st.with(BOTTOM, false);
-		this.setDefaultState(st.with(WATERLOGGED, false));
+			st = st.setValue(BOTTOM, false);
+		this.registerDefaultState(st.setValue(WATERLOGGED, false));
 	}
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		return state.get(WATERLOGGED) ? Fluids.WATER.getStill(false) : super.getFluidState(state);
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
 	}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-		super.appendProperties(builder);
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		super.createBlockStateDefinition(builder);
 		if (horizontal)
 			builder.add(LEFT, RIGHT, WATERLOGGED);
 		else
@@ -45,36 +49,36 @@ public class ConnectedBlock extends GlazedTerracottaBlock implements Waterloggab
 	}
 
 	@Override
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
-		World blockView = ctx.getWorld();
-		BlockPos blockPos = ctx.getBlockPos();
-		FluidState fluidState = ctx.getWorld().getFluidState(ctx.getBlockPos());
-		var facing = ctx.getHorizontalPlayerFacing().getOpposite();
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		Level blockView = ctx.getLevel();
+		BlockPos blockPos = ctx.getClickedPos();
+		FluidState fluidState = ctx.getLevel().getFluidState(ctx.getClickedPos());
+		var facing = ctx.getHorizontalDirection().getOpposite();
 		boolean flag = false;
-		BlockState bl = blockView.getBlockState(blockPos.offset(Direction.DOWN));
+		BlockState bl = blockView.getBlockState(blockPos.relative(Direction.DOWN));
 		if (bl.getBlock() == this) {
-			if (bl.get(HorizontalFacingBlock.FACING) == facing)
+			if (bl.getValue(HorizontalDirectionalBlock.FACING) == facing)
 				flag = true;
 		}
-		return this.getDefaultState().with(HorizontalFacingBlock.FACING, facing).with(BOTTOM, flag).with(WATERLOGGED, fluidState.getFluid() == Fluids.WATER);
+		return this.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, facing).setValue(BOTTOM, flag).setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
 	}
 
 	@Override
-	public BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-		if (state.get(WATERLOGGED)) {
-			world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor world, BlockPos pos, BlockPos neighborPos) {
+		if (state.getValue(WATERLOGGED)) {
+			world.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
 		}
-		boolean d = state.get(BOTTOM);
+		boolean d = state.getValue(BOTTOM);
 		if (direction == Direction.DOWN) {
 			if (neighborState.getBlock() == this) {
-				var face = neighborState.get(HorizontalFacingBlock.FACING);
-				if (face == state.get(HorizontalFacingBlock.FACING)) {
+				var face = neighborState.getValue(HorizontalDirectionalBlock.FACING);
+				if (face == state.getValue(HorizontalDirectionalBlock.FACING)) {
 					d = true;
 				}
 			} else {
 				d = false;
 			}
 		}
-		return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos).with(BOTTOM, d);
+		return super.updateShape(state, direction, neighborState, world, pos, neighborPos).setValue(BOTTOM, d);
 	}
 }

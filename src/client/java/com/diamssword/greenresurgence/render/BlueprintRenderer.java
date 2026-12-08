@@ -1,53 +1,56 @@
 package com.diamssword.greenresurgence.render;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.*;
-import net.minecraft.client.render.block.BlockModelRenderer;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.BlockRenderView;
-import net.minecraft.world.biome.ColorResolver;
-import net.minecraft.world.chunk.light.LightingProvider;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.Map;
 
 public class BlueprintRenderer {
 
 
 	public static void renderBlocks(WorldRenderContext context, BlockPos anchor, Map<BlockPos, BlockState> blocks) {
-		MinecraftClient client = MinecraftClient.getInstance();
+		Minecraft client = Minecraft.getInstance();
 		Camera camera = context.camera();
 		var prev = new PreviewBlockRenderView(context.world(), anchor, blocks);
-		MatrixStack matrices = context.matrixStack();
-		matrices.push();
+		PoseStack matrices = context.matrixStack();
+		matrices.pushPose();
 
-		Vec3d camPos = camera.getPos().negate();
-		matrices.translate(camPos.getX(), camPos.getY(), camPos.getZ());
+		Vec3 camPos = camera.getPosition().reverse();
+		matrices.translate(camPos.x(), camPos.y(), camPos.z());
 
-		VertexConsumerProvider.Immediate consumers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+		MultiBufferSource.BufferSource consumers = Minecraft.getInstance().renderBuffers().bufferSource();
 
-		Random random = client.world != null ? client.world.random : Random.create();
+		RandomSource random = client.level != null ? client.level.random : RandomSource.create();
 
-		BlockRenderManager blockRenderer = client.getBlockRenderManager();
+		BlockRenderDispatcher blockRenderer = client.getBlockRenderer();
 
-		BlockModelRenderer modelRenderer = blockRenderer.getModelRenderer();
-		VertexConsumer vb = new ColoringVertexConsumer(consumers.getBuffer(RenderLayer.getTranslucent()), 1f, 1f, 1f, 0.6f);
+		ModelBlockRenderer modelRenderer = blockRenderer.getModelRenderer();
+		VertexConsumer vb = new ColoringVertexConsumer(consumers.getBuffer(RenderType.translucent()), 1f, 1f, 1f, 0.6f);
 		for(Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
-			matrices.push();
+			matrices.pushPose();
 
-			BlockPos pos = entry.getKey().add(anchor);
+			BlockPos pos = entry.getKey().offset(anchor);
 			matrices.translate(pos.getX(), pos.getY(), pos.getZ());
 			matrices.scale(1.001f, 1.001f, 1.001f);
 			BlockState state = entry.getValue();
@@ -55,9 +58,9 @@ public class BlueprintRenderer {
 			if(state.isAir())
 				continue;
 
-			BakedModel model = blockRenderer.getModel(state);
+			BakedModel model = blockRenderer.getBlockModel(state);
 
-			modelRenderer.render(
+			modelRenderer.tesselateBlock(
 					prev,
 					model,
 					state,
@@ -66,14 +69,14 @@ public class BlueprintRenderer {
 					vb,
 					true,
 					random,
-					state.getRenderingSeed(pos),
-					OverlayTexture.DEFAULT_UV
+					state.getSeed(pos),
+					OverlayTexture.NO_OVERLAY
 			);
-			matrices.pop();
+			matrices.popPose();
 		}
 
-		consumers.draw();
-		matrices.pop();
+		consumers.endBatch();
+		matrices.popPose();
 	}
 
 	public record ColoringVertexConsumer(VertexConsumer delegate, float red, float green, float blue, float alpha) implements VertexConsumer {
@@ -90,20 +93,20 @@ public class BlueprintRenderer {
 		}
 
 		@Override
-		public VertexConsumer texture(float u, float v) {
-			delegate.texture(u, v);
+		public VertexConsumer uv(float u, float v) {
+			delegate.uv(u, v);
 			return this;
 		}
 
 		@Override
-		public VertexConsumer overlay(int u, int v) {
-			delegate.overlay(u, v);
+		public VertexConsumer overlayCoords(int u, int v) {
+			delegate.overlayCoords(u, v);
 			return this;
 		}
 
 		@Override
-		public VertexConsumer light(int u, int v) {
-			delegate.light(u, v);
+		public VertexConsumer uv2(int u, int v) {
+			delegate.uv2(u, v);
 			return this;
 		}
 
@@ -114,45 +117,45 @@ public class BlueprintRenderer {
 		}
 
 		@Override
-		public void next() {
-			delegate.next();
+		public void endVertex() {
+			delegate.endVertex();
 		}
 
 		@Override
-		public void fixedColor(int r, int g, int b, int a) {
-			delegate.fixedColor((int) (r * red), (int) (g * green), (int) (b * blue), (int) (a * alpha));
+		public void defaultColor(int r, int g, int b, int a) {
+			delegate.defaultColor((int) (r * red), (int) (g * green), (int) (b * blue), (int) (a * alpha));
 		}
 
 		@Override
-		public void unfixColor() {
-			delegate.unfixColor();
+		public void unsetDefaultColor() {
+			delegate.unsetDefaultColor();
 		}
 	}
 
-	public static class PreviewBlockRenderView implements BlockRenderView {
-		private final BlockRenderView world;
+	public static class PreviewBlockRenderView implements BlockAndTintGetter {
+		private final BlockAndTintGetter world;
 		private final BlockPos anchor;
 		private final Map<BlockPos, BlockState> preview;
 
-		public PreviewBlockRenderView(BlockRenderView world, BlockPos anchor, Map<BlockPos, BlockState> preview) {
+		public PreviewBlockRenderView(BlockAndTintGetter world, BlockPos anchor, Map<BlockPos, BlockState> preview) {
 			this.world = world;
 			this.anchor = anchor;
 			this.preview = preview;
 		}
 
 		@Override
-		public float getBrightness(Direction direction, boolean shaded) {
-			return world.getBrightness(direction, shaded);
+		public float getShade(Direction direction, boolean shaded) {
+			return world.getShade(direction, shaded);
 		}
 
 		@Override
-		public LightingProvider getLightingProvider() {
-			return world.getLightingProvider();
+		public LevelLightEngine getLightEngine() {
+			return world.getLightEngine();
 		}
 
 		@Override
-		public int getColor(BlockPos pos, ColorResolver colorResolver) {
-			return world.getColor(pos, colorResolver);
+		public int getBlockTint(BlockPos pos, ColorResolver colorResolver) {
+			return world.getBlockTint(pos, colorResolver);
 		}
 
 		@Override
@@ -162,12 +165,12 @@ public class BlueprintRenderer {
 
 		@Override
 		public BlockState getBlockState(BlockPos pos) {
-			return preview.getOrDefault(pos.subtract(anchor), Blocks.AIR.getDefaultState());
+			return preview.getOrDefault(pos.subtract(anchor), Blocks.AIR.defaultBlockState());
 		}
 
 		@Override
 		public FluidState getFluidState(BlockPos pos) {
-			return Fluids.EMPTY.getDefaultState();
+			return Fluids.EMPTY.defaultFluidState();
 		}
 
 		@Override
@@ -176,8 +179,8 @@ public class BlueprintRenderer {
 		}
 
 		@Override
-		public int getBottomY() {
-			return world.getBottomY();
+		public int getMinBuildHeight() {
+			return world.getMinBuildHeight();
 		}
 	}
 }

@@ -10,118 +10,121 @@ import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.faction.perimeter.FactionArea;
 import com.diamssword.greenresurgence.systems.faction.perimeter.components.SpecialPlacement;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.DirectionProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.text.Text;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.*;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.InvocationTargetException;
 
 public class BaseStorageBlock extends ModBlockEntity<GenericStorageBlockEntity> {
 	public final int inventorySize;
-	public static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
+	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
-	public BaseStorageBlock(Settings settings, int inventorySize) {
+	public BaseStorageBlock(Properties settings, int inventorySize) {
 		super(settings);
 		this.inventorySize = inventorySize;
 	}
 
 	@Override
-	public BlockRenderType getRenderType(BlockState state) {
-		return BlockRenderType.MODEL;
+	public RenderShape getRenderShape(BlockState state) {
+		return RenderShape.MODEL;
 	}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING);
 	}
 
 	@Override
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
-		return this.getDefaultState().with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
 	}
 
 	@Override
-	public BlockState rotate(BlockState state, BlockRotation rotation) {
-		return state.with(FACING, rotation.rotate(state.get(FACING)));
+	public BlockState rotate(BlockState state, Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
 	}
 
 	@Override
-	public BlockState mirror(BlockState state, BlockMirror mirror) {
-		return state.rotate(mirror.getRotation(state.get(FACING)));
+	public BlockState mirror(BlockState state, Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if(!world.isClient) {
-			NamedScreenHandlerFactory screenHandlerFactory = state.createScreenHandlerFactory(world, pos);
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if(!world.isClientSide) {
+			MenuProvider screenHandlerFactory = state.getMenuProvider(world, pos);
 			if(screenHandlerFactory != null) {
-				player.openHandledScreen(screenHandlerFactory);
+				player.openMenu(screenHandlerFactory);
 			}
 		}
-		return ActionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
-	public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean moved) {
+	public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moved) {
 		if(state.getBlock() != newState.getBlock()) {
 			BlockEntity blockEntity = world.getBlockEntity(pos);
 			var ls = world.getComponent(Components.BASE_LIST);
 			var terr = ls.getAreaAt(pos);
 			terr.ifPresent(terrainInstance -> terrainInstance.getStorage().removeInventory(pos));
 			if(blockEntity instanceof GenericStorageBlockEntity) {
-				ItemScatterer.spawn(world, pos, (Inventory) blockEntity);
-				((GenericStorageBlockEntity) blockEntity).clear();
-				world.updateComparators(pos, this);
+				net.minecraft.world.Containers.dropContents(world, pos, (Container) blockEntity);
+				((GenericStorageBlockEntity) blockEntity).clearContent();
+				world.updateNeighbourForOutputSignal(pos, this);
 			}
-			super.onStateReplaced(state, world, pos, newState, moved);
+			super.onRemove(state, world, pos, newState, moved);
 		}
 	}
 
 	@Override
-	public boolean hasComparatorOutput(BlockState state) {
+	public boolean hasAnalogOutputSignal(BlockState state) {
 		return true;
 	}
 
 	@Override
-	public int getComparatorOutput(BlockState state, World world, BlockPos pos) {
-		return ScreenHandler.calculateComparatorOutput(world.getBlockEntity(pos));
+	public int getAnalogOutputSignal(BlockState state, Level world, BlockPos pos) {
+		return ScreenHandler.getRedstoneSignalFromBlockEntity(world.getBlockEntity(pos));
 	}
 
 	@Deprecated
-	public NamedScreenHandlerFactory createScreenHandlerFactory(BlockState state, World world, BlockPos pos) {
+	public MenuProvider getMenuProvider(BlockState state, Level world, BlockPos pos) {
 		var te = world.getBlockEntity(pos);
-		if(te instanceof Inventory inv) {
-			return new NamedScreenHandlerFactory() {
+		if(te instanceof Container inv) {
+			return new MenuProvider() {
 				@Override
-				public Text getDisplayName() {
+				public Component getDisplayName() {
 					return BaseStorageBlock.this.getName();
 				}
 
 				@Override
-				public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+				public ScreenHandler createMenu(int syncId, Inventory playerInventory, Player player) {
 
-					return new ScreenHandler(syncId, player, new GridContainer("storage", inv, inv.size() <= 9 ? 3 : 6, inv.size() <= 9 ? 3 : inv.size() / 6));
+					return new ScreenHandler(syncId, player, new GridContainer("storage", inv, inv.getContainerSize() <= 9 ? 3 : 6, inv.getContainerSize() <= 9 ? 3 : inv.getContainerSize() / 6));
 				}
 			};
 		}
@@ -139,7 +142,7 @@ public class BaseStorageBlock extends ModBlockEntity<GenericStorageBlockEntity> 
 	}
 
 	@Override
-	public void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
+	public void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
 		super.randomTick(state, world, pos, random);
 		var ls = world.getComponent(Components.BASE_LIST);
 		var terr = ls.getAreaAt(pos);
@@ -150,13 +153,13 @@ public class BaseStorageBlock extends ModBlockEntity<GenericStorageBlockEntity> 
 	}
 
 	@Override
-	public boolean hasRandomTicks(BlockState state) {
+	public boolean isRandomlyTicking(BlockState state) {
 		return true;
 	}
 
 	@Override
-	public void onPlaced(World world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
-		super.onPlaced(world, pos, state, placer, itemStack);
+	public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
+		super.setPlacedBy(world, pos, state, placer, itemStack);
 		var ls = world.getComponent(Components.BASE_LIST);
 		var terr = ls.getAreaAt(pos);
 		if(terr.isPresent()) {
@@ -167,16 +170,16 @@ public class BaseStorageBlock extends ModBlockEntity<GenericStorageBlockEntity> 
 
 	public static class ScreenHandler extends MultiInvScreenHandler {
 
-		public ScreenHandler(int syncId, PlayerInventory playerInventory) {
+		public ScreenHandler(int syncId, Inventory playerInventory) {
 			super(syncId, playerInventory);
 		}
 
-		public ScreenHandler(int syncId, PlayerEntity player, IGridContainer... containers) {
+		public ScreenHandler(int syncId, Player player, IGridContainer... containers) {
 			super(syncId, player, containers);
 		}
 
 		@Override
-		public ScreenHandlerType<? extends MultiInvScreenHandler> type() {
+		public MenuType<? extends MultiInvScreenHandler> type() {
 			return Containers.FAC_CHEST;
 		}
 	}
@@ -184,12 +187,12 @@ public class BaseStorageBlock extends ModBlockEntity<GenericStorageBlockEntity> 
 	static {
 		var i = new SpecialPlacement() {
 			@Override
-			public boolean onPlacement(PlayerEntity player, FactionArea terrain, BlockPos pos) {
+			public boolean onPlacement(Player player, FactionArea terrain, BlockPos pos) {
 				return true;
 			}
 
 			@Override
-			public boolean onBreak(PlayerEntity player, FactionArea terrain, BlockPos pos) {
+			public boolean onBreak(Player player, FactionArea terrain, BlockPos pos) {
 				terrain.getStorage().removeInventory(pos);
 				return true;
 			}

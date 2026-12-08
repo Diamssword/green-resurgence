@@ -1,8 +1,8 @@
 package com.diamssword.greenresurgence;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvent;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
 
 public class MSounds {
 
@@ -14,8 +14,8 @@ public class MSounds {
 	public static SoundEvent CHAINSAW_CUT = register("item.chainsaw.cut");
 
 	private static SoundEvent register(String name) {
-		var ev = SoundEvent.of(GreenResurgence.asRessource(name));
-		Registry.register(Registries.SOUND_EVENT, GreenResurgence.asRessource(name), ev);
+		var ev = SoundEvent.createVariableRangeEvent(GreenResurgence.asRessource(name));
+		Registry.register(BuiltInRegistries.SOUND_EVENT, GreenResurgence.asRessource(name), ev);
 		return ev;
 	}
 

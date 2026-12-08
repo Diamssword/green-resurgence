@@ -2,17 +2,17 @@ package com.diamssword.greenresurgence.entities.deployable;
 
 import com.diamssword.greenresurgence.MEntities;
 import com.diamssword.greenresurgence.systems.deployable.DeployableSubpart;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public class DeployableSubEntity extends Entity {
 	@Nullable
 	public final DeployableSubpart part;
 
-	public DeployableSubEntity(EntityType<?> type, World world) {
+	public DeployableSubEntity(EntityType<?> type, Level world) {
 		super(type, world);
 		this.part = null;
 	}
@@ -21,22 +21,22 @@ public class DeployableSubEntity extends Entity {
 		super(MEntities.DEPLOYABLE_SUB_BOX, part.controller.getWorld());
 		this.part = part;
 		var p = part.getWorldPos();
-		this.setPos(p.x, p.y, p.z);
+		this.setPosRaw(p.x, p.y, p.z);
 		this.setBoundingBox(part.getOrientedBox());
 	}
 
 	@Override
-	protected void initDataTracker() {
+	protected void defineSynchedData() {
 
 	}
 
 	@Override
-	protected void readCustomDataFromNbt(NbtCompound nbt) {
+	protected void readAdditionalSaveData(CompoundTag nbt) {
 
 	}
 
 	@Override
-	protected void writeCustomDataToNbt(NbtCompound nbt) {
+	protected void addAdditionalSaveData(CompoundTag nbt) {
 
 	}
 }

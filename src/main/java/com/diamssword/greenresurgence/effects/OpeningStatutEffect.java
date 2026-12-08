@@ -1,10 +1,10 @@
 package com.diamssword.greenresurgence.effects;
 
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectCategory;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 
-public class OpeningStatutEffect extends StatusEffect {
-	protected OpeningStatutEffect(StatusEffectCategory category, int color) {
+public class OpeningStatutEffect extends MobEffect {
+	protected OpeningStatutEffect(MobEffectCategory category, int color) {
 		super(category, color);
 	}
 }

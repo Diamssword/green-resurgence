@@ -2,12 +2,12 @@ package com.diamssword.greenresurgence.gui.playerContainers;
 
 import com.diamssword.greenresurgence.items.VehicleToolKit;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class VehicleToolkitGui extends PlayerBasedGui<VehicleToolKit.ScreenHandler> {
-	public VehicleToolkitGui(VehicleToolKit.ScreenHandler handler, PlayerInventory inv, Text title) {
+	public VehicleToolkitGui(VehicleToolKit.ScreenHandler handler, Inventory inv, Component title) {
 		super(handler, "survival/vehicle_toolkit");
 		handler.onReady((h) -> {
 			if(h.getInventory("dye") == null)
@@ -24,7 +24,7 @@ public class VehicleToolkitGui extends PlayerBasedGui<VehicleToolKit.ScreenHandl
 	}
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
 	}
 }

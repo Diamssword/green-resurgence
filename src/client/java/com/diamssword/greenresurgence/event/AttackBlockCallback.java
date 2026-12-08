@@ -2,24 +2,24 @@ package com.diamssword.greenresurgence.event;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 
 public interface AttackBlockCallback {
  
     Event<AttackBlockCallback> EVENT = EventFactory.createArrayBacked(AttackBlockCallback.class,
         (listeners) -> (pos,direction) -> {
             for (AttackBlockCallback listener : listeners) {
-                ActionResult result = listener.interact(pos, direction);
+                InteractionResult result = listener.interact(pos, direction);
  
-                if(result != ActionResult.PASS) {
+                if(result != InteractionResult.PASS) {
                     return result;
                 }
             }
  
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     });
  
-    ActionResult interact(BlockPos pos, Direction direction);
+    InteractionResult interact(BlockPos pos, Direction direction);
 }

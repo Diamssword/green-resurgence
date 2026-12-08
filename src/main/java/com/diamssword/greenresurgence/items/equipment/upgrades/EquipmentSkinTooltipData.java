@@ -1,6 +1,6 @@
 package com.diamssword.greenresurgence.items.equipment.upgrades;
 
-import net.minecraft.client.item.TooltipData;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 
-public record EquipmentSkinTooltipData(String skin) implements TooltipData {
+public record EquipmentSkinTooltipData(String skin) implements TooltipComponent {
 }

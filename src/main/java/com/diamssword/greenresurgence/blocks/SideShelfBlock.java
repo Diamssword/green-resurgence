@@ -1,30 +1,30 @@
 package com.diamssword.greenresurgence.blocks;
 
 import com.diamssword.greenresurgence.containers.Containers;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.EnumProperty;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.StringIdentifiable;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class SideShelfBlock extends ShelfBlock {
 
-	public enum Model implements StringIdentifiable {
+	public enum Model implements StringRepresentable {
 		SINGLE("single"),
 		LEFT("left"),
 		RIGHT("right"),
@@ -39,29 +39,29 @@ public class SideShelfBlock extends ShelfBlock {
 			return this.name;
 		}
 
-		public String asString() {
+		public String getSerializedName() {
 			return this.name;
 		}
 	}
 
-	public static final EnumProperty<Model> MODEL = EnumProperty.of("model", Model.class);
+	public static final EnumProperty<Model> MODEL = EnumProperty.create("model", Model.class);
 
-	public SideShelfBlock(Settings settings) {
+	public SideShelfBlock(Properties settings) {
 		super(settings, false);
 	}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(FACING, MODEL, WATERLOGGED);
 	}
 
 	@Override
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
-		FluidState fluidState = ctx.getWorld().getFluidState(ctx.getBlockPos());
-		return this.getDefaultState().with(WATERLOGGED, fluidState.getFluid() == Fluids.WATER).with(MODEL, getModelFor(ctx.getBlockPos(), ctx.getWorld(), ctx.getHorizontalPlayerFacing().getOpposite())).with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		FluidState fluidState = ctx.getLevel().getFluidState(ctx.getClickedPos());
+		return this.defaultBlockState().setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER).setValue(MODEL, getModelFor(ctx.getClickedPos(), ctx.getLevel(), ctx.getHorizontalDirection().getOpposite())).setValue(FACING, ctx.getHorizontalDirection().getOpposite());
 	}
 
-	private Model getModelFor(BlockPos pos, WorldAccess world, Direction facing) {
+	private Model getModelFor(BlockPos pos, LevelAccessor world, Direction facing) {
 		var axis = facing.getAxis() == Direction.Axis.Z ? Direction.Axis.X : Direction.Axis.Z;
 		var left = pos;
 		var right = pos;
@@ -80,34 +80,34 @@ public class SideShelfBlock extends ShelfBlock {
 		}
 
 		var st1 = world.getBlockState(left);
-		var bleft = st1.getBlock() == this && st1.get(FACING) == facing;
+		var bleft = st1.getBlock() == this && st1.getValue(FACING) == facing;
 		st1 = world.getBlockState(right);
-		var bright = st1.getBlock() == this && st1.get(FACING) == facing;
+		var bright = st1.getBlock() == this && st1.getValue(FACING) == facing;
 		return bleft && bright ? Model.CENTER : (bleft ? Model.LEFT : (bright ? Model.RIGHT : Model.SINGLE));
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if (!world.isClient && player.isCreative()) {
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (!world.isClientSide && player.isCreative()) {
 			Containers.createHandler(player, pos, (sync, inv, p1) -> new ShelfBlock.ScreenHandler(sync, p1, SideShelfBlock.this.getBlockEntity(pos, world).getContainer()));
-			return ActionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
 		}
-		return ActionResult.PASS;
+		return InteractionResult.PASS;
 	}
 
 	@Override
 	@Deprecated
-	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-		return VoxelShapes.fullCube();
+	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+		return Shapes.block();
 	}
 
 	@Override
-	public BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-		if (state.get(WATERLOGGED)) {
-			world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor world, BlockPos pos, BlockPos neighborPos) {
+		if (state.getValue(WATERLOGGED)) {
+			world.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
 		}
-		if (direction.getHorizontal() > -1) {
-			return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos).with(MODEL, getModelFor(pos, world, state.get(FACING)));
+		if (direction.get2DDataValue() > -1) {
+			return super.updateShape(state, direction, neighborState, world, pos, neighborPos).setValue(MODEL, getModelFor(pos, world, state.getValue(FACING)));
 		}
 		return state;
 	}

@@ -11,21 +11,43 @@ import io.wispforest.owo.itemgroup.OwoItemSettings;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootTableProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider.FabricTagBuilder;
-import net.minecraft.block.*;
-import net.minecraft.block.piston.PistonBehavior;
-import net.minecraft.data.client.*;
-import net.minecraft.item.*;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.models.BlockModelGenerators;
+import net.minecraft.data.models.ItemModelGenerators;
+import net.minecraft.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.data.models.blockstates.PropertyDispatch;
+import net.minecraft.data.models.blockstates.Variant;
+import net.minecraft.data.models.blockstates.VariantProperties;
+import net.minecraft.data.models.model.ModelLocationUtils;
+import net.minecraft.data.models.model.ModelTemplate;
+import net.minecraft.data.models.model.TextureMapping;
+import net.minecraft.data.models.model.TextureSlot;
+import net.minecraft.data.models.model.TexturedModel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -71,8 +93,8 @@ public class GenericBlockSet {
 
 	private void genericRegisterHelper(String name, GenericBlockProp entry, Block b) {
 		Item i;
-		Registry.register(Registries.BLOCK, getBlockId(name, entry), b);
-		Registry.register(Registries.ITEM, getBlockId(name, entry), i = new BlockItem(b, addItemGroup(entry)));
+		Registry.register(BuiltInRegistries.BLOCK, getBlockId(name, entry), b);
+		Registry.register(BuiltInRegistries.ITEM, getBlockId(name, entry), i = new BlockItem(b, addItemGroup(entry)));
 		generatedBlocks.add(new GeneratedBlockInstance(name + entry.subname, b, entry));
 		generatedItems.add(new GeneratedItemInstance(name + entry.subname, i, entry));
 	}
@@ -102,36 +124,36 @@ public class GenericBlockSet {
 							case CONNECTED_PILLAR -> genericRegisterHelper(name, v, new GenericConnectedPillar(settings, v));
 							case OMNI_BLOCK -> genericRegisterHelper(name, v, v.toggleable ? new OmniBlockToggleable(settings, v) : new OmniBlock(settings, v));
 							case ROTATABLE_SLAB -> genericRegisterHelper(name, v, new RotatableSlabBlock(settings));
-							case PANE -> genericRegisterHelper(name, v, new PaneBlock(settings));
-							case STAIRS -> genericRegisterHelper(name, v, new StairsBlock(Blocks.STONE.getDefaultState(), settings));
+							case PANE -> genericRegisterHelper(name, v, new IronBarsBlock(settings));
+							case STAIRS -> genericRegisterHelper(name, v, new StairBlock(Blocks.STONE.defaultBlockState(), settings));
 							case LECTERN ->
-									genericRegisterHelper(name, v, new LecternShapedBlock(processSettings(name, v, AbstractBlock.Settings.create().mapColor(Blocks.OAK_PLANKS.getDefaultMapColor()).nonOpaque().pistonBehavior(PistonBehavior.DESTROY))));
+									genericRegisterHelper(name, v, new LecternShapedBlock(processSettings(name, v, BlockBehaviour.Properties.of().mapColor(Blocks.OAK_PLANKS.defaultMapColor()).noOcclusion().pushReaction(PushReaction.DESTROY))));
 							case FENCE -> genericRegisterHelper(name, v, new FenceBlock(processSettings(name, v, settings)));
 							case DOOR -> {
 								Item i;
-								Block b = new DoorLongBlock(processSettings(name, v, AbstractBlock.Settings.create().mapColor(Blocks.OAK_PLANKS.getDefaultMapColor()).nonOpaque().pistonBehavior(PistonBehavior.DESTROY).solidBlock(Blocks::never).suffocates(Blocks::never).blockVision(Blocks::never)), BlockSetType.OAK);
-								Registry.register(Registries.BLOCK, getBlockId(name, v), b);
-								Registry.register(Registries.ITEM, getBlockId(name, v), i = new TallBlockItem(b, addItemGroup(v)));
+								Block b = new DoorLongBlock(processSettings(name, v, BlockBehaviour.Properties.of().mapColor(Blocks.OAK_PLANKS.defaultMapColor()).noOcclusion().pushReaction(PushReaction.DESTROY).isRedstoneConductor(Blocks::never).isSuffocating(Blocks::never).isViewBlocking(Blocks::never)), BlockSetType.OAK);
+								Registry.register(BuiltInRegistries.BLOCK, getBlockId(name, v), b);
+								Registry.register(BuiltInRegistries.ITEM, getBlockId(name, v), i = new DoubleHighBlockItem(b, addItemGroup(v)));
 								generatedBlocks.add(new GeneratedBlockInstance(name, b, v));
 								generatedItems.add(new GeneratedItemInstance(name, i, v));
 							}
 							case DOOR_TWO -> {
 								Item i;
-								Block b = new DoorDoubleBlock(processSettings(name, v, AbstractBlock.Settings.create().mapColor(Blocks.OAK_PLANKS.getDefaultMapColor()).nonOpaque().pistonBehavior(PistonBehavior.DESTROY).solidBlock(Blocks::never).suffocates(Blocks::never).blockVision(Blocks::never)), BlockSetType.OAK);
-								Registry.register(Registries.BLOCK, getBlockId(name, v), b);
-								Registry.register(Registries.ITEM, getBlockId(name, v), i = new TallBlockItem(b, addItemGroup(v)));
+								Block b = new DoorDoubleBlock(processSettings(name, v, BlockBehaviour.Properties.of().mapColor(Blocks.OAK_PLANKS.defaultMapColor()).noOcclusion().pushReaction(PushReaction.DESTROY).isRedstoneConductor(Blocks::never).isSuffocating(Blocks::never).isViewBlocking(Blocks::never)), BlockSetType.OAK);
+								Registry.register(BuiltInRegistries.BLOCK, getBlockId(name, v), b);
+								Registry.register(BuiltInRegistries.ITEM, getBlockId(name, v), i = new DoubleHighBlockItem(b, addItemGroup(v)));
 								generatedBlocks.add(new GeneratedBlockInstance(name, b, v));
 								generatedItems.add(new GeneratedItemInstance(name, i, v));
 							}
 							case LANTERN ->
-									genericRegisterHelper(name, v, new LanternGeneric(processSettings(name, v, AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).solid().strength(3.5f).sounds(BlockSoundGroup.LANTERN).luminance(LanternGeneric::produceLight).nonOpaque().pistonBehavior(PistonBehavior.DESTROY))));
+									genericRegisterHelper(name, v, new LanternGeneric(processSettings(name, v, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).forceSolidOn().strength(3.5f).sound(SoundType.LANTERN).lightLevel(LanternGeneric::produceLight).noOcclusion().pushReaction(PushReaction.DESTROY))));
 							case BED ->
-									genericRegisterHelper(name, v, new BedGeneric(processSettings(name, v, AbstractBlock.Settings.create().mapColor(MapColor.WHITE_GRAY).sounds(BlockSoundGroup.WOOD).strength(0.2f).nonOpaque().burnable().pistonBehavior(PistonBehavior.DESTROY))));
+									genericRegisterHelper(name, v, new BedGeneric(processSettings(name, v, BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).sound(SoundType.WOOD).strength(0.2f).noOcclusion().ignitedByLava().pushReaction(PushReaction.DESTROY))));
 							case TRAPDOOR ->
-									genericRegisterHelper(name, v, new TrapdoorBlock(processSettings(name, v, AbstractBlock.Settings.create().mapColor(Blocks.OAK_PLANKS.getDefaultMapColor()).nonOpaque().allowsSpawning(Blocks::never).solidBlock(Blocks::never).suffocates(Blocks::never).blockVision(Blocks::never)), BlockSetType.OAK) {
+									genericRegisterHelper(name, v, new TrapDoorBlock(processSettings(name, v, BlockBehaviour.Properties.of().mapColor(Blocks.OAK_PLANKS.defaultMapColor()).noOcclusion().isValidSpawn(Blocks::never).isRedstoneConductor(Blocks::never).isSuffocating(Blocks::never).isViewBlocking(Blocks::never)), BlockSetType.OAK) {
 										@Override
-										public boolean isSideInvisible(BlockState state, BlockState stateFrom, Direction direction) {
-											return super.isSideInvisible(state, stateFrom, direction);
+										public boolean skipRendering(BlockState state, BlockState stateFrom, Direction direction) {
+											return super.skipRendering(state, stateFrom, direction);
 										}
 									});
 							case TABLE -> genericRegisterHelper(name, v, new GenericTable(settings, v));
@@ -141,16 +163,16 @@ public class GenericBlockSet {
 			});
 
 		});
-		itemGroups.keySet().forEach(v -> Registry.register(Registries.ITEM, new Identifier(GreenResurgence.ID, this.subdomain + "_" + v), itemGroups.get(v)));
+		itemGroups.keySet().forEach(v -> Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(GreenResurgence.ID, this.subdomain + "_" + v), itemGroups.get(v)));
 
 	}
 
-	private Identifier getBlockId(String base, BlockType type, SubBlock sub) {
-		return new Identifier(GreenResurgence.ID, this.subdomain + "_" + base + getSuffix(type, sub));
+	private ResourceLocation getBlockId(String base, BlockType type, SubBlock sub) {
+		return new ResourceLocation(GreenResurgence.ID, this.subdomain + "_" + base + getSuffix(type, sub));
 	}
 
-	private Identifier getBlockId(String base, GenericBlockProp reg) {
-		return new Identifier(GreenResurgence.ID, this.subdomain + "_" + base + reg.subname);
+	private ResourceLocation getBlockId(String base, GenericBlockProp reg) {
+		return new ResourceLocation(GreenResurgence.ID, this.subdomain + "_" + base + reg.subname);
 	}
 
 	private OwoItemSettings addItemGroup(GenericBlockProp prop) {
@@ -159,24 +181,24 @@ public class GenericBlockSet {
 		return new OwoItemSettings().group(GenericBlocks.GENERIC_GROUP).tab(this.tabIndex);
 	}
 
-	private AbstractBlock.Settings processSettings(String id, GenericBlockProp entry) {
-		return processSettings(id, entry, AbstractBlock.Settings.create());
+	private BlockBehaviour.Properties processSettings(String id, GenericBlockProp entry) {
+		return processSettings(id, entry, BlockBehaviour.Properties.of());
 	}
 
-	private AbstractBlock.Settings processSettings(String id, GenericBlockProp entry, AbstractBlock.Settings settings) {
-		settings = settings.sounds(entry.sound);
+	private BlockBehaviour.Properties processSettings(String id, GenericBlockProp entry, BlockBehaviour.Properties settings) {
+		settings = settings.sound(entry.sound);
 		if(entry.transparency != Transparency.OPAQUE)
-			settings = settings.nonOpaque().solidBlock(Blocks::never);
+			settings = settings.noOcclusion().isRedstoneConductor(Blocks::never);
 		if(entry.transparency == Transparency.NOTFULL)
-			settings = settings.notSolid().nonOpaque();
+			settings = settings.forceSolidOff().noOcclusion();
 		var l = entry.light;
 		if(l > 0) {
 			if(entry.toggleable)
-				settings = settings.luminance(st -> st.getProperties().contains(Properties.OPEN) && st.get(Properties.OPEN) ? l : 0);
+				settings = settings.lightLevel(st -> st.getProperties().contains(BlockStateProperties.OPEN) && st.getValue(BlockStateProperties.OPEN) ? l : 0);
 			else if(entry.multistate > 1)
-				settings = settings.luminance(st -> {
+				settings = settings.lightLevel(st -> {
 					if(st.getBlock() instanceof GenericPillarMultiState mb) {
-						var v = st.get(mb.getToggleProp());
+						var v = st.getValue(mb.getToggleProp());
 						if(v <= 1)
 							return 0;
 						return (int) ((v / (float) mb.getPropCount()) * l);
@@ -184,7 +206,7 @@ public class GenericBlockSet {
 					return 0;
 				});
 			else
-				settings = settings.luminance(st -> l);
+				settings = settings.lightLevel(st -> l);
 
 		}
 		var f = Utils.StringToFloat(id);
@@ -204,7 +226,7 @@ public class GenericBlockSet {
 	public void blockDropGenerator(FabricBlockLootTableProvider generator) {
 		for(GeneratedBlockInstance b : generatedBlocks) {
 			if(!b.props.noLoot) {
-				generator.addDrop(b.block);
+				generator.dropSelf(b.block);
 			}
 		}
 	}
@@ -228,14 +250,14 @@ public class GenericBlockSet {
 			for(TagKey<Block> tag : b.props.tags) {
 				factory.apply(tag).add(b.block);
 			}
-			factory.apply(BlockTags.PICKAXE_MINEABLE).add(b.block);
+			factory.apply(BlockTags.MINEABLE_WITH_PICKAXE).add(b.block);
 
 		}
 	}
 
 	public void langGenerator(FabricLanguageProvider.TranslationBuilder builder) {
 		for(GeneratedBlockInstance b : generatedBlocks) {
-			LangGenerator.addAutoName("build_blocks", b.block.getTranslationKey(), b.name);
+			LangGenerator.addAutoName("build_blocks", b.block.getDescriptionId(), b.name);
 			//builder.add(b.block, LangGenerator.autoLocalizeString(b.name));
 		}
 		itemGroups.forEach((k, v) -> {
@@ -244,37 +266,37 @@ public class GenericBlockSet {
 		});
 	}
 
-	public void modelGenerator(ItemModelGenerator generator) {
+	public void modelGenerator(ItemModelGenerators generator) {
 		for(GeneratedItemInstance b : generatedItems) {
 
 			if(b.type.genItem) {
 
 				if(b.type.itemModelPath != null)
-					generator.register(b.item, new Model(Optional.of(helper.transformVariantModelId(b.type.itemModelPath.apply(b.name), b.type.variants)), Optional.empty()));
+					generator.generateFlatItem(b.item, new ModelTemplate(Optional.of(helper.transformVariantModelId(b.type.itemModelPath.apply(b.name), b.type.variants)), Optional.empty()));
 				else if(b.type.type == BlockType.PANE)
-					new Model(Optional.of(new Identifier("item/generated")), Optional.empty(), TextureKey.LAYER0).upload(ModelIds.getItemModelId(b.item), TextureMap.layer0(new Identifier(GreenResurgence.ID, "block/" + this.subdomain + "/" + b.name.replace("_pane", ""))), generator.writer);
+					new ModelTemplate(Optional.of(new ResourceLocation("item/generated")), Optional.empty(), TextureSlot.LAYER0).create(ModelLocationUtils.getModelLocation(b.item), TextureMapping.layer0(new ResourceLocation(GreenResurgence.ID, "block/" + this.subdomain + "/" + b.name.replace("_pane", ""))), generator.output);
 				else if(b.type.type == BlockType.FENCE)
-					new Model(Optional.of(new Identifier("block/fence_inventory")), Optional.empty(), TextureKey.TEXTURE).upload(ModelIds.getItemModelId(b.item), TextureMap.texture(new Identifier(GreenResurgence.ID, "block/" + this.subdomain + "/" + b.name.replace("_fence", b.type.variants > 0 ? "/" + b.name.replace("_fence", "") + "0" : ""))), generator.writer);
+					new ModelTemplate(Optional.of(new ResourceLocation("block/fence_inventory")), Optional.empty(), TextureSlot.TEXTURE).create(ModelLocationUtils.getModelLocation(b.item), TextureMapping.defaultTexture(new ResourceLocation(GreenResurgence.ID, "block/" + this.subdomain + "/" + b.name.replace("_fence", b.type.variants > 0 ? "/" + b.name.replace("_fence", "") + "0" : ""))), generator.output);
 				else if(b.type.type == BlockType.DOOR)
-					generator.register(b.item, new Model(Optional.of(helper.getBlockModelId(b.name, b.type.modelPath).withSuffixedPath("_left")), Optional.empty()));
+					generator.generateFlatItem(b.item, new ModelTemplate(Optional.of(helper.getBlockModelId(b.name, b.type.modelPath).withSuffix("_left")), Optional.empty()));
 				else if(b.type.type == BlockType.DOOR_TWO)
-					generator.register(b.item, new Model(Optional.of(helper.getBlockModelId(b.name, b.type.modelPath).withSuffixedPath("_left_closed")), Optional.empty()));
+					generator.generateFlatItem(b.item, new ModelTemplate(Optional.of(helper.getBlockModelId(b.name, b.type.modelPath).withSuffix("_left_closed")), Optional.empty()));
 				else if(b.type.type == BlockType.TABLE)
-					generator.register(b.item, new Model(Optional.of(helper.transformVariantModelId(helper.getBlockModelId(b.name, b.type.modelPath).withSuffixedPath("/full"), b.type.variants)), Optional.empty()));
+					generator.generateFlatItem(b.item, new ModelTemplate(Optional.of(helper.transformVariantModelId(helper.getBlockModelId(b.name, b.type.modelPath).withSuffix("/full"), b.type.variants)), Optional.empty()));
 				else if(b.type.multistate > 1)
-					generator.register(b.item, new Model(Optional.of(helper.getBlockModelId(b.name, b.type.modelPath).withSuffixedPath("_1")), Optional.empty()));
+					generator.generateFlatItem(b.item, new ModelTemplate(Optional.of(helper.getBlockModelId(b.name, b.type.modelPath).withSuffix("_1")), Optional.empty()));
 				else
-					generator.register(b.item, new Model(Optional.of(helper.transformVariantModelId(helper.getBlockModelId(b.name, b.type.modelPath), b.type.variants)), Optional.empty()));
+					generator.generateFlatItem(b.item, new ModelTemplate(Optional.of(helper.transformVariantModelId(helper.getBlockModelId(b.name, b.type.modelPath), b.type.variants)), Optional.empty()));
 
 			}
 		}
 		itemGroups.forEach((k, v) -> {
 			var f = generatedBlocks.stream().filter(v1 -> k.equals(v1.props.itemGroup)).findFirst();
-			f.ifPresent(generatedBlockInstance -> generator.register(Registries.ITEM.get(new Identifier(GreenResurgence.ID, this.subdomain + "_" + k)), new Model(Optional.of(new Identifier(GreenResurgence.ID, "item/" + this.subdomain + "_" + generatedBlockInstance.name)), Optional.empty())));
+			f.ifPresent(generatedBlockInstance -> generator.generateFlatItem(BuiltInRegistries.ITEM.get(new ResourceLocation(GreenResurgence.ID, this.subdomain + "_" + k)), new ModelTemplate(Optional.of(new ResourceLocation(GreenResurgence.ID, "item/" + this.subdomain + "_" + generatedBlockInstance.name)), Optional.empty())));
 		});
 	}
 
-	public void modelGenerator(BlockStateModelGenerator generator) {
+	public void modelGenerator(BlockModelGenerators generator) {
 		generatedBlocks.forEach(b -> {
 			if(b.props.genBlockState) {
 				boolean noModel = !b.props.genModel;
@@ -288,75 +310,75 @@ public class GenericBlockSet {
 				else if(b.props.subtype == SubBlock.WALL)
 					Tname = b.name.replace("_wall", "");
 				if(b.props.blockstateSupplier != null) {
-					generator.blockStateCollector.accept(b.props.blockstateSupplier.apply(b.block, b.name));
+					generator.blockStateOutput.accept(b.props.blockstateSupplier.apply(b.block, b.name));
 					return;
 				}
 				switch(b.props.type) {
 
 					case SIMPLE -> {
 						if(b.props.toggleable) {
-							var map = BlockStateVariantMap.create(Properties.OPEN)
-									.register(true, BlockStateVariant.create().put(VariantSettings.MODEL, helper.getBlockModelId(b.name, b.props.modelPath).withSuffixedPath("_open")))
-									.register(false, BlockStateVariant.create().put(VariantSettings.MODEL, helper.getBlockModelId(b.name, b.props.modelPath)));
-							generator.blockStateCollector.accept(helper.createVariantsStates(VariantsBlockStateSupplier.create(b.block).coordinate(map), variants));
+							var map = PropertyDispatch.property(BlockStateProperties.OPEN)
+									.select(true, Variant.variant().with(VariantProperties.MODEL, helper.getBlockModelId(b.name, b.props.modelPath).withSuffix("_open")))
+									.select(false, Variant.variant().with(VariantProperties.MODEL, helper.getBlockModelId(b.name, b.props.modelPath)));
+							generator.blockStateOutput.accept(helper.createVariantsStates(MultiVariantGenerator.multiVariant(b.block).with(map), variants));
 						} else
-							generator.blockStateCollector.accept(helper.createVariantsStates(BlockStateModelGenerator.createSingletonBlockState(b.block, helper.getBlockModelId(b.name, b.props.modelPath)), variants));
+							generator.blockStateOutput.accept(helper.createVariantsStates(BlockModelGenerators.createSimpleBlock(b.block, helper.getBlockModelId(b.name, b.props.modelPath)), variants));
 						if(noModel || b.props.toggleable) return;
-						TexturedModel.Factory factory = helper.getModeleFactoryFor(model, Tname);
+						TexturedModel.Provider factory = helper.getModeleFactoryFor(model, Tname);
 						helper.registerModel(factory, model, b.block, b.name, generator, variants);
 
 					}
 					case PILLAR -> {
 						if(b.props.toggleable) {
-							generator.blockStateCollector.accept(helper.createVariantsStates(VariantsBlockStateSupplier.create(b.block,
-									BlockStateVariant.create().put(VariantSettings.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).coordinate(
-									ModelHelper.fillToggleableVariantMap(BlockStateVariantMap.create(Properties.HORIZONTAL_FACING, Properties.OPEN),
-											helper.getBlockModelId(b.name, b.props.modelPath), helper.getBlockModelId(b.name, b.props.modelPath).withSuffixedPath("_open"), false)), variants));
+							generator.blockStateOutput.accept(helper.createVariantsStates(MultiVariantGenerator.multiVariant(b.block,
+									Variant.variant().with(VariantProperties.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).with(
+									ModelHelper.fillToggleableVariantMap(PropertyDispatch.properties(BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.OPEN),
+											helper.getBlockModelId(b.name, b.props.modelPath), helper.getBlockModelId(b.name, b.props.modelPath).withSuffix("_open"), false)), variants));
 						} else if(b.props.multistate > 1) {
 							var b1 = ((GenericPillarMultiState) b.block);
-							generator.blockStateCollector.accept(helper.createVariantsStates(VariantsBlockStateSupplier.create(b1,
-									BlockStateVariant.create().put(VariantSettings.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).coordinate(
-									ModelHelper.fillMultistateVariantMap(BlockStateVariantMap.create(Properties.HORIZONTAL_FACING, b1.getToggleProp()),
+							generator.blockStateOutput.accept(helper.createVariantsStates(MultiVariantGenerator.multiVariant(b1,
+									Variant.variant().with(VariantProperties.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).with(
+									ModelHelper.fillMultistateVariantMap(PropertyDispatch.properties(BlockStateProperties.HORIZONTAL_FACING, b1.getToggleProp()),
 											helper.getBlockModelId(b.name, b.props.modelPath), b1.getPropCount())), variants));
 						} else
-							generator.blockStateCollector.accept(VariantsBlockStateSupplier.create(b.block, BlockStateVariant.create().put(VariantSettings.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).coordinate(BlockStateModelGenerator.createNorthDefaultHorizontalRotationStates()));
+							generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(b.block, Variant.variant().with(VariantProperties.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).with(BlockModelGenerators.createHorizontalFacingDispatch()));
 						if(noModel || b.props.toggleable) return;
-						TexturedModel.Factory factory = helper.getModeleFactoryFor(model, Tname);
-						factory.get(b.block).getModel().upload(helper.getBlockModelId(b.name), factory.get(b.block).getTextures(), generator.modelCollector);
+						TexturedModel.Provider factory = helper.getModeleFactoryFor(model, Tname);
+						factory.get(b.block).getTemplate().create(helper.getBlockModelId(b.name), factory.get(b.block).getMapping(), generator.modelOutput);
 
 					}
 					case CONNECTED_PILLAR -> {
 
-						generator.blockStateCollector.accept(helper.createVariantsStates(VariantsBlockStateSupplier.create(b.block,
-										BlockStateVariant.create().put(VariantSettings.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).coordinate(
-										ModelHelper.fillConnectedBlockVariantMap(BlockStateVariantMap.create(Properties.HORIZONTAL_FACING, SideShelfBlock.MODEL),
-												helper.getBlockModelId(b.name, b.props.modelPath), helper.getBlockModelId(b.name, b.props.modelPath).withSuffixedPath("_middle"), helper.getBlockModelId(b.name, b.props.modelPath).withSuffixedPath("_left"), helper.getBlockModelId(b.name, b.props.modelPath).withSuffixedPath("_right")))
+						generator.blockStateOutput.accept(helper.createVariantsStates(MultiVariantGenerator.multiVariant(b.block,
+										Variant.variant().with(VariantProperties.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).with(
+										ModelHelper.fillConnectedBlockVariantMap(PropertyDispatch.properties(BlockStateProperties.HORIZONTAL_FACING, SideShelfBlock.MODEL),
+												helper.getBlockModelId(b.name, b.props.modelPath), helper.getBlockModelId(b.name, b.props.modelPath).withSuffix("_middle"), helper.getBlockModelId(b.name, b.props.modelPath).withSuffix("_left"), helper.getBlockModelId(b.name, b.props.modelPath).withSuffix("_right")))
 								, variants));
 
 					}
 					case OMNI_BLOCK -> {
 						if(b.props.toggleable) {
-							generator.blockStateCollector.accept(helper.createVariantsStates(VariantsBlockStateSupplier.create(b.block,
-									BlockStateVariant.create().put(VariantSettings.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).coordinate(
-									ModelHelper.fillToggleableVariantMap(BlockStateVariantMap.create(Properties.FACING, Properties.OPEN),
-											helper.getBlockModelId(b.name, b.props.modelPath), helper.getBlockModelId(b.name, b.props.modelPath).withSuffixedPath("_open"), true)), variants));
+							generator.blockStateOutput.accept(helper.createVariantsStates(MultiVariantGenerator.multiVariant(b.block,
+									Variant.variant().with(VariantProperties.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).with(
+									ModelHelper.fillToggleableVariantMap(PropertyDispatch.properties(BlockStateProperties.FACING, BlockStateProperties.OPEN),
+											helper.getBlockModelId(b.name, b.props.modelPath), helper.getBlockModelId(b.name, b.props.modelPath).withSuffix("_open"), true)), variants));
 						} else
-							generator.blockStateCollector.accept(helper.createVariantsStates(VariantsBlockStateSupplier.create(b.block, BlockStateVariant.create().put(VariantSettings.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).coordinate(model == ModelType.CARPET_BOT_MODEL ? ModelHelper.createBottomDefaultRotationStates() : BlockStateModelGenerator.createNorthDefaultRotationStates()), variants));
+							generator.blockStateOutput.accept(helper.createVariantsStates(MultiVariantGenerator.multiVariant(b.block, Variant.variant().with(VariantProperties.MODEL, helper.getBlockModelId(b.name, b.props.modelPath))).with(model == ModelType.CARPET_BOT_MODEL ? ModelHelper.createBottomDefaultRotationStates() : BlockModelGenerators.createFacingDispatch()), variants));
 						if(noModel || b.props.toggleable) return;
-						TexturedModel.Factory factory = helper.getModeleFactoryFor(model, Tname);
+						TexturedModel.Provider factory = helper.getModeleFactoryFor(model, Tname);
 						helper.registerModel(factory, model, b.block, b.name, generator, variants);
 					}
 					case ALL_SIDE_PANEL -> {
 						var m = new HashMap<String, String>();
 						m.put("id", b.name);
 						m.put("sub", this.subdomain);
-						generator.blockStateCollector.accept(helper.createVariantsStates(helper.alterSchematic(b.block, "all_side_panel", m), variants));
+						generator.blockStateOutput.accept(helper.createVariantsStates(helper.alterSchematic(b.block, "all_side_panel", m), variants));
 						if(noModel) return;
-						TexturedModel.Factory factory = helper.getModeleFactoryFor(model, Tname);
+						TexturedModel.Provider factory = helper.getModeleFactoryFor(model, Tname);
 						helper.registerModel(factory, model, b.block, b.name, generator, variants);
 					}
 					case TABLE -> {
-						generator.blockStateCollector.accept(helper.alterSchematic(b.block, b.props.model == ModelType.TABLE_DECORLESS ? "table_decorless" : "table", "id", b.name));
+						generator.blockStateOutput.accept(helper.alterSchematic(b.block, b.props.model == ModelType.TABLE_DECORLESS ? "table_decorless" : "table", "id", b.name));
 					}
 					case PANE -> {
 						helper.registerGlassPane(generator, b.name.replace("_pane", ""), b.block, false);
@@ -368,9 +390,9 @@ public class GenericBlockSet {
 						var m = new HashMap<String, String>();
 						m.put("id", b.name);
 						m.put("sub", this.subdomain);
-						generator.blockStateCollector.accept(helper.createVariantsStates(helper.alterSchematic(b.block, "door_double", m), variants));
+						generator.blockStateOutput.accept(helper.createVariantsStates(helper.alterSchematic(b.block, "door_double", m), variants));
 						if(noModel) return;
-						TexturedModel.Factory factory = helper.getModeleFactoryFor(model, Tname);
+						TexturedModel.Provider factory = helper.getModeleFactoryFor(model, Tname);
 						helper.registerModel(factory, model, b.block, b.name, generator, variants);
 					}
 					case LANTERN -> {
@@ -380,12 +402,12 @@ public class GenericBlockSet {
 						helper.registerFence(generator, b.name, b.block, variants, model == ModelType.WALL);
 					}
 					case STAIRS -> {
-						generator.blockStateCollector.accept(helper.createVariantsStates(BlockStateModelGenerator.createStairsBlockState(b.block, helper.getBlockModelId(b.name, b.props.modelPath).withSuffixedPath("_inner"), helper.getBlockModelId(b.name, b.props.modelPath), helper.getBlockModelId(b.name, b.props.modelPath).withSuffixedPath("_outer")), variants));
+						generator.blockStateOutput.accept(helper.createVariantsStates(BlockModelGenerators.createStairs(b.block, helper.getBlockModelId(b.name, b.props.modelPath).withSuffix("_inner"), helper.getBlockModelId(b.name, b.props.modelPath), helper.getBlockModelId(b.name, b.props.modelPath).withSuffix("_outer")), variants));
 						if(noModel) return;
 						var facts = helper.getModelForStairs(b.name.replace("_stair", ""), model);
-						helper.registerModel(facts[0], b.block, b.name, generator, variants, TextureKey.BOTTOM, TextureKey.TOP, TextureKey.SIDE);
-						helper.registerModel(facts[1], b.block, b.name + "_inner", generator, variants, TextureKey.BOTTOM, TextureKey.TOP, TextureKey.SIDE);
-						helper.registerModel(facts[2], b.block, b.name + "_outer", generator, variants, TextureKey.BOTTOM, TextureKey.TOP, TextureKey.SIDE);
+						helper.registerModel(facts[0], b.block, b.name, generator, variants, TextureSlot.BOTTOM, TextureSlot.TOP, TextureSlot.SIDE);
+						helper.registerModel(facts[1], b.block, b.name + "_inner", generator, variants, TextureSlot.BOTTOM, TextureSlot.TOP, TextureSlot.SIDE);
+						helper.registerModel(facts[2], b.block, b.name + "_outer", generator, variants, TextureSlot.BOTTOM, TextureSlot.TOP, TextureSlot.SIDE);
 					}
 					case BED -> {
 						helper.registerBed(generator, b.name, b.block);
@@ -428,7 +450,7 @@ public class GenericBlockSet {
 			var prop = new GenericBlockProp();
 			prop.type = type;
 			prop.solid = true;
-			prop.sound = BlockSoundGroup.METAL;
+			prop.sound = SoundType.METAL;
 			prop.model = model;
 			prop.hitbox = hitbox;
 			prop.subtype = sub;
@@ -508,7 +530,7 @@ public class GenericBlockSet {
 			return this;
 		}
 
-		public GenericBlockRegisterInstance sound(BlockSoundGroup sound) {
+		public GenericBlockRegisterInstance sound(SoundType sound) {
 			blocks.values().forEach(v -> {
 				v.sound = sound;
 			});
@@ -581,7 +603,7 @@ public class GenericBlockSet {
 			return this;
 		}
 
-		public GenericBlockRegisterInstance customItemModelPath(Function<String, Identifier> factory) {
+		public GenericBlockRegisterInstance customItemModelPath(Function<String, ResourceLocation> factory) {
 			blocks.values().forEach(v -> {
 				v.itemModelPath = factory;
 			});
@@ -613,11 +635,11 @@ public class GenericBlockSet {
 	public static class GenericBlockProp {
 		public boolean genItem;
 		protected int multistate;
-		protected Function<String, Identifier> itemModelPath;
+		protected Function<String, ResourceLocation> itemModelPath;
 		protected BiFunction<Block, String, SchematicBlockStateSupplier> blockstateSupplier;
 		protected boolean solid;
 		protected boolean noLoot;
-		protected BlockSoundGroup sound;
+		protected SoundType sound;
 		protected SubBlock subtype;
 		protected Transparency transparency;
 		protected String subname;
@@ -672,26 +694,26 @@ public class GenericBlockSet {
 	}
 
 	public enum HitBox {
-		FULL(Block.createCuboidShape(0, 0, 0, 16, 16, 16)),
-		SLAB(Block.createCuboidShape(0, 0, 0, 16, 8, 16)),
-		FIXED_SLAB(Block.createCuboidShape(0, 0, 0, 16, 8, 16), false),
-		FIXED_SLAB_TOP(Block.createCuboidShape(0, 8, 0, 16, 16, 16), false),
-		TABLE(Block.createCuboidShape(0, 12, 0, 16, 16, 16), false),
+		FULL(Block.box(0, 0, 0, 16, 16, 16)),
+		SLAB(Block.box(0, 0, 0, 16, 8, 16)),
+		FIXED_SLAB(Block.box(0, 0, 0, 16, 8, 16), false),
+		FIXED_SLAB_TOP(Block.box(0, 8, 0, 16, 16, 16), false),
+		TABLE(Block.box(0, 12, 0, 16, 16, 16), false),
 
-		CARPET(Block.createCuboidShape(0, 0, 0, 16, 1, 16)),
-		SMALL_SIDE_CARPET(Block.createCuboidShape(0, 0, 0, 16, 2, 2), true, true),
-		CORNER(Block.createCuboidShape(0, 0, 8, 16, 8, 16), true, true),
-		CORNER_UP(Block.createCuboidShape(0, 8, 8, 16, 16, 16), true, true),
-		LARGE_CARPET(Block.createCuboidShape(0, 0, -16, 32, 1, 32)),
-		CARPET_FIXED(Block.createCuboidShape(0, 0, 0, 16, 1, 16), false),
-		CENTER(Block.createCuboidShape(7, 0, 7, 9, 16, 9), false),
-		SMALL_BOTTOM(Block.createCuboidShape(6, 0, 6, 10, 8, 10), false),
-		MEDIUM(Block.createCuboidShape(3, 0, 3, 13, 13, 13), false),
-		SMALL_TOP(Block.createCuboidShape(6, 8, 6, 10, 16, 10), false),
-		STAIR(VoxelShapes.union(Block.createCuboidShape(0, 0, 0, 16, 8, 16), Block.createCuboidShape(0, 8, 0, 16, 16, 8)), true, true),
-		SMALL_WALL(Block.createCuboidShape(0, 0, 6, 16, 10, 10), true, true),
-		WALL(Block.createCuboidShape(0, 0, 6, 16, 14, 10), true, true),
-		SMALL_WALL_NEGATIVE(Block.createCuboidShape(0, -6, 6, 16, 10, 10), true, true);
+		CARPET(Block.box(0, 0, 0, 16, 1, 16)),
+		SMALL_SIDE_CARPET(Block.box(0, 0, 0, 16, 2, 2), true, true),
+		CORNER(Block.box(0, 0, 8, 16, 8, 16), true, true),
+		CORNER_UP(Block.box(0, 8, 8, 16, 16, 16), true, true),
+		LARGE_CARPET(Block.box(0, 0, -16, 32, 1, 32)),
+		CARPET_FIXED(Block.box(0, 0, 0, 16, 1, 16), false),
+		CENTER(Block.box(7, 0, 7, 9, 16, 9), false),
+		SMALL_BOTTOM(Block.box(6, 0, 6, 10, 8, 10), false),
+		MEDIUM(Block.box(3, 0, 3, 13, 13, 13), false),
+		SMALL_TOP(Block.box(6, 8, 6, 10, 16, 10), false),
+		STAIR(Shapes.or(Block.box(0, 0, 0, 16, 8, 16), Block.box(0, 8, 0, 16, 16, 8)), true, true),
+		SMALL_WALL(Block.box(0, 0, 6, 16, 10, 10), true, true),
+		WALL(Block.box(0, 0, 6, 16, 14, 10), true, true),
+		SMALL_WALL_NEGATIVE(Block.box(0, -6, 6, 16, 10, 10), true, true);
 		public final VoxelShape shape;
 		public final boolean needRotate;
 		public final boolean horizontal;

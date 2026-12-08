@@ -4,19 +4,19 @@ import com.diamssword.greenresurgence.containers.player.HoloStyle;
 import com.diamssword.greenresurgence.items.helpers.IGuiStackPacketReceiver;
 import com.diamssword.greenresurgence.network.Channels;
 import com.diamssword.greenresurgence.network.GuiPackets;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class HoloStyleEditableFloppy extends HoloStyleFloppy implements IGuiStackPacketReceiver {
 
 	@Override
 	public HoloStyle getHoloStyle(ItemStack stack) {
-		var nbt = stack.getNbt();
+		var nbt = stack.getTag();
 		if(nbt != null && nbt.contains("style")) {
 			return HoloStyle.fromNBT(nbt.getCompound("style"));
 		}
@@ -24,21 +24,21 @@ public class HoloStyleEditableFloppy extends HoloStyleFloppy implements IGuiStac
 	}
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-		if(!world.isClient && user.isCreative())
-			Channels.MAIN.serverHandle(user).send(new GuiPackets.GuiPacket(GuiPackets.GUI.HoloStyleFloppy, user.getBlockPos()));
-		return TypedActionResult.consume(user.getStackInHand(hand));
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
+		if(!world.isClientSide && user.isCreative())
+			Channels.MAIN.serverHandle(user).send(new GuiPackets.GuiPacket(GuiPackets.GUI.HoloStyleFloppy, user.blockPosition()));
+		return InteractionResultHolder.consume(user.getItemInHand(hand));
 	}
 
 	@Override
-	public ItemStack getDefaultStack() {
+	public ItemStack getDefaultInstance() {
 		return new ItemStack(this);
 	}
 
 	@Override
-	public void receiveGuiPacket(ServerPlayerEntity player, ItemStack handStack, NbtCompound received) {
+	public void receiveGuiPacket(ServerPlayer player, ItemStack handStack, CompoundTag received) {
 		if(player.isCreative()) {
-			handStack.getOrCreateNbt().put("style", HoloStyle.fromNBT(received).toNBT());
+			handStack.getOrCreateTag().put("style", HoloStyle.fromNBT(received).toNBT());
 		}
 	}
 }

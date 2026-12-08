@@ -9,13 +9,13 @@ import com.diamssword.greenresurgence.systems.Components;
 import io.wispforest.owo.client.screens.SyncedProperty;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -36,7 +36,7 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 	 * The client will call the other constructor with an empty Inventory and the screenHandler will automatically sync this empty inventory with the inventory on the server.
 	 */
 	@Environment(EnvType.CLIENT)
-	public MultiInvScreenHandler(int syncId, PlayerInventory playerInventory) {
+	public MultiInvScreenHandler(int syncId, Inventory playerInventory) {
 		super(null, syncId);
 		props = this.createProperty(GridContainerSyncer.class, new GridContainerSyncer());
 		props.observe(c -> {
@@ -55,9 +55,9 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 
 	}
 
-	public PlayerInventory getPlayerInventory() {
+	public Inventory getPlayerInventory() {
 		var pl = this.getInventory("player");
-		if(pl instanceof PlayerInventory) {return (PlayerInventory) pl;}
+		if(pl instanceof Inventory) {return (Inventory) pl;}
 		return null;
 	}
 
@@ -70,31 +70,31 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 	}
 
 	@Override
-	public void onClosed(PlayerEntity player) {
-		if(player instanceof ServerPlayerEntity) {
-			ItemStack itemStack = this.getCursorStack();
+	public void removed(Player player) {
+		if(player instanceof ServerPlayer) {
+			ItemStack itemStack = this.getCarried();
 			if(!itemStack.isEmpty()) {
-				if(player.isAlive() && !((ServerPlayerEntity) player).isDisconnected()) {
+				if(player.isAlive() && !((ServerPlayer) player).hasDisconnected()) {
 					if(!playerInventory.InventoryScreenNeedRefresh && itemStack.getItem() instanceof AbstractBackpackItem) {
 						BackpackEntity.dropItemBackpack(player, itemStack);
 					} else {playerInventory.setCursorStack(itemStack);}
 				} else {
-					player.dropItem(itemStack, false);
+					player.drop(itemStack, false);
 				}
-				this.setCursorStack(ItemStack.EMPTY);
+				this.setCarried(ItemStack.EMPTY);
 			}
 		}
 	}
 
-	public MultiInvScreenHandler(int syncId, PlayerEntity player, IGridContainer... inventories) {
+	public MultiInvScreenHandler(int syncId, Player player, IGridContainer... inventories) {
 		super(null, syncId);
 		for(IGridContainer iGridContainer : inventories) {
-			checkSize(iGridContainer.getInventory(), iGridContainer.getSize());
-			iGridContainer.getInventory().onOpen(player);
+			checkContainerSize(iGridContainer.getInventory(), iGridContainer.getSize());
+			iGridContainer.getInventory().startOpen(player);
 		}
 		ready = true;
 		playerInventory = player.getComponent(Components.PLAYER_INVENTORY).getInventory();
-		this.setCursorStack(playerInventory.getAndClearCursorStack());
+		this.setCarried(playerInventory.getAndClearCursorStack());
 		var ls = playerInventory.getAsContainers(false);
 		ls.addAll(Arrays.asList(inventories));
 		this.inventories = ls.toArray(new IGridContainer[0]);
@@ -106,11 +106,11 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 		}
 	}
 
-	public MultiInvScreenHandler(int syncId, PlayerEntity player, boolean empty) {
+	public MultiInvScreenHandler(int syncId, Player player, boolean empty) {
 		super(null, syncId);
 		ready = true;
 		playerInventory = player.getComponent(Components.PLAYER_INVENTORY).getInventory();
-		this.setCursorStack(playerInventory.getAndClearCursorStack());
+		this.setCarried(playerInventory.getAndClearCursorStack());
 		inventories = playerInventory.getAsContainers(false).toArray(new IGridContainer[0]);
 		this.props = this.createProperty(GridContainerSyncer.class, new GridContainerSyncer(inventoryPos, inventories));
 		props.markDirty();
@@ -130,10 +130,10 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 		return this.inventoryPos;
 	}
 
-	public abstract ScreenHandlerType<? extends MultiInvScreenHandler> type();
+	public abstract MenuType<? extends MultiInvScreenHandler> type();
 
 	@Override
-	public ScreenHandlerType<?> getType() {
+	public MenuType<?> getType() {
 		return type();
 	}
 
@@ -179,9 +179,9 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 	}
 
 	@Override
-	public void updateSlotStacks(int revision, List<ItemStack> stacks, ItemStack cursorStack) {
-		super.updateSlotStacks(revision, stacks, cursorStack);
-		this.sendContentUpdates();
+	public void initializeContents(int revision, List<ItemStack> stacks, ItemStack cursorStack) {
+		super.initializeContents(revision, stacks, cursorStack);
+		this.broadcastChanges();
 	}
 
 	protected Slot createSlot(IGridContainer container, int index, int x, int y) {
@@ -201,7 +201,7 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 
 	public String getInventoryForSlot(int slotID) {
 		for(String id : this.inventoriesMap.keySet()) {
-			if(this.inventoriesMap.get(id).stream().anyMatch(s -> s.getIndex() == slotID)) {return id;}
+			if(this.inventoriesMap.get(id).stream().anyMatch(s -> s.getContainerSlot() == slotID)) {return id;}
 		}
 		return null;
 	}
@@ -226,9 +226,9 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 	}
 
 	@Override
-	public boolean canUse(PlayerEntity player) { //TODO might want to change the logic later
+	public boolean stillValid(Player player) { //TODO might want to change the logic later
 		for(IGridContainer inventory : this.inventories) {
-			if(!inventory.getInventory().canPlayerUse(player)) {return false;}
+			if(!inventory.getInventory().stillValid(player)) {return false;}
 		}
 		return true;
 	}
@@ -239,27 +239,27 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 	 * @param player
 	 * @param containerID
 	 */
-	public boolean canUse(PlayerEntity player, String containerID) {
+	public boolean canUse(Player player, String containerID) {
 		var inv = getInventory(containerID);
-		if(inv != null) {return inv.getInventory().canPlayerUse(player);}
+		if(inv != null) {return inv.getInventory().stillValid(player);}
 		return false;
 	}
 
 	public int totalSize() {
 		int s = 0;
 		for(IGridContainer inventory : inventories) {
-			s = s + inventory.getInventory().size();
+			s = s + inventory.getInventory().getContainerSize();
 		}
 		return s;
 	}
 
 	// Shift + Player Inv Slot
 	@Override
-	public ItemStack quickMove(PlayerEntity player, int invSlot) {
+	public ItemStack quickMoveStack(Player player, int invSlot) {
 		ItemStack newStack = ItemStack.EMPTY;
 		Slot slot = this.slots.get(invSlot);
-		if(slot != null && slot.hasStack()) {
-			ItemStack originalStack = slot.getStack();
+		if(slot != null && slot.hasItem()) {
+			ItemStack originalStack = slot.getItem();
 			newStack = originalStack.copy();
 			var cont = getContainerFor(invSlot);
 			if(cont != null) {
@@ -268,9 +268,9 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 				}
 			}
 			if(originalStack.isEmpty()) {
-				slot.setStack(ItemStack.EMPTY);
+				slot.setByPlayer(ItemStack.EMPTY);
 			} else {
-				slot.markDirty();
+				slot.setChanged();
 			}
 		}
 		return newStack;
@@ -287,32 +287,32 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 		if(stack.isStackable()) {
 			for(var inv : invs) {
 				for(var slot : this.getSlotForInventory(inv.getName())) {
-					var itemstack = slot.getStack();
-					if(!itemstack.isEmpty() && ItemStack.canCombine(stack, itemstack)) {
+					var itemstack = slot.getItem();
+					if(!itemstack.isEmpty() && ItemStack.isSameItemSameTags(stack, itemstack)) {
 						int j = itemstack.getCount() + stack.getCount();
-						int max = Math.min(stack.getMaxCount(), slot.getMaxItemCount(stack));
+						int max = Math.min(stack.getMaxStackSize(), slot.getMaxStackSize(stack));
 						if(j <= max) {
 							stack.setCount(0);
 							itemstack.setCount(j);
-							slot.markDirty();
+							slot.setChanged();
 							bl = true;
 						} else if(itemstack.getCount() < max) {
-							stack.decrement(stack.getMaxCount() - itemstack.getCount());
+							stack.shrink(stack.getMaxStackSize() - itemstack.getCount());
 							itemstack.setCount(max);
-							slot.markDirty();
+							slot.setChanged();
 							bl = true;
 						}
 					}
-					if(itemstack.isEmpty() && slot.canInsert(stack)) {
+					if(itemstack.isEmpty() && slot.mayPlace(stack)) {
 
-						int max = Math.min(stack.getMaxCount(), slot.getMaxItemCount(stack));
+						int max = Math.min(stack.getMaxStackSize(), slot.getMaxStackSize(stack));
 						if(stack.getCount() > max) {
-							slot.setStack(stack.split(max));
+							slot.setByPlayer(stack.split(max));
 						} else {
-							slot.setStack(stack.split(stack.getCount()));
+							slot.setByPlayer(stack.split(stack.getCount()));
 							return true;
 						}
-						slot.markDirty();
+						slot.setChanged();
 						bl = true;
 					}
 					if(stack.isEmpty()) {break;}
@@ -322,14 +322,14 @@ public abstract class MultiInvScreenHandler extends AbstractMultiInvScreenHandle
 		} else if(!stack.isEmpty()) {
 			for(var inv : invs) {
 				for(var slot : this.getSlotForInventory(inv.getName())) {
-					var itemstack = slot.getStack();
-					if(itemstack.isEmpty() && slot.canInsert(stack)) {
-						if(stack.getCount() > slot.getMaxItemCount()) {
-							slot.setStack(stack.split(slot.getMaxItemCount()));
+					var itemstack = slot.getItem();
+					if(itemstack.isEmpty() && slot.mayPlace(stack)) {
+						if(stack.getCount() > slot.getMaxStackSize()) {
+							slot.setByPlayer(stack.split(slot.getMaxStackSize()));
 						} else {
-							slot.setStack(stack.split(stack.getCount()));
+							slot.setByPlayer(stack.split(stack.getCount()));
 						}
-						slot.markDirty();
+						slot.setChanged();
 						return true;
 					}
 				}

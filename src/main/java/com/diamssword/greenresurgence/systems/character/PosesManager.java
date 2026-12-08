@@ -1,14 +1,13 @@
 package com.diamssword.greenresurgence.systems.character;
 
 import com.diamssword.greenresurgence.systems.character.customPoses.*;
-import net.minecraft.entity.player.PlayerEntity;
-
 import java.util.*;
 import java.util.function.Function;
+import net.minecraft.world.entity.player.Player;
 
 public class PosesManager {
 
-	private static final Map<String, Function<PlayerEntity, IPlayerCustomPose>> posesRegister = new HashMap<>();
+	private static final Map<String, Function<Player, IPlayerCustomPose>> posesRegister = new HashMap<>();
 	public static final List<EmoteDef> emotes = new ArrayList<>();
 	public static final String CARRIED = register("carried", BeingCarriedPose::new);
 	public static final String TWOHANDWIELD = register("two_hand_wield", TwoHandWield::new);
@@ -22,7 +21,7 @@ public class PosesManager {
 	public static final String SIT_EMOTE = asEmote(register("sit_emote", SittingPose::new));
 	public static final String LAY_EMOTE = asAltEmote(SIT_EMOTE, register("lay_emote", LayingPose::new));
 
-	private static String register(String id, Function<PlayerEntity, IPlayerCustomPose> factory) {
+	private static String register(String id, Function<Player, IPlayerCustomPose> factory) {
 		posesRegister.put(id, factory);
 		return id;
 	}
@@ -47,7 +46,7 @@ public class PosesManager {
 		return id;
 	}
 
-	public static IPlayerCustomPose createPose(String id, PlayerEntity player) {
+	public static IPlayerCustomPose createPose(String id, Player player) {
 		if(posesRegister.containsKey(id)) {
 			return posesRegister.get(id).apply(player);
 		}

@@ -1,11 +1,11 @@
 package com.diamssword.greenresurgence.blocks;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public interface IDisplayOffset {
 
-    public Vec3d getOffset(BlockState st, World w);
-    public float getScale(BlockState st, World w);
+    public Vec3 getOffset(BlockState st, Level w);
+    public float getScale(BlockState st, Level w);
 }

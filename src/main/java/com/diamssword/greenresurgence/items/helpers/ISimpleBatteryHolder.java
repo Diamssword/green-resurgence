@@ -1,7 +1,7 @@
 package com.diamssword.greenresurgence.items.helpers;
 
 import com.diamssword.greenresurgence.items.materials.BatteryTiers;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 public interface ISimpleBatteryHolder extends ISimpleEnergyItemTiered {
 

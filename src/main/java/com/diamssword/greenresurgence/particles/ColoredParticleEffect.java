@@ -2,16 +2,16 @@ package com.diamssword.greenresurgence.particles;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.MathHelper;
 import org.joml.Quaternionf;
 import org.joml.Vector4f;
 
 import java.util.Locale;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.util.Mth;
 
-public abstract class ColoredParticleEffect implements ParticleEffect {
+public abstract class ColoredParticleEffect implements ParticleOptions {
 
 
 	public static Vector4f readColor(StringReader reader) throws CommandSyntaxException {
@@ -26,7 +26,7 @@ public abstract class ColoredParticleEffect implements ParticleEffect {
 		return new Vector4f(f, g, h, i);
 	}
 
-	public static Vector4f readColor(PacketByteBuf buf) {
+	public static Vector4f readColor(FriendlyByteBuf buf) {
 		return new Vector4f(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat());
 	}
 
@@ -41,11 +41,11 @@ public abstract class ColoredParticleEffect implements ParticleEffect {
 	public ColoredParticleEffect(Vector4f color, float scale) {
 
 		this.color = color;
-		this.scale = MathHelper.clamp(scale, 0.01F, 9999f);
+		this.scale = Mth.clamp(scale, 0.01F, 9999f);
 	}
 
 	@Override
-	public void write(PacketByteBuf buf) {
+	public void writeToNetwork(FriendlyByteBuf buf) {
 		buf.writeFloat(this.color.x());
 		buf.writeFloat(this.color.y());
 		buf.writeFloat(this.color.z());
@@ -53,9 +53,9 @@ public abstract class ColoredParticleEffect implements ParticleEffect {
 	}
 
 	@Override
-	public String asString() {
+	public String writeToString() {
 		return String.format(
-				Locale.ROOT, "%s %.2f %.2f %.2f %.2f %.2f", Registries.PARTICLE_TYPE.getId(this.getType()), this.color.x(), this.color.y(), this.color.z(), this.color.w(), this.scale
+				Locale.ROOT, "%s %.2f %.2f %.2f %.2f %.2f", BuiltInRegistries.PARTICLE_TYPE.getKey(this.getType()), this.color.x(), this.color.y(), this.color.z(), this.color.w(), this.scale
 		);
 	}
 

@@ -6,42 +6,42 @@ import com.diamssword.greenresurgence.systems.character.PlayerData;
 import com.diamssword.greenresurgence.systems.equipement.AdvEquipmentSlot;
 import com.diamssword.greenresurgence.systems.equipement.IEquipementItem;
 import com.diamssword.greenresurgence.systems.equipement.IEquipmentUpgrade;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.boss.dragon.EnderDragonPart;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.stat.Stats;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.EnderDragonPart;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.phys.Vec3;
 
 public class DamageHandling {
-	public static void attackWithTool(PlayerEntity source, Entity target, Hand usedHand, ItemStack usedStack, IEquipementItem equipment) {
+	public static void attackWithTool(Player source, Entity target, InteractionHand usedHand, ItemStack usedStack, IEquipementItem equipment) {
 		if(target.isAttackable()) {
-			if(!target.handleAttack(source)) {
-				if(usedHand == Hand.OFF_HAND) {
-					if(!source.getMainHandStack().isEmpty()) {
-						source.getAttributes().removeModifiers(source.getMainHandStack().getAttributeModifiers(EquipmentSlot.MAINHAND));
+			if(!target.skipAttackInteraction(source)) {
+				if(usedHand == InteractionHand.OFF_HAND) {
+					if(!source.getMainHandItem().isEmpty()) {
+						source.getAttributes().removeAttributeModifiers(source.getMainHandItem().getAttributeModifiers(EquipmentSlot.MAINHAND));
 					}
-					source.getAttributes().addTemporaryModifiers(usedStack.getAttributeModifiers(EquipmentSlot.MAINHAND));
+					source.getAttributes().addTransientAttributeModifiers(usedStack.getAttributeModifiers(EquipmentSlot.MAINHAND));
 				}
 				var eq = equipment.getEquipment(usedStack);
-				float f = (float) source.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+				float f = (float) source.getAttributeValue(Attributes.ATTACK_DAMAGE);
 
-				float h = source.getAttackCooldownProgress(0.5F);
+				float h = source.getAttackStrengthScale(0.5F);
 				var comp = source.getComponent(Components.PLAYER_DATA);
 				comp.lastCooldownProgress = h;
 				f *= 0.2F + h * h * 0.8F;
-				source.resetLastAttackedTicks();
+				source.resetAttackStrengthTicker();
 				if(f < 0)
 					f = 0;
 				float j = 0.0F;
@@ -50,60 +50,60 @@ public class DamageHandling {
 
 				}
 
-				Vec3d vec3d = target.getVelocity();
+				Vec3 vec3d = target.getDeltaMovement();
 				var modifiedDmg = eq.onInteraction(source, AdvEquipmentSlot.MAINHAND, IEquipmentUpgrade.InteractType.PRE_ATTACK, new ExtraEntityHitResult(target, usedStack, f));
-				boolean bl6 = target.damage(source.getDamageSources().playerAttack(source), modifiedDmg);
+				boolean bl6 = target.hurt(source.damageSources().playerAttack(source), modifiedDmg);
 				if(bl6) {
 
-					if(target instanceof ServerPlayerEntity && target.velocityModified) {
-						((ServerPlayerEntity) target).networkHandler.sendPacket(new EntityVelocityUpdateS2CPacket(target));
-						target.velocityModified = false;
-						target.setVelocity(vec3d);
+					if(target instanceof ServerPlayer && target.hurtMarked) {
+						((ServerPlayer) target).connection.send(new ClientboundSetEntityMotionPacket(target));
+						target.hurtMarked = false;
+						target.setDeltaMovement(vec3d);
 					}
 
 
-					source.onAttacking(target);
+					source.setLastHurtMob(target);
 					if(target instanceof LivingEntity) {
-						EnchantmentHelper.onUserDamaged((LivingEntity) target, source);
+						EnchantmentHelper.doPostHurtEffects((LivingEntity) target, source);
 					}
 
-					EnchantmentHelper.onTargetDamaged(source, target);
+					EnchantmentHelper.doPostDamageEffects(source, target);
 					Entity entity = target;
 					if(target instanceof EnderDragonPart) {
-						entity = ((EnderDragonPart) target).owner;
+						entity = ((EnderDragonPart) target).parentMob;
 					}
 
-					if(!source.getWorld().isClient && !usedStack.isEmpty() && entity instanceof LivingEntity) {
-						usedStack.postHit((LivingEntity) entity, source);
+					if(!source.level().isClientSide && !usedStack.isEmpty() && entity instanceof LivingEntity) {
+						usedStack.hurtEnemy((LivingEntity) entity, source);
 						if(usedStack.isEmpty()) {
-							source.setStackInHand(usedHand, ItemStack.EMPTY);
+							source.setItemInHand(usedHand, ItemStack.EMPTY);
 						}
 					}
 
 					if(target instanceof LivingEntity) {
 						float m = j - ((LivingEntity) target).getHealth();
-						source.increaseStat(Stats.DAMAGE_DEALT, Math.round(m * 10.0F));
-						if(source.getWorld() instanceof ServerWorld && m > 2.0F) {
+						source.awardStat(Stats.DAMAGE_DEALT, Math.round(m * 10.0F));
+						if(source.level() instanceof ServerLevel && m > 2.0F) {
 							int n = (int) (m * 0.5);
-							((ServerWorld) source.getWorld())
-									.spawnParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getBodyY(0.5), target.getZ(), n, 0.1, 0.0, 0.1, 0.2);
+							((ServerLevel) source.level())
+									.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.5), target.getZ(), n, 0.1, 0.0, 0.1, 0.2);
 						}
 					}
 
-					source.addExhaustion(0.1F);
+					source.causeFoodExhaustion(0.1F);
 				} else {
-					source.getWorld().playSound(null, source.getX(), source.getY(), source.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE, source.getSoundCategory(), 1.0F, 1.0F);
+					source.level().playSound(null, source.getX(), source.getY(), source.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE, source.getSoundSource(), 1.0F, 1.0F);
 
 				}
-				if(usedHand == Hand.OFF_HAND) {
-					source.getAttributes().removeModifiers(usedStack.getAttributeModifiers(EquipmentSlot.MAINHAND));
-					if(!source.getMainHandStack().isEmpty()) {
-						source.getAttributes().addTemporaryModifiers(source.getMainHandStack().getAttributeModifiers(EquipmentSlot.MAINHAND));
+				if(usedHand == InteractionHand.OFF_HAND) {
+					source.getAttributes().removeAttributeModifiers(usedStack.getAttributeModifiers(EquipmentSlot.MAINHAND));
+					if(!source.getMainHandItem().isEmpty()) {
+						source.getAttributes().addTransientAttributeModifiers(source.getMainHandItem().getAttributeModifiers(EquipmentSlot.MAINHAND));
 					}
-					comp.nextHandSwing = Hand.MAIN_HAND;
+					comp.nextHandSwing = InteractionHand.MAIN_HAND;
 				} else
-					comp.nextHandSwing = Hand.OFF_HAND;
-				if(!source.getWorld().isClient)
+					comp.nextHandSwing = InteractionHand.OFF_HAND;
+				if(!source.level().isClientSide)
 					PlayerData.syncApparence(source);
 			}
 		}
@@ -112,10 +112,10 @@ public class DamageHandling {
 	public static void distantAttackWithTool(Entity source, LivingEntity attacker, Entity target, ItemStack usedStack, IEquipementItem equipment, Runnable onItemBreak) {
 		var eq = equipment.getEquipment(usedStack);
 		var attributs = equipment.getEquipment(usedStack).getAttributeModifiers(AdvEquipmentSlot.MAINHAND, attacker);
-		EntityAttributeInstance inst = new EntityAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE, (e) -> {});
+		AttributeInstance inst = new AttributeInstance(Attributes.ATTACK_DAMAGE, (e) -> {});
 
-		var ls = attributs.get(EntityAttributes.GENERIC_ATTACK_DAMAGE);
-		ls.forEach(inst::addTemporaryModifier);
+		var ls = attributs.get(Attributes.ATTACK_DAMAGE);
+		ls.forEach(inst::addTransientModifier);
 		float f = (float) inst.getValue();
 
 		if(f < 0)
@@ -126,45 +126,45 @@ public class DamageHandling {
 
 		}
 
-		Vec3d vec3d = target.getVelocity();
+		Vec3 vec3d = target.getDeltaMovement();
 		var modifiedDmg = eq.onInteraction(attacker, AdvEquipmentSlot.MAINHAND, IEquipmentUpgrade.InteractType.PRE_ATTACK, new ExtraEntityHitResult(target, usedStack, f));
-		boolean bl6 = target.damage(source.getDamageSources().create(MEntities.THROWN_WEAPON_DAMAGE, source, attacker), modifiedDmg);
+		boolean bl6 = target.hurt(source.damageSources().source(MEntities.THROWN_WEAPON_DAMAGE, source, attacker), modifiedDmg);
 		if(bl6) {
 
-			if(target instanceof ServerPlayerEntity && target.velocityModified) {
-				((ServerPlayerEntity) target).networkHandler.sendPacket(new EntityVelocityUpdateS2CPacket(target));
-				target.velocityModified = false;
-				target.setVelocity(vec3d);
+			if(target instanceof ServerPlayer && target.hurtMarked) {
+				((ServerPlayer) target).connection.send(new ClientboundSetEntityMotionPacket(target));
+				target.hurtMarked = false;
+				target.setDeltaMovement(vec3d);
 			}
 
 			if(target instanceof LivingEntity) {
-				EnchantmentHelper.onUserDamaged((LivingEntity) target, attacker);
+				EnchantmentHelper.doPostHurtEffects((LivingEntity) target, attacker);
 			}
 
-			EnchantmentHelper.onTargetDamaged(attacker, target);
+			EnchantmentHelper.doPostDamageEffects(attacker, target);
 			Entity entity = target;
 			if(target instanceof EnderDragonPart) {
-				entity = ((EnderDragonPart) target).owner;
+				entity = ((EnderDragonPart) target).parentMob;
 			}
 
-			if(!attacker.getWorld().isClient && !usedStack.isEmpty() && entity instanceof LivingEntity && attacker instanceof PlayerEntity pl) {
-				usedStack.postHit((LivingEntity) entity, pl);
+			if(!attacker.level().isClientSide && !usedStack.isEmpty() && entity instanceof LivingEntity && attacker instanceof Player pl) {
+				usedStack.hurtEnemy((LivingEntity) entity, pl);
 				if(usedStack.isEmpty()) {
 					onItemBreak.run();
 				}
 			}
 
-			if(target instanceof LivingEntity && attacker instanceof PlayerEntity pl) {
+			if(target instanceof LivingEntity && attacker instanceof Player pl) {
 				float m = j - ((LivingEntity) target).getHealth();
-				pl.increaseStat(Stats.DAMAGE_DEALT, Math.round(m * 10.0F));
-				if(attacker.getWorld() instanceof ServerWorld && m > 2.0F) {
+				pl.awardStat(Stats.DAMAGE_DEALT, Math.round(m * 10.0F));
+				if(attacker.level() instanceof ServerLevel && m > 2.0F) {
 					int n = (int) (m * 0.5);
-					((ServerWorld) attacker.getWorld())
-							.spawnParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getBodyY(0.5), target.getZ(), n, 0.1, 0.0, 0.1, 0.2);
+					((ServerLevel) attacker.level())
+							.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.5), target.getZ(), n, 0.1, 0.0, 0.1, 0.2);
 				}
 			}
 		} else {
-			source.getWorld().playSound(null, source.getX(), source.getY(), source.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE, source.getSoundCategory(), 1.0F, 1.0F);
+			source.level().playSound(null, source.getX(), source.getY(), source.getZ(), SoundEvents.PLAYER_ATTACK_NODAMAGE, source.getSoundSource(), 1.0F, 1.0F);
 
 		}
 	}

@@ -8,21 +8,19 @@ import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.InGameHud;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.HungerManager;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
-import net.minecraft.util.math.MathHelper;
 import org.lwjgl.opengl.GL11;
 import org.w3c.dom.Element;
 
 import java.util.Map;
 import java.util.Random;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 
 public class HealthBarComponent extends BaseComponent implements IHideableComponent {
 
@@ -32,13 +30,13 @@ public class HealthBarComponent extends BaseComponent implements IHideableCompon
     private long lastHealthCheckTime;
     private long heartJumpEndTick;
     protected boolean blend = false;
-    protected final Identifier texture;
+    protected final ResourceLocation texture;
     private final Random random=new Random();
 
     private int ticks;
     private boolean hidden;
 
-    protected HealthBarComponent(Identifier texture) {
+    protected HealthBarComponent(ResourceLocation texture) {
         super();
         this.texture=texture;
     }
@@ -89,17 +87,17 @@ public class HealthBarComponent extends BaseComponent implements IHideableCompon
         this.height = verticalSizing.inflate(this.space.height() - margins.vertical(), this::determineVerticalContentSize);
         this.width = horizontalSizing.inflate(this.space.width() - margins.horizontal(), this::determineHorizontalContentSize);
     }
-    private void renderBar(DrawContext context,PlayerEntity playerEntity,int x,int y)
+    private void renderBar(GuiGraphics context,Player playerEntity,int x,int y)
     {
         if(hidden)
             return;
-        int i = MathHelper.ceil(playerEntity.getHealth());
+        int i = Mth.ceil(playerEntity.getHealth());
         boolean bl = this.heartJumpEndTick > (long)this.ticks && (this.heartJumpEndTick - (long)this.ticks) / 3L % 2L == 1L;
-        long l = Util.getMeasuringTimeMs();
-        if (i < this.lastHealthValue && playerEntity.timeUntilRegen > 0) {
+        long l = Util.getMillis();
+        if (i < this.lastHealthValue && playerEntity.invulnerableTime > 0) {
             this.lastHealthCheckTime = l;
             this.heartJumpEndTick = (long)(this.ticks + 20);
-        } else if (i > this.lastHealthValue && playerEntity.timeUntilRegen > 0) {
+        } else if (i > this.lastHealthValue && playerEntity.invulnerableTime > 0) {
             this.lastHealthCheckTime = l;
             this.heartJumpEndTick = (long)(this.ticks + 10);
         }
@@ -112,18 +110,18 @@ public class HealthBarComponent extends BaseComponent implements IHideableCompon
         this.lastHealthValue = i;
         int j = this.renderHealthValue;
         this.random.setSeed((long)(this.ticks * 312871));
-        float f = Math.max((float)playerEntity.getAttributeValue(EntityAttributes.GENERIC_MAX_HEALTH), (float)Math.max(j, i));
-        int p = MathHelper.ceil(playerEntity.getAbsorptionAmount());
+        float f = Math.max((float)playerEntity.getAttributeValue(Attributes.MAX_HEALTH), (float)Math.max(j, i));
+        int p = Mth.ceil(playerEntity.getAbsorptionAmount());
         int v = -1;
-        if (playerEntity.hasStatusEffect(StatusEffects.REGENERATION)) {
-            v = this.ticks % MathHelper.ceil(f + 5.0F);
+        if (playerEntity.hasEffect(MobEffects.REGENERATION)) {
+            v = this.ticks % Mth.ceil(f + 5.0F);
         }
         this.renderHealthBar(context, playerEntity, x, y, v, f, i, j, p, bl,0.5f);
     }
-    private void renderHealthBar( DrawContext context,PlayerEntity player,  int x, int y, int regeneratingHeartIndex, float maxHealth, int lastHealth, int health,  int absorption, boolean blinking,float trueHeartPercent) {
+    private void renderHealthBar( GuiGraphics context,Player player,  int x, int y, int regeneratingHeartIndex, float maxHealth, int lastHealth, int health,  int absorption, boolean blinking,float trueHeartPercent) {
         HeartType heartType = HeartType.fromPlayerState(player);
-        int i =0;// 9 * (player.getWorld().getLevelProperties().isHardcore() ? 5 : 0);
-        int j = MathHelper.ceil((double)maxHealth / 2.0);
+        int i =0;// 9 * (player.getLevel().getLevelProperties().isHardcore() ? 5 : 0);
+        int j = Mth.ceil((double)maxHealth / 2.0);
         float perc=health/maxHealth;
         float perc1=lastHealth/maxHealth;
         int l = j * 2;
@@ -162,8 +160,8 @@ public class HealthBarComponent extends BaseComponent implements IHideableCompon
 
         }
     }
-    private void drawHeart(DrawContext context, HeartType type, int x, int y, int v, boolean blinking, float fillPercent) {
-        context.drawTexture(texture, x, y, (int) (height*fillPercent),height, (float) type.getU(blinking), v, (int) (9*fillPercent), 9,180,9);
+    private void drawHeart(GuiGraphics context, HeartType type, int x, int y, int v, boolean blinking, float fillPercent) {
+        context.blit(texture, x, y, (int) (height*fillPercent),height, (float) type.getU(blinking), v, (int) (9*fillPercent), 9,180,9);
     }
     @Override
     public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
@@ -174,17 +172,17 @@ public class HealthBarComponent extends BaseComponent implements IHideableCompon
             RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         }
 
-        var matrices = context.getMatrices();
-        matrices.push();
+        var matrices = context.pose();
+        matrices.pushPose();
         matrices.translate(x, y, 0);
-        MinecraftClient client=MinecraftClient.getInstance();
+        Minecraft client=Minecraft.getInstance();
         if(client.player !=null)
             renderBar(context, client.player, 0,0);
         if (this.blend) {
             RenderSystem.disableBlend();
         }
 
-        matrices.pop();
+        matrices.popPose();
     }
     @Override
     public void parseProperties(UIModel model, Element element, Map<String, Element> children) {
@@ -196,7 +194,7 @@ public class HealthBarComponent extends BaseComponent implements IHideableCompon
     public static HealthBarComponent parse(Element element) {
         UIParsing.expectAttributes(element, "texture");
         var textureId = UIParsing.parseIdentifier(element.getAttributeNode("texture"));
-        return new HealthBarComponent(new Identifier(textureId.getNamespace(),"textures/gui/"+textureId.getPath()));
+        return new HealthBarComponent(new ResourceLocation(textureId.getNamespace(),"textures/gui/"+textureId.getPath()));
     }
     static enum HeartType {
         CONTAINER(0, false),
@@ -224,13 +222,13 @@ public class HealthBarComponent extends BaseComponent implements IHideableCompon
             return (this.textureIndex * 2 + i) * 9;
         }
 
-        static HeartType fromPlayerState(PlayerEntity player) {
+        static HeartType fromPlayerState(Player player) {
             HeartType heartType;
-            if (player.hasStatusEffect(StatusEffects.POISON)) {
+            if (player.hasEffect(MobEffects.POISON)) {
                 heartType = POISONED;
-            } else if (player.hasStatusEffect(StatusEffects.WITHER)) {
+            } else if (player.hasEffect(MobEffects.WITHER)) {
                 heartType = WITHERED;
-            } else if (player.isFrozen()) {
+            } else if (player.isFullyFrozen()) {
                 heartType = FROZEN;
             } else {
                 heartType = TRUE;

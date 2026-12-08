@@ -1,5 +1,7 @@
 package com.diamssword.greenresurgence.gui.playerContainers;
 
+import net.minecraft.world.SimpleContainer;
+
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.containers.player.HoloStyle;
 import com.diamssword.greenresurgence.datagen.LangGenerator;
@@ -20,16 +22,14 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 	private List<Consumer<HoloStyle>> onChange = new ArrayList<>();
@@ -41,7 +41,7 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 	private String styleId = "";
 	private AdaptiveLabelComponent label;
 
-	public PimpboyGui(PimpboyItem.ScreenHandler handler, PlayerInventory inv, Text title) {
+	public PimpboyGui(PimpboyItem.ScreenHandler handler, Inventory inv, Component title) {
 		super(handler, "survival/pimpboy");
 
 	}
@@ -50,11 +50,11 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 	@Override
 	protected void build(FlowLayout rootComponent) {
 		super.build(rootComponent);
-		this.playerData = Components.PLAYER_INVENTORY.get(MinecraftClient.getInstance().player);
+		this.playerData = Components.PLAYER_INVENTORY.get(Minecraft.getInstance().player);
 		this.styleId = playerData.getHoloStyleId();
 		label = rootComponent.childById(AdaptiveLabelComponent.class, "currentL");
 		if(label != null)
-			label.text(Text.translatable("gui.green_resurgence.pimpboy.current", LangGenerator.autoLocalizeString(this.styleId)));
+			label.text(Component.translatable("gui.green_resurgence.pimpboy.current", LangGenerator.autoLocalizeString(this.styleId)));
 
 		var pane = rootComponent.childById(FlowLayout.class, "exemplePanel");
 		var button = rootComponent.childById(ButtonComponent.class, "styleButton");
@@ -69,16 +69,16 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 		}
 		button.onPress(this::validateStyle);
 		this.handler.onReady(c -> {
-			if(c.getInventory("pimpboy").getInventory() instanceof SimpleInventory si) {
+			if(c.getInventory("pimpboy").getInventory() instanceof SimpleContainer si) {
 				si.addListener(_1 -> {
 					button.active(true);
-					if(si.getStack(0).getItem() instanceof HoloStyleFloppy fl) {
-						var style = fl.getHoloStyle(si.getStack(0));
+					if(si.getItem(0).getItem() instanceof HoloStyleFloppy fl) {
+						var style = fl.getHoloStyle(si.getItem(0));
 						changeStyle(style);
-						button.setMessage(Text.translatable("gui." + GreenResurgence.ID + ".generic.apply"));
+						button.setMessage(Component.translatable("gui." + GreenResurgence.ID + ".generic.apply"));
 					} else {
 						changeStyle(savedStyle);
-						button.setMessage(Text.translatable("gui." + GreenResurgence.ID + ".pimpboy.factory"));
+						button.setMessage(Component.translatable("gui." + GreenResurgence.ID + ".pimpboy.factory"));
 					}
 				});
 			}
@@ -86,16 +86,16 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 	}
 
 	@Override
-	public void close() {
-		super.close();
+	public void onClose() {
+		super.onClose();
 		if(this.playerData != null)
 			this.playerData.setHoloStyle(savedStyle);
 		CustomHud.reload();
 	}
 
 	private void validateStyle(ButtonComponent b) {
-		var st = this.handler.getInventory("pimpboy").getInventory().getStack(0);
-		var nbt = st.getNbt();
+		var st = this.handler.getInventory("pimpboy").getInventory().getItem(0);
+		var nbt = st.getTag();
 		if(st.getItem() instanceof HoloStyleEditableFloppy edf) {
 			savedStyle = edf.getHoloStyle(st);
 			this.styleId = "Custom";
@@ -109,11 +109,11 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 			this.styleId = "default";
 		}
 		if(label != null)
-			label.text(Text.translatable("gui.green_resurgence.pimpboy.current", LangGenerator.autoLocalizeString(this.styleId)));
-		var nbt1 = new NbtCompound();
+			label.text(Component.translatable("gui.green_resurgence.pimpboy.current", LangGenerator.autoLocalizeString(this.styleId)));
+		var nbt1 = new CompoundTag();
 		nbt1.putBoolean("apply", true);
 		Channels.MAIN.clientHandle().send(new GuiPackets.ItemStackValue(nbt1));
-		b.setMessage(Text.translatable("gui." + GreenResurgence.ID + ".generic.applied"));
+		b.setMessage(Component.translatable("gui." + GreenResurgence.ID + ".generic.applied"));
 		b.active(false);
 	}
 
@@ -131,11 +131,11 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 		var d = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill(25));
 		var e = Containers.horizontalFlow(Sizing.fill(20), Sizing.fill(100));
 		var f = Containers.horizontalFlow(Sizing.fill(20), Sizing.fill(100));
-		var bt = HoloPanels.button(io.wispforest.owo.ui.component.Components.button(Text.literal("Another One"), (b1) -> {}));
-		var bt1 = HoloPanels.button(io.wispforest.owo.ui.component.Components.button(Text.literal("A Button"), (b1) -> {}));
+		var bt = HoloPanels.button(io.wispforest.owo.ui.component.Components.button(Component.literal("Another One"), (b1) -> {}));
+		var bt1 = HoloPanels.button(io.wispforest.owo.ui.component.Components.button(Component.literal("A Button"), (b1) -> {}));
 		parent.child(a.padding(Insets.of(4)));
-		var t = io.wispforest.owo.ui.component.Components.label(Text.literal("Exemple Title"));
-		var t1 = io.wispforest.owo.ui.component.Components.label(Text.literal("Title 2"));
+		var t = io.wispforest.owo.ui.component.Components.label(Component.literal("Exemple Title"));
+		var t1 = io.wispforest.owo.ui.component.Components.label(Component.literal("Title 2"));
 		b.gap(5).padding(Insets.of(4));
 		b.child(t).child(bt1);
 		a.child(b).child(c).child(d);
@@ -148,15 +148,15 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 			d.surface(HoloPanels.panel(false, false));
 			e.surface(HoloPanels.panel(true, true));
 			f.surface(HoloPanels.panel(false, true));
-			t.text(Text.literal("Exemple Title").styled(s -> s.withColor(style.getTextColor().solid())));
-			t1.text(Text.literal("Highlight Title").styled(s -> s.withColor(style.getHightlightColor().solid())));
+			t.text(Component.literal("Exemple Title").withStyle(s -> s.withColor(style.getTextColor().solid())));
+			t1.text(Component.literal("Highlight Title").withStyle(s -> s.withColor(style.getHightlightColor().solid())));
 			HoloPanels.button(bt);
 			HoloPanels.button(bt1);
 		});
 	}
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
 	}
 }

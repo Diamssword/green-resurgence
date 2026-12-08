@@ -1,7 +1,7 @@
 package com.diamssword.greenresurgence.utils;
 
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public class ColorUtils {
 	public static int GREEN = 0x3F5427;
@@ -28,16 +28,16 @@ public class ColorUtils {
 		return (rgb & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
 	}
 
-	public static MutableText whiteText(String text) {
-		return Text.literal(text).styled(s -> s.withColor(WHITE));
+	public static MutableComponent whiteText(String text) {
+		return Component.literal(text).withStyle(s -> s.withColor(WHITE));
 	}
 
-	public static MutableText whiteTextTranslated(String text, Object... args) {
-		return Text.translatable(text, args).styled(s -> s.withColor(WHITE));
+	public static MutableComponent whiteTextTranslated(String text, Object... args) {
+		return Component.translatable(text, args).withStyle(s -> s.withColor(WHITE));
 	}
 
-	public static MutableText textTranslated(String text, int color, Object... args) {
-		return Text.translatable(text, args).styled(s -> s.withColor(color));
+	public static MutableComponent textTranslated(String text, int color, Object... args) {
+		return Component.translatable(text, args).withStyle(s -> s.withColor(color));
 	}
 
 }

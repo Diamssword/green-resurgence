@@ -4,22 +4,21 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.StoneCutterBlockEntity;
 import com.diamssword.greenresurgence.containers.Containers;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.MapColor;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ItemScatterer;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class StoneCutterBlock extends ModBlockEntity<StoneCutterBlockEntity> {
 	public StoneCutterBlock() {
-		super(Settings.create().sounds(BlockSoundGroup.METAL).strength(5).mapColor(MapColor.BLACK));
+		super(Properties.of().sound(SoundType.METAL).strength(5).mapColor(MapColor.COLOR_BLACK));
 	}
 
 	@Override
@@ -28,8 +27,8 @@ public class StoneCutterBlock extends ModBlockEntity<StoneCutterBlockEntity> {
 	}
 
 	@Override
-	public BlockRenderType getRenderType(BlockState state) {
-		return BlockRenderType.MODEL;
+	public RenderShape getRenderShape(BlockState state) {
+		return RenderShape.MODEL;
 	}
 
 	@Override
@@ -38,22 +37,22 @@ public class StoneCutterBlock extends ModBlockEntity<StoneCutterBlockEntity> {
 	}
 
 	@Override
-	public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean moved) {
+	public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moved) {
 		if(state.getBlock() != newState.getBlock()) {
 			var blockEntity = getBlockEntity(pos, world);
-			ItemScatterer.spawn(world, pos, blockEntity.getSlot());
-			blockEntity.getSlot().clear();
+			net.minecraft.world.Containers.dropContents(world, pos, blockEntity.getSlot());
+			blockEntity.getSlot().clearContent();
 		}
-		super.onStateReplaced(state, world, pos, newState, moved);
+		super.onRemove(state, world, pos, newState, moved);
 	}
 
 	@Deprecated
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if(!world.isClient) {
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if(!world.isClientSide) {
 			Containers.createHandler(player, pos, (sync, inv, p1) -> new StoneCutterBlockEntity.ScreenHandler(sync, player, this.getBlockEntity(pos, world)).setPos(pos));
-			return ActionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
 		}
-		return ActionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 
 }

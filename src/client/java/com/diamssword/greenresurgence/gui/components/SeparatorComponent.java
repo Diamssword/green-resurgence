@@ -6,8 +6,6 @@ import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.core.*;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import org.w3c.dom.Element;
 
 import java.util.Map;
@@ -25,14 +23,14 @@ public class SeparatorComponent extends BaseComponent {
     @Override
     public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
         RenderSystem.enableDepthTest();
-        var matrices = context.getMatrices();
-        matrices.push();
+        var matrices = context.pose();
+        matrices.pushPose();
         matrices.translate(x, y, 0);
         if(vertical)
             context.drawLine(this.width/2,1,this.width/2,this.height-1,2,Color.ofArgb(color));
         else
             context.drawLine(1,this.height/2,this.width-1,this.height/2,2,Color.ofArgb(color));
-        matrices.pop();
+        matrices.popPose();
     }
     public SeparatorComponent vertical(boolean vertical)
     {

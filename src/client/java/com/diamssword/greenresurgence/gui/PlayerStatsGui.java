@@ -19,11 +19,10 @@ import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
-
 import java.text.DecimalFormat;
 import java.util.ArrayList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 
@@ -35,7 +34,7 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 
 	@Override
 	public void tick() {
-		if(statsPanel != null && client.world.getTime() % 20 == 0)
+		if(statsPanel != null && minecraft.level.getGameTime() % 20 == 0)
 			fillStats(statsPanel);
 	}
 
@@ -45,11 +44,11 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 		var player = playerComp.entity();
 		var dt = ComponentManager.getPlayerDatas(player);
 		var dt1 = player.getComponent(com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY);
-		dt1.setBackpackStack(MinecraftClient.getInstance().player.getComponent(com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY).getBackpackStack());
-		dt.getAppearence().clonePlayerAppearance(MinecraftClient.getInstance().player);
+		dt1.setBackpackStack(Minecraft.getInstance().player.getComponent(com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY).getBackpackStack());
+		dt.getAppearence().clonePlayerAppearance(Minecraft.getInstance().player);
 		var np = root.childById(FlowLayout.class, "namePanel");
 
-		var chara = ComponentManager.getPlayerCharacter(MinecraftClient.getInstance().player).getCurrentCharacter();
+		var chara = ComponentManager.getPlayerCharacter(Minecraft.getInstance().player).getCurrentCharacter();
 		if(chara != null) {
 			np.child(new AdaptiveLabelComponent(ColorUtils.whiteText(chara.stats.firstname + " " + chara.stats.lastname)).horizontalSizing(Sizing.fill(100)));
 			np.child(new AdaptiveLabelComponent(ColorUtils.whiteText(chara.stats.origine)).horizontalSizing(Sizing.fill(100)));
@@ -62,15 +61,15 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 			c.surface(Surface.flat(DrawUtils.whithAlpha(DrawUtils.GRAY_GREEN, 0xFF))).padding(Insets.of(2)).margins(Insets.of(1));
 			c.verticalAlignment(VerticalAlignment.CENTER);
 			var r = CharactersApi.stats().getRole(k);
-			var dtC = ComponentManager.getPlayerDatas(client.player);
+			var dtC = ComponentManager.getPlayerDatas(minecraft.player);
 			c.onPress(v -> loadInfos(root.childById(FlowLayout.class, "infosPanel"), k, r.get()));
 			c.child(new AdaptiveLabelComponent(ColorUtils.whiteText(r.get().name + "   Niv." + dtC.getStats().getLevel(k))).horizontalSizing(Sizing.fill(80)));
-			var bt = io.wispforest.owo.ui.component.Components.button(Text.literal("\uD83C\uDFB2"), (r1) -> {
+			var bt = io.wispforest.owo.ui.component.Components.button(Component.literal("\uD83C\uDFB2"), (r1) -> {
 				Channels.MAIN.clientHandle().send(new StatsPackets.RollStat(k));
-				close();
+				onClose();
 			});
 			bt.sizing(Sizing.fixed(16));
-			bt.tooltip(Text.translatable("gui." + GreenResurgence.ID + ".playerstats.dice"));
+			bt.tooltip(Component.translatable("gui." + GreenResurgence.ID + ".playerstats.dice"));
 			c.child(bt);
 			pane.child(c);
 		}
@@ -80,12 +79,12 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 	}
 
 	private void loadInfos(FlowLayout parent, String roleId, StatsRole role) {
-		var st = ComponentManager.getPlayerDatas(client.player).getStats();
+		var st = ComponentManager.getPlayerDatas(minecraft.player).getStats();
 		parent.clearChildren();
 		parent.child(Components.label(ColorUtils.whiteText(role.name)));
 		var bar = new BarComponent(GreenResurgence.asRessource("textures/gui/hud/stamina.png"), 0, 0, 256, 10, 256, 64, true);
-		bar.setFillPercent(CharactersApi.stats().percentOfXpForNext(client.player, roleId));
-		bar.tooltip(Text.translatable(st.getXp(roleId) + "/" + CharactersApi.stats().getXpCostForLevel(st.getLevel(roleId) + 1) + " xp"));
+		bar.setFillPercent(CharactersApi.stats().percentOfXpForNext(minecraft.player, roleId));
+		bar.tooltip(Component.translatable(st.getXp(roleId) + "/" + CharactersApi.stats().getXpCostForLevel(st.getLevel(roleId) + 1) + " xp"));
 		bar.horizontalSizing(Sizing.fill(90));
 		parent.child(Components.label(ColorUtils.whiteText("WIP")));
 		parent.child(bar);
@@ -97,13 +96,13 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 		}
 	}
 
-	private AdaptiveLabelComponent paragraph(Text text) {
+	private AdaptiveLabelComponent paragraph(Component text) {
 		var c = new AdaptiveLabelComponent(text);
 		c.verticalTextAlignment(VerticalAlignment.CENTER).horizontalSizing(Sizing.fill(90));
 		return c;
 	}
 
-	private LabelComponent simple(Text text) {
+	private LabelComponent simple(Component text) {
 		var c = new AdaptiveLabelComponent(text);
 		c.verticalTextAlignment(VerticalAlignment.CENTER).horizontalSizing(Sizing.fill(90));
 		return c;
@@ -117,10 +116,10 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 			var text = ColorUtils.whiteText("");
 			for(var p : mods.entrySet()) {
 				var d = p.getValue().apply(level);
-				text = text.append(ColorUtils.whiteText(" - ")).append(ColorUtils.whiteTextTranslated(p.getKey().getTranslationKey()));
-				text = text.append(ColorUtils.whiteText(": +" + df.format(d.getValue() * 100) + "%"));
+				text = text.append(ColorUtils.whiteText(" - ")).append(ColorUtils.whiteTextTranslated(p.getKey().getDescriptionId()));
+				text = text.append(ColorUtils.whiteText(": +" + df.format(d.getAmount() * 100) + "%"));
 				var d1 = p.getValue().apply(1);
-				text = text.append(ColorUtils.whiteTextTranslated(GreenResurgence.ID + ".gui.stats.global_bonus.per_level", df.format(d1.getValue() * 100)));
+				text = text.append(ColorUtils.whiteTextTranslated(GreenResurgence.ID + ".gui.stats.global_bonus.per_level", df.format(d1.getAmount() * 100)));
 				text = text.append("\n");
 			}
 			parent.child(paragraph(text).maximumScale(0.7f));
@@ -136,13 +135,13 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 			DecimalFormat df = new DecimalFormat("0.#");
 			for(var p : mods.getModifiers().entrySet()) {
 				var d = p.getValue();
-				text = text.append(ColorUtils.whiteText(" - ")).append(ColorUtils.whiteTextTranslated(p.getKey().getTranslationKey()));
-				text = text.append(ColorUtils.whiteText(": +" + df.format(d.getValue() * 100) + "%\n"));
+				text = text.append(ColorUtils.whiteText(" - ")).append(ColorUtils.whiteTextTranslated(p.getKey().getDescriptionId()));
+				text = text.append(ColorUtils.whiteText(": +" + df.format(d.getAmount() * 100) + "%\n"));
 			}
 		}
 		if(role instanceof IClasseAdditionalTooltips ctps) {
-			var ls = new ArrayList<Text>();
-			ctps.getTextForLevel(client.player, palier, ls);
+			var ls = new ArrayList<Component>();
+			ctps.getTextForLevel(minecraft.player, palier, ls);
 			if(!ls.isEmpty()) {
 				for(int i = 0; i < ls.size(); i++) {
 					text.append(ColorUtils.whiteText(" - ").append(ls.get(i)));
@@ -161,7 +160,7 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 	private void fillStats(FlowLayout parent) {
 		scaler.clear();
 		scaler1.clear();
-		var player = client.player;
+		var player = minecraft.player;
 		parent.clearChildren();
 		var cC1 = Containers.horizontalFlow(Sizing.fill(48), Sizing.content());
 		cC1.horizontalAlignment(HorizontalAlignment.LEFT);
@@ -195,8 +194,8 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 		statLabel(c1, c2, "thirst", "full");
 		statLabel(c3, c4, "infection", pdata.healthManager.getContaminationAmount(), pdata.healthManager.getMaxContaminationAmount());
 		statLabel(c3, c4, "stamina", pdata.healthManager.getEnergyAmount(), pdata.healthManager.getMaxEnergyAmount());
-		statLabel(c3, c4, "oxygen", player.getAir(), player.getMaxAir());
-		statLabel(c3, c4, "armor", player.getArmor());
+		statLabel(c3, c4, "oxygen", player.getAirSupply(), player.getMaxAirSupply());
+		statLabel(c3, c4, "armor", player.getArmorValue());
 	}
 
 	private void statLabel(FlowLayout panel1, FlowLayout panel2, String text, double v1, double v2) {
@@ -215,7 +214,7 @@ public class PlayerStatsGui extends BaseUIModelScreen<FlowLayout> {
 		panel2.child(new AdaptiveLabelComponent(scaler1, ColorUtils.whiteTextTranslated(GreenResurgence.ID + ".gui.survival_inventory." + text + "." + value)).verticalTextAlignment(VerticalAlignment.CENTER).lineHeight(8).sizing(Sizing.fill(100), Sizing.fixed(8)).margins(Insets.right(1)));
 	}
 
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 }

@@ -1,22 +1,22 @@
 package com.diamssword.greenresurgence.gui.components;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.math.Axis;
 import io.wispforest.owo.ui.component.EntityComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModelParsingException;
 import io.wispforest.owo.ui.parsing.UIParsing;
 import io.wispforest.owo.util.pond.OwoEntityRenderDispatcherExtension;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
@@ -30,19 +30,19 @@ public class BetterEntityComponent<E extends Entity> extends EntityComponent<E> 
 		super(sizing, entity);
 	}
 
-	protected BetterEntityComponent(Sizing sizing, EntityType<E> type, @Nullable NbtCompound nbt) {
+	protected BetterEntityComponent(Sizing sizing, EntityType<E> type, @Nullable CompoundTag nbt) {
 		super(sizing, type, nbt);
 	}
 
 	@Override
 	public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 
 		matrices.translate(x + this.width / 2f, y + this.height / 2f, 100);
 		matrices.scale(75 * this.scale * this.width / 64f, -75 * this.scale * this.height / 64f, 75 * this.scale);
 
-		matrices.translate(0, entity.getHeight() / -2f, 0);
+		matrices.translate(0, entity.getBbHeight() / -2f, 0);
 
 		this.transform.accept(matrices);
 
@@ -51,19 +51,19 @@ public class BetterEntityComponent<E extends Entity> extends EntityComponent<E> 
 			float yRotation = (float) Math.toDegrees(Math.atan((mouseX - this.x - this.width / 2f) / 40f));
 
 			if(this.entity instanceof LivingEntity living) {
-				living.prevHeadYaw = -yRotation;
+				living.yHeadRotO = -yRotation;
 			}
 
-			this.entity.prevYaw = -yRotation;
-			this.entity.prevPitch = xRotation * .65f;
+			this.entity.yRotO = -yRotation;
+			this.entity.xRotO = xRotation * .65f;
 
 			// We make sure the xRotation never becomes 0, as the lighting otherwise becomes very unhappy
 			if(xRotation == 0) xRotation = .1f;
-			matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(xRotation * .15f));
-			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yRotation * .15f));
+			matrices.mulPose(Axis.XP.rotationDegrees(xRotation * .15f));
+			matrices.mulPose(Axis.YP.rotationDegrees(yRotation * .15f));
 		} else {
-			matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(35 + this.mouseRotationY));
-			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-45 + this.mouseRotation));
+			matrices.mulPose(Axis.XP.rotationDegrees(35 + this.mouseRotationY));
+			matrices.mulPose(Axis.YP.rotationDegrees(-45 + this.mouseRotation));
 		}
 
 		var dispatcher = (OwoEntityRenderDispatcherExtension) this.dispatcher;
@@ -71,13 +71,13 @@ public class BetterEntityComponent<E extends Entity> extends EntityComponent<E> 
 		dispatcher.owo$setShowNametag(this.showNametag);
 
 		RenderSystem.setShaderLights(new Vector3f(.15f, 1, 0), new Vector3f(.15f, -1, 0));
-		this.dispatcher.setRenderShadows(false);
-		this.dispatcher.render(this.entity, 0, 0, 0, 0, 0, matrices, this.entityBuffers, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-		this.dispatcher.setRenderShadows(true);
-		this.entityBuffers.draw();
-		DiffuseLighting.enableGuiDepthLighting();
+		this.dispatcher.setRenderShadow(false);
+		this.dispatcher.render(this.entity, 0, 0, 0, 0, 0, matrices, this.entityBuffers, LightTexture.FULL_BRIGHT);
+		this.dispatcher.setRenderShadow(true);
+		this.entityBuffers.endBatch();
+		Lighting.setupFor3DItems();
 
-		matrices.pop();
+		matrices.popPose();
 
 		dispatcher.owo$setCounterRotate(false);
 		dispatcher.owo$setShowNametag(true);
@@ -98,12 +98,12 @@ public class BetterEntityComponent<E extends Entity> extends EntityComponent<E> 
 	public static EntityComponent<?> parse(Element element) {
 		UIParsing.expectAttributes(element, "type");
 		var entityId = UIParsing.parseIdentifier(element.getAttributeNode("type"));
-		var entityType = Registries.ENTITY_TYPE.getOrEmpty(entityId).orElseThrow(() -> new UIModelParsingException("Unknown entity type " + entityId));
+		var entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(entityId).orElseThrow(() -> new UIModelParsingException("Unknown entity type " + entityId));
 
-		NbtCompound nbt = null;
+		CompoundTag nbt = null;
 		if(element.hasAttribute("nbt")) {
 			try {
-				nbt = StringNbtReader.parse(element.getAttribute("nbt"));
+				nbt = TagParser.parseTag(element.getAttribute("nbt"));
 			} catch(CommandSyntaxException cse) {
 				throw new UIModelParsingException("Invalid NBT compound", cse);
 			}

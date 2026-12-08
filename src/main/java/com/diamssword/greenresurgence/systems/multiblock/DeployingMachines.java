@@ -3,18 +3,17 @@ package com.diamssword.greenresurgence.systems.multiblock;
 import com.diamssword.greenresurgence.MBlocks;
 import com.diamssword.greenresurgence.MItems;
 import com.diamssword.greenresurgence.blockEntities.DeployableMachineBlockEntity;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class DeployingMachines {
 	private static final Map<String, DeployingMachineDefinition> machines = new HashMap<>();
@@ -33,8 +32,8 @@ public class DeployingMachines {
 		return get(id).map(d -> new DeployingMachineInstance(d, dir, pos));
 	}
 
-	public static DeployableMachineBlockEntity placeMachine(World world, BlockPos pos, DeployingMachineInstance machineInstance) {
-		world.setBlockState(pos, MBlocks.DEPLOYABLE_MACHINE_BLOCK.getDefaultState());
+	public static DeployableMachineBlockEntity placeMachine(Level world, BlockPos pos, DeployingMachineInstance machineInstance) {
+		world.setBlockAndUpdate(pos, MBlocks.DEPLOYABLE_MACHINE_BLOCK.defaultBlockState());
 		var te = MBlocks.DEPLOYABLE_MACHINE_BLOCK.getBlockEntity(pos, world);
 		te.setMachine(machineInstance);
 		return te;
@@ -42,11 +41,11 @@ public class DeployingMachines {
 
 	public static final String GENERATOR_T1 = DeployingMachines.register(new DeployingMachineDefinition("generator_t1") {
 		@Override
-		public void onBlockDeployed(World world, BlockPos pos, BlockState state, NbtCompound extrasData) {
-			if(state.getBlock() == MBlocks.NANOTEK_GENERATOR_RELAY && !world.isClient) {
+		public void onBlockDeployed(Level world, BlockPos pos, BlockState state, CompoundTag extrasData) {
+			if(state.getBlock() == MBlocks.NANOTEK_GENERATOR_RELAY && !world.isClientSide) {
 				try {
 					if(extrasData.contains("faction"))
-						MBlocks.NANOTEK_GENERATOR_RELAY.getBlockEntity(pos, world).setFaction(extrasData.getUuid("faction"));
+						MBlocks.NANOTEK_GENERATOR_RELAY.getBlockEntity(pos, world).setFaction(extrasData.getUUID("faction"));
 				} catch(IllegalArgumentException e) {
 					e.printStackTrace();
 				}
@@ -55,21 +54,21 @@ public class DeployingMachines {
 		}
 
 		@Override
-		public void onMachineDeconstructed(World world, BlockPos worldPos, NbtCompound extraDatas) {
+		public void onMachineDeconstructed(Level world, BlockPos worldPos, CompoundTag extraDatas) {
 			if(!extraDatas.getBoolean("isUpgrading"))
-				world.spawnEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, MItems.CLAIM_PLACER.getDefaultStack().copy()));
+				world.addFreshEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, MItems.CLAIM_PLACER.getDefaultInstance().copy()));
 		}
 	}.add(0, MBlocks.NANOTEK_GENERATOR_RELAY, new BlockPos(0, 0, 0), new BlockPos(0, 0, 0), 0)
 			.add(1, MBlocks.NANOTEK_GENERATOR_BIG_ANTENNA, new BlockPos(0, 0, 0), new BlockPos(0, 1, 0), 20));
 	public static final String GENERATOR_T3 = DeployingMachines.register(new DeployingMachineDefinition("generator_t3") {
 		@Override
-		public void onBlockDeployed(World world, BlockPos pos, BlockState state, NbtCompound extrasData) {
-			if(state.getBlock() == MBlocks.NANOTEK_GENERATOR_RELAY && !world.isClient) {
+		public void onBlockDeployed(Level world, BlockPos pos, BlockState state, CompoundTag extrasData) {
+			if(state.getBlock() == MBlocks.NANOTEK_GENERATOR_RELAY && !world.isClientSide) {
 				try {
 					var te = MBlocks.NANOTEK_GENERATOR_RELAY.getBlockEntity(pos, world);
 					if(extrasData.contains("faction"))
-						te.setFaction(extrasData.getUuid("faction"));
-					te.setLevel(extrasData.getInt("level"));
+						te.setFaction(extrasData.getUUID("faction"));
+					te.setTier(extrasData.getInt("level"));
 				} catch(IllegalArgumentException e) {
 					e.printStackTrace();
 				}
@@ -78,10 +77,10 @@ public class DeployingMachines {
 		}
 
 		@Override
-		public void onMachineDeconstructed(World world, BlockPos worldPos, NbtCompound extraDatas) {
+		public void onMachineDeconstructed(Level world, BlockPos worldPos, CompoundTag extraDatas) {
 			if(!extraDatas.getBoolean("isUpgrading")) {
-				world.spawnEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, new ItemStack(Items.DIAMOND, 2)));
-				world.spawnEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, MItems.CLAIM_PLACER.getDefaultStack().copy()));
+				world.addFreshEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, new ItemStack(Items.DIAMOND, 2)));
+				world.addFreshEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, MItems.CLAIM_PLACER.getDefaultInstance().copy()));
 			}
 		}
 	}.add(0, MBlocks.NANOTEK_GENERATOR_COMPUTER, new BlockPos(0, 0, 0), new BlockPos(0, 0, 0), 0)
@@ -93,13 +92,13 @@ public class DeployingMachines {
 			.add(2, MBlocks.NANOTEK_GENERATOR_BIG_ANTENNA, new BlockPos(0, 1, 0), new BlockPos(0, 3, 0), 60));
 	public static final String GENERATOR_T2 = DeployingMachines.register(new DeployingMachineDefinition("generator_t2") {
 		@Override
-		public void onBlockDeployed(World world, BlockPos pos, BlockState state, NbtCompound extrasData) {
-			if(state.getBlock() == MBlocks.NANOTEK_GENERATOR_RELAY && !world.isClient) {
+		public void onBlockDeployed(Level world, BlockPos pos, BlockState state, CompoundTag extrasData) {
+			if(state.getBlock() == MBlocks.NANOTEK_GENERATOR_RELAY && !world.isClientSide) {
 				try {
 					var te = MBlocks.NANOTEK_GENERATOR_RELAY.getBlockEntity(pos, world);
 					if(extrasData.contains("faction"))
-						te.setFaction(extrasData.getUuid("faction"));
-					te.setLevel(extrasData.getInt("level"));
+						te.setFaction(extrasData.getUUID("faction"));
+					te.setTier(extrasData.getInt("level"));
 				} catch(IllegalArgumentException e) {
 					e.printStackTrace();
 				}
@@ -108,10 +107,10 @@ public class DeployingMachines {
 		}
 
 		@Override
-		public void onMachineDeconstructed(World world, BlockPos worldPos, NbtCompound extraDatas) {
+		public void onMachineDeconstructed(Level world, BlockPos worldPos, CompoundTag extraDatas) {
 			if(!extraDatas.getBoolean("isUpgrading")) {
-				world.spawnEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, new ItemStack(Items.DIAMOND, 1)));
-				world.spawnEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, MItems.CLAIM_PLACER.getDefaultStack().copy()));
+				world.addFreshEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, new ItemStack(Items.DIAMOND, 1)));
+				world.addFreshEntity(new ItemEntity(world, worldPos.getX() + 0.5d, worldPos.getY() + 0.5d, worldPos.getZ() + 0.5d, MItems.CLAIM_PLACER.getDefaultInstance().copy()));
 			}
 		}
 	}.add(0, MBlocks.NANOTEK_GENERATOR_RELAY, new BlockPos(0, 0, 0), new BlockPos(0, 0, 0), 0)

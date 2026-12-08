@@ -1,49 +1,49 @@
 package com.diamssword.greenresurgence.genericBlocks;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
 
 public abstract class GenericPillarMultiState extends GenericPillar {
-	private IntProperty toggled;
+	private IntegerProperty toggled;
 
-	public GenericPillarMultiState(Settings settings, GenericBlockSet.GenericBlockProp props) {
+	public GenericPillarMultiState(Properties settings, GenericBlockSet.GenericBlockProp props) {
 		super(settings, props);
-		this.setDefaultState(this.getDefaultState().with(getToggleProp(), 1));
+		this.registerDefaultState(this.defaultBlockState().setValue(getToggleProp(), 1));
 	}
 
 	public abstract int getPropCount();
 
-	public IntProperty getToggleProp() {
+	public IntegerProperty getToggleProp() {
 		if (toggled == null)
-			toggled = IntProperty.of("state", 1, getPropCount());
+			toggled = IntegerProperty.create("state", 1, getPropCount());
 		return toggled;
 	}
 
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(getToggleProp(), FACING, WATERLOGGED);
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		super.onUse(state, world, pos, player, hand, hit);
-		var v = state.get(getToggleProp());
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		super.use(state, world, pos, player, hand, hit);
+		var v = state.getValue(getToggleProp());
 		v++;
 		if (v > getPropCount())
 			v = 1;
-		world.setBlockState(pos, state.with(getToggleProp(), v));
-		world.playSound(player, pos, SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.BLOCKS, 1.0F, world.getRandom().nextFloat() * 0.1F + (v * 0.1f));
-		world.emitGameEvent(player, GameEvent.BLOCK_CHANGE, pos);
-		return ActionResult.SUCCESS;
+		world.setBlockAndUpdate(pos, state.setValue(getToggleProp(), v));
+		world.playSound(player, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 1.0F, world.getRandom().nextFloat() * 0.1F + (v * 0.1f));
+		world.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+		return InteractionResult.SUCCESS;
 	}
 }

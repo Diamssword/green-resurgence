@@ -9,20 +9,20 @@ import com.diamssword.greenresurgence.utils.ColorUtils;
 import com.google.common.base.Preconditions;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.wispforest.owo.ui.component.TextureComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
 import org.w3c.dom.Element;
 
 public class HealthIconComponent extends TextureComponent implements IHideableComponent {
@@ -44,7 +44,7 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 	private HeartType type = HeartType.NORMAL;
 	private HoloStyle style;
 
-	protected HealthIconComponent(Identifier texture, int u, int v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
+	protected HealthIconComponent(ResourceLocation texture, int u, int v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
 		super(texture, u, v, regionWidth, regionHeight, textureWidth, textureHeight);
 		this.style = HoloPanels.getCurrentStyle();
 	}
@@ -87,7 +87,7 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 		}
 	}
 
-	public void animateForHealth(PlayerEntity pl) {
+	public void animateForHealth(Player pl) {
 
 		var v = pl.getHealth() / pl.getMaxHealth();
 		if(v > goal)
@@ -108,7 +108,7 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 		this.type = HeartType.fromPlayerState(pl);
 	}
 
-	public void animateForShield(PlayerEntity pl) {
+	public void animateForShield(Player pl) {
 		var man = pl.getComponent(Components.PLAYER_DATA).healthManager;
 		var v = man.getShieldAmount() / man.getMaxShieldAmount();
 		if(v > goalShield)
@@ -141,21 +141,21 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 			return;
 		if(this.blend) {
 			RenderSystem.enableBlend();
-			RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+			RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
 		}
 		if(this.blend)
 			RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.min((this.hideTimer / 100f) * SHIELD_TRANSPARENCY, SHIELD_TRANSPARENCY));
 		shieldRender.draw(context, this.x, this.y, this.width, this.height);
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 		RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 		matrices.translate(x, y, 0);
-		var cl = MinecraftClient.getInstance();
+		var cl = Minecraft.getInstance();
 		if(cl.player != null) {
 
 
 			float a = (int) (this.width * HEART_SCALE);
-			matrices.push();
+			matrices.pushPose();
 
 			matrices.translate((width - a) / 2f, ((width - a) / 2f) + 1, 0);
 			drawGauge(context, getU(type, blink), 9f, filling, a, a);
@@ -169,7 +169,7 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 					this.regionHeight,
 					this.textureWidth, this.textureHeight, this.hideTimer / 100f);
 
-			matrices.pop();
+			matrices.popPose();
 			if(this.blend)
 				RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.min((this.hideTimer / 100f) * SHIELD_TRANSPARENCY, SHIELD_TRANSPARENCY));
 			var color = style.getMainColor().solid();
@@ -184,7 +184,7 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 		}
 
 
-		matrices.pop();
+		matrices.popPose();
 
 		if(this.blend) {
 			RenderSystem.disableBlend();
@@ -227,17 +227,17 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 		Preconditions.checkArgument(thickness > 0 && thickness <= radius,
 				"thickness must be positive and no greater than radius");
 
-		var buffer = Tessellator.getInstance().getBuffer();
-		var matrix = context.getMatrices().peek().getPositionMatrix();
+		var buffer = Tesselator.getInstance().getBuilder();
+		var matrix = context.pose().last().pose();
 
 		double angleStep = Math.toRadians(angleTo - angleFrom) / segments;
 		double innerRadius = radius - thickness;
 
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+		RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
-		buffer.begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
+		buffer.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
 
 		for(int i = 0; i <= segments; i++) {
 			double theta = Math.toRadians(angleFrom) + i * angleStep;
@@ -247,21 +247,21 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 			buffer.vertex(matrix,
 					(float) (centerX - cos * radius),
 					(float) (centerY - sin * radius),
-					0).color(color).next();
+					0).color(color).endVertex();
 
 			buffer.vertex(matrix,
 					(float) (centerX - cos * innerRadius),
 					(float) (centerY - sin * innerRadius),
-					0).color(color).next();
+					0).color(color).endVertex();
 		}
 
-		Tessellator.getInstance().draw();
+		Tesselator.getInstance().end();
 	}
 
-	private void drawGauge(DrawContext ctx, float uIndex, float pxSpace, float fill, float width, float height) {
+	private void drawGauge(GuiGraphics ctx, float uIndex, float pxSpace, float fill, float width, float height) {
 		float ipx = textureHeight / pxSpace;
 		float ih = (height / pxSpace);
-		fill = MathHelper.clamp(fill, 0.0f, 1.0f);
+		fill = Mth.clamp(fill, 0.0f, 1.0f);
 		var rh = regionHeight - (ipx * 2);
 		float uvHeight = (rh * fill);
 
@@ -306,7 +306,7 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 			textureHeight = UIParsing.parseSignedInt(element.getAttributeNode("texture-height"));
 		}
 
-		return new HealthIconComponent(new Identifier(textureId.getNamespace(), "textures/gui/" + textureId.getPath()), u, v, regionWidth, regionHeight, textureWidth, textureHeight);
+		return new HealthIconComponent(new ResourceLocation(textureId.getNamespace(), "textures/gui/" + textureId.getPath()), u, v, regionWidth, regionHeight, textureWidth, textureHeight);
 	}
 
 	@Override
@@ -335,15 +335,15 @@ public class HealthIconComponent extends TextureComponent implements IHideableCo
 			this.textureIndex = textureIndex;
 		}
 
-		static HeartType fromPlayerState(PlayerEntity player) {
+		static HeartType fromPlayerState(Player player) {
 			HeartType heartType;
-			if(player.hasStatusEffect(StatusEffects.POISON)) {
+			if(player.hasEffect(MobEffects.POISON)) {
 				heartType = POISONED;
-			} else if(player.hasStatusEffect(StatusEffects.WITHER)) {
+			} else if(player.hasEffect(MobEffects.WITHER)) {
 				heartType = WITHERED;
-			} else if(player.isFrozen()) {
+			} else if(player.isFullyFrozen()) {
 				heartType = FROZEN;
-			} else if(player.hasStatusEffect(StatusEffects.ABSORPTION) && player.getAbsorptionAmount() > 0) {
+			} else if(player.hasEffect(MobEffects.ABSORPTION) && player.getAbsorptionAmount() > 0) {
 				heartType = ABSORBING;
 			} else {
 				heartType = NORMAL;

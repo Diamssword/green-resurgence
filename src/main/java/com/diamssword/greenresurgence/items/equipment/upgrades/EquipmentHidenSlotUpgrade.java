@@ -4,18 +4,18 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.items.helpers.HiddenStorageHelper;
 import com.diamssword.greenresurgence.systems.equipement.utils.IOnUpgradeBreak;
 import com.diamssword.greenresurgence.systems.equipement.utils.TooltipHelper;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.text.Text;
-import net.minecraft.util.ClickType;
-import net.minecraft.util.Formatting;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 public class EquipmentHidenSlotUpgrade extends EquipmentUpgradeItem implements IOnUpgradeBreak {
 	private final HiddenStorageHelper storage;
@@ -27,19 +27,19 @@ public class EquipmentHidenSlotUpgrade extends EquipmentUpgradeItem implements I
 	}
 
 	@Override
-	public boolean onStackClicked(ItemStack stack, Slot slot, ClickType clickType, PlayerEntity player) {
+	public boolean overrideStackedOnOther(ItemStack stack, Slot slot, ClickAction clickType, Player player) {
 		if(this.storage.onStackClicked(stack, slot, clickType, player))
 			return true;
-		return super.onStackClicked(stack, slot, clickType, player);
+		return super.overrideStackedOnOther(stack, slot, clickType, player);
 	}
 
 	@Override
 	public void onUpgradeBreak(LivingEntity player, ItemStack toolStack, ItemStack upgradeStack) {
 		var st = this.storage.getAsInventory(upgradeStack);
-		for(int i = 0; i < st.size(); i++) {
-			var st1 = st.getStack(i);
+		for(int i = 0; i < st.getContainerSize(); i++) {
+			var st1 = st.getItem(i);
 			if(!st1.isEmpty())
-				player.dropStack(st1);
+				player.spawnAtLocation(st1);
 		}
 
 	}
@@ -51,8 +51,8 @@ public class EquipmentHidenSlotUpgrade extends EquipmentUpgradeItem implements I
 		}
 	*/
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-		super.appendTooltip(stack, world, tooltip, context);
-		tooltip.add(TooltipHelper.tooltipEffectWithExtra("hidden_compartment", GreenResurgence.clientHelper.isShiftPressed(), null, this.storage.maxItems).formatted(Formatting.AQUA));
+	public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
+		super.appendHoverText(stack, world, tooltip, context);
+		tooltip.add(TooltipHelper.tooltipEffectWithExtra("hidden_compartment", GreenResurgence.clientHelper.isShiftPressed(), null, this.storage.maxItems).withStyle(ChatFormatting.AQUA));
 	}
 }

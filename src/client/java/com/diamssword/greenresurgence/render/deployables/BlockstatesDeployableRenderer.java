@@ -1,30 +1,31 @@
 package com.diamssword.greenresurgence.render.deployables;
 
-import com.diamssword.greenresurgence.systems.deployable.AbstractDeployableInstance;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+
+import com.diamssword.greenresurgence.systems.deployable.AbstractDeployableInstance;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public class BlockstatesDeployableRenderer implements IDeployableRenderer {
-	private Map<Vec3d, Function<AbstractDeployableInstance, BlockState>> blocks = new HashMap<>();
+	private Map<Vec3, Function<AbstractDeployableInstance, BlockState>> blocks = new HashMap<>();
 
-	public BlockstatesDeployableRenderer addBlock(Vec3d offset, Function<AbstractDeployableInstance, BlockState> function) {
+	public BlockstatesDeployableRenderer addBlock(Vec3 offset, Function<AbstractDeployableInstance, BlockState> function) {
 		blocks.put(offset, function);
 		return this;
 	}
 
-	public BlockstatesDeployableRenderer addBlock(Vec3d offset, BlockState state) {
+	public BlockstatesDeployableRenderer addBlock(Vec3 offset, BlockState state) {
 		Function<AbstractDeployableInstance, BlockState> fac = a -> state;
 	/*	for(Property<?> p : state.getProperties()) {
 			if(p.getType() == Direction.class) {
@@ -41,18 +42,18 @@ public class BlockstatesDeployableRenderer implements IDeployableRenderer {
 	}
 
 	@Override
-	public void render(AbstractDeployableInstance instance, float yaw, float tickDeltas, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int light) {
-		var blockRenderManager = MinecraftClient.getInstance().getBlockRenderManager();
-		World world = instance.getEntity().getWorld();
-		Random rand = world != null ? world.random : Random.create();
-		var pos = instance.getEntity().getBlockPos();
+	public void render(AbstractDeployableInstance instance, float yaw, float tickDeltas, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int light) {
+		var blockRenderManager = Minecraft.getInstance().getBlockRenderer();
+		Level world = instance.getEntity().level();
+		RandomSource rand = world != null ? world.random : RandomSource.create();
+		var pos = instance.getEntity().blockPosition();
 		blocks.forEach((p, s) -> {
 			var state = s.apply(instance);
-			matrixStack.push();
-			matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
-			matrixStack.translate(p.getX() - 0.5f, p.getY(), p.getZ() - 0.5f);
-			blockRenderManager.getModelRenderer().render(world, blockRenderManager.getModel(state), state, pos.add((int) p.x, (int) p.y, (int) p.z), matrixStack, vertexConsumerProvider.getBuffer(RenderLayers.getBlockLayer(state)), false, rand, state.getRenderingSeed(pos.add((int) p.x, (int) p.y, (int) p.z)), OverlayTexture.DEFAULT_UV);
-			matrixStack.pop();
+			matrixStack.pushPose();
+			matrixStack.mulPose(Axis.YP.rotationDegrees(yaw));
+			matrixStack.translate(p.x - 0.5f, p.y, p.z - 0.5f);
+			blockRenderManager.getModelRenderer().tesselateBlock(world, blockRenderManager.getBlockModel(state), state, pos.offset((int) p.x, (int) p.y, (int) p.z), matrixStack, vertexConsumerProvider.getBuffer(ItemBlockRenderTypes.getRenderType(state, false)), false, rand, state.getSeed(pos.offset((int) p.x, (int) p.y, (int) p.z)), OverlayTexture.NO_OVERLAY);
+			matrixStack.popPose();
 		});
 	}
 }

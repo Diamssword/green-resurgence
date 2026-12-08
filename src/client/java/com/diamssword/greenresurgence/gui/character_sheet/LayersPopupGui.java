@@ -8,8 +8,8 @@ import com.diamssword.greenresurgence.gui.components.RButtonComponent;
 import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.component.TextAreaComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 public class LayersPopupGui extends BaseUIModelScreen<FlowLayout> {
 
@@ -32,19 +32,19 @@ public class LayersPopupGui extends BaseUIModelScreen<FlowLayout> {
 		rootComponent.childById(RButtonComponent.class, "button").onPress(v -> {
 			var text = rootComponent.childById(TextAreaComponent.class, "text");
 			
-			text.tooltip(Text.translatable("character_sheet.wardrobe.outfit_name"));
-			if(!text.getText().isEmpty()) {
-				ComponentManager.getPlayerDatas(client.player).getAppearence().saveLayers(guiId, text.getText(), index, new SkinLayerValue[0]);
-				CharactersApi.bodyParts().clientAskSaveLayers(text.getText(), index, layers);
-				MinecraftClient.getInstance().setScreen(new BodyPartEditorGui(layers, this.guiId, allowedLayers));
+			text.tooltip(Component.translatable("character_sheet.wardrobe.outfit_name"));
+			if(!text.getValue().isEmpty()) {
+				ComponentManager.getPlayerDatas(minecraft.player).getAppearence().saveLayers(guiId, text.getValue(), index, new SkinLayerValue[0]);
+				CharactersApi.bodyParts().clientAskSaveLayers(text.getValue(), index, layers);
+				Minecraft.getInstance().setScreen(new BodyPartEditorGui(layers, this.guiId, allowedLayers));
 			}
 		});
 		rootComponent.childById(RButtonComponent.class, "cancel").onPress(v -> {
-			MinecraftClient.getInstance().setScreen(new BodyPartEditorGui(this.guiId, allowedLayers));
+			Minecraft.getInstance().setScreen(new BodyPartEditorGui(this.guiId, allowedLayers));
 		});
 	}
 
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 }

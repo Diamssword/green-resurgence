@@ -2,25 +2,25 @@ package com.diamssword.greenresurgence.items.helpers;
 
 import com.diamssword.greenresurgence.containers.SlotedSimpleInventory;
 import com.diamssword.greenresurgence.entities.BackpackEntity;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 public abstract class AbstractBackpackItem extends Item {
 	public final PackSlot slot;
 
-	public AbstractBackpackItem(PackSlot slot, Settings settings) {
-		super(settings.maxCount(1));
+	public AbstractBackpackItem(PackSlot slot, Properties settings) {
+		super(settings.stacksTo(1));
 		this.slot = slot;
 	}
 
@@ -30,19 +30,19 @@ public abstract class AbstractBackpackItem extends Item {
 	}
 
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+	public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
 		var inv = getInventory(stack);
 		if(!inv.isEmpty()) {
-			tooltip.add(Text.translatable("gui.green_resurgence.generic.content").formatted(Formatting.LIGHT_PURPLE));
+			tooltip.add(Component.translatable("gui.green_resurgence.generic.content").withStyle(ChatFormatting.LIGHT_PURPLE));
 			for(int i = 0; i < 4; i++) {
-				var st = inv.getStack(i);
+				var st = inv.getItem(i);
 				if(!st.isEmpty())
-					tooltip.add(st.getName());
+					tooltip.add(st.getHoverName());
 			}
-			tooltip.add(Text.literal("..."));
+			tooltip.add(Component.literal("..."));
 
 		} else
-			tooltip.add(Text.translatable("gui.green_resurgence.generic.empty").formatted(Formatting.LIGHT_PURPLE));
+			tooltip.add(Component.translatable("gui.green_resurgence.generic.empty").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
 	public abstract String getGuiTexture();
@@ -59,21 +59,21 @@ public abstract class AbstractBackpackItem extends Item {
 		return IGridContainerRule.DEFAULT;
 	}
 
-	public Inventory getInventory(ItemStack stack) {
+	public Container getInventory(ItemStack stack) {
 		var inv = new SlotedSimpleInventory(inventorySize(stack));
-		var tag = stack.getNbt();
+		var tag = stack.getTag();
 		if(tag != null && tag.contains("inventory"))
-			inv.readNbtList(tag.getList("inventory", NbtElement.COMPOUND_TYPE));
+			inv.fromTag(tag.getList("inventory", Tag.TAG_COMPOUND));
 		inv.addListener(in -> {
-			var tag1 = stack.getOrCreateNbt();
-			tag1.put("inventory", inv.toNbtList());
+			var tag1 = stack.getOrCreateTag();
+			tag1.put("inventory", inv.createTag());
 		});
 		return inv;
 	}
 
 	public boolean isInventoryEmpty(ItemStack stack) {
-		if(stack.hasNbt()) {
-			var tag = stack.getNbt();
+		if(stack.hasTag()) {
+			var tag = stack.getTag();
 			if(tag.contains("inventory")) {
 				return getInventory(stack).isEmpty();
 			}
@@ -81,14 +81,14 @@ public abstract class AbstractBackpackItem extends Item {
 		return true;
 	}
 
-	public void bagSlotTick(ItemStack stack, PlayerEntity entity, int slot) {
+	public void bagSlotTick(ItemStack stack, Player entity, int slot) {
 
 	}
 
-	public boolean bagInventoryTick(ItemStack stack, PlayerEntity player, int slot) {
-		if(!player.getWorld().isClient) {
+	public boolean bagInventoryTick(ItemStack stack, Player player, int slot) {
+		if(!player.level().isClientSide) {
 			if(!player.isCreative() && !player.isSpectator() && !isInventoryEmpty(stack)) {
-				BackpackEntity.dropItemBackpack(player, stack.copyAndEmpty());
+				BackpackEntity.dropItemBackpack(player, stack.copyAndClear());
 				return false;
 			}
 		}
@@ -99,7 +99,7 @@ public abstract class AbstractBackpackItem extends Item {
 		public static IGridContainerRule DEFAULT = new IGridContainerRule() {
 
 			@Override
-			public Slot createSlotFor(Inventory inventory, int index, int x, int y) {
+			public Slot createSlotFor(Container inventory, int index, int x, int y) {
 				return new Slot(inventory, index, x, y);
 			}
 
@@ -109,7 +109,7 @@ public abstract class AbstractBackpackItem extends Item {
 			}
 		};
 
-		public Slot createSlotFor(Inventory inventory, int index, int x, int y);
+		public Slot createSlotFor(Container inventory, int index, int x, int y);
 
 		public int getQuickSlotPriority(ItemStack item);
 	}

@@ -1,33 +1,33 @@
 package com.diamssword.greenresurgence.gui.components;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
 import io.wispforest.owo.util.pond.OwoEntityRenderDispatcherExtension;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.RotationAxis;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 import org.w3c.dom.Element;
 
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.world.entity.player.Player;
 
 public class PlayerComponent extends BaseComponent {
 
 	protected final EntityRenderDispatcher dispatcher;
-	protected final VertexConsumerProvider.Immediate entityBuffers;
-	protected final PlayerEntity entity;
+	protected final MultiBufferSource.BufferSource entityBuffers;
+	protected final Player entity;
 
 	protected double zoom = 0;
 	protected float xOffsetFactor;
@@ -38,13 +38,13 @@ public class PlayerComponent extends BaseComponent {
 	protected boolean scaleToFit = false;
 	protected int rotation = 0;
 	protected boolean showNametag = false;
-	protected Consumer<MatrixStack> transform = matrixStack -> {
+	protected Consumer<PoseStack> transform = matrixStack -> {
 	};
 
-	protected PlayerComponent(Sizing sizing, PlayerEntity entity) {
-		final var client = MinecraftClient.getInstance();
+	protected PlayerComponent(Sizing sizing, Player entity) {
+		final var client = Minecraft.getInstance();
 		this.dispatcher = client.getEntityRenderDispatcher();
-		this.entityBuffers = client.getBufferBuilders().getEntityVertexConsumers();
+		this.entityBuffers = client.renderBuffers().bufferSource();
 
 		this.entity = entity;
 
@@ -52,7 +52,7 @@ public class PlayerComponent extends BaseComponent {
 	}
 
 	protected PlayerComponent(Sizing sizing) {
-		this(sizing, new OtherClientPlayerEntity(MinecraftClient.getInstance().world, MinecraftClient.getInstance().player.getGameProfile()) {
+		this(sizing, new RemotePlayer(Minecraft.getInstance().level, Minecraft.getInstance().player.getGameProfile()) {
 			@Override
 			public boolean isSpectator() {
 				return false;
@@ -99,46 +99,46 @@ public class PlayerComponent extends BaseComponent {
 
 	@Override
 	public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 
 		matrices.translate(x + this.width / 2f, y + this.height * 0.6f, 100);
 		var val = 75 * this.scale * Math.max(this.width, this.height) / 64f;
 		val = val + (float) zoom;
 		matrices.scale(val, -val, 75 * this.scale);
 
-		matrices.translate(0, (entity.getHeight() / -2f) + xOffsetFactor, 0);
+		matrices.translate(0, (entity.getBbHeight() / -2f) + xOffsetFactor, 0);
 
 		this.transform.accept(matrices);
 
 		if(this.lookAtCursor) {
 			float xRotation = (float) Math.toDegrees(Math.atan((mouseY - this.y - this.height / 2f) / 40f));
 			float yRotation = (float) Math.toDegrees(Math.atan((mouseX - this.x - this.width / 2f) / 40f));
-			this.entity.prevHeadYaw = -yRotation;
-			this.entity.prevYaw = -yRotation;
-			this.entity.prevPitch = xRotation * .65f;
+			this.entity.yHeadRotO = -yRotation;
+			this.entity.yRotO = -yRotation;
+			this.entity.xRotO = xRotation * .65f;
 
 			// We make sure the xRotation never becomes 0, as the lighting otherwise becomes very unhappy
 			if(xRotation == 0) xRotation = .1f;
-			matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(xRotation * .15f));
-			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yRotation * .15f));
+			matrices.mulPose(Axis.XP.rotationDegrees(xRotation * .15f));
+			matrices.mulPose(Axis.YP.rotationDegrees(yRotation * .15f));
 		} else {
-			matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(35));
-			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-45 + this.mouseRotation));
+			matrices.mulPose(Axis.XP.rotationDegrees(35));
+			matrices.mulPose(Axis.YP.rotationDegrees(-45 + this.mouseRotation));
 		}
-		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(rotation));
+		matrices.mulPose(Axis.YP.rotationDegrees(rotation));
 		var dispatcher = (OwoEntityRenderDispatcherExtension) this.dispatcher;
 		dispatcher.owo$setCounterRotate(true);
 		dispatcher.owo$setShowNametag(this.showNametag);
 
 		RenderSystem.setShaderLights(new Vector3f(.15f, 1, 0), new Vector3f(.15f, -1, 0));
-		this.dispatcher.setRenderShadows(false);
-		this.dispatcher.render(this.entity, 0, 0, 0, 0, 0, matrices, this.entityBuffers, LightmapTextureManager.MAX_LIGHT_COORDINATE);
-		this.dispatcher.setRenderShadows(true);
-		this.entityBuffers.draw();
-		DiffuseLighting.enableGuiDepthLighting();
+		this.dispatcher.setRenderShadow(false);
+		this.dispatcher.render(this.entity, 0, 0, 0, 0, 0, matrices, this.entityBuffers, LightTexture.FULL_BRIGHT);
+		this.dispatcher.setRenderShadow(true);
+		this.entityBuffers.endBatch();
+		Lighting.setupFor3DItems();
 
-		matrices.pop();
+		matrices.popPose();
 
 		dispatcher.owo$setCounterRotate(false);
 		dispatcher.owo$setShowNametag(true);
@@ -156,7 +156,7 @@ public class PlayerComponent extends BaseComponent {
 		}
 	}
 
-	public PlayerEntity entity() {
+	public Player entity() {
 		return this.entity;
 	}
 
@@ -196,8 +196,8 @@ public class PlayerComponent extends BaseComponent {
 		this.scaleToFit = scaleToFit;
 
 		if(scaleToFit) {
-			float xScale = .6f / entity.getWidth();
-			float yScale = .6f / entity.getHeight();
+			float xScale = .6f / entity.getBbWidth();
+			float yScale = .6f / entity.getBbHeight();
 
 			this.scale(Math.min(xScale, yScale));
 		}
@@ -209,12 +209,12 @@ public class PlayerComponent extends BaseComponent {
 		return this.scaleToFit;
 	}
 
-	public PlayerComponent transform(Consumer<MatrixStack> transform) {
+	public PlayerComponent transform(Consumer<PoseStack> transform) {
 		this.transform = transform;
 		return this;
 	}
 
-	public Consumer<MatrixStack> transform() {
+	public Consumer<PoseStack> transform() {
 		return transform;
 	}
 

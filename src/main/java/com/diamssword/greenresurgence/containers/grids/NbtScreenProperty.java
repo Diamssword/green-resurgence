@@ -1,34 +1,34 @@
 package com.diamssword.greenresurgence.containers.grids;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 
 public class NbtScreenProperty {
 
-	private NbtCompound nbt;
+	private CompoundTag nbt;
 
-	public NbtScreenProperty(NbtCompound nbt) {
+	public NbtScreenProperty(CompoundTag nbt) {
 		this.nbt = nbt;
 	}
 
 	public NbtScreenProperty() {
-		this.nbt = new NbtCompound();
+		this.nbt = new CompoundTag();
 	}
 
-	public NbtCompound get() {
+	public CompoundTag get() {
 		return nbt;
 	}
 
-	public void set(NbtCompound nbt) {
+	public void set(CompoundTag nbt) {
 		this.nbt = nbt;
 	}
 
 
-	public static void serializer(PacketByteBuf write, NbtScreenProperty val) {
+	public static void serializer(FriendlyByteBuf write, NbtScreenProperty val) {
 		write.writeNbt(val.nbt);
 	}
 
-	public static NbtScreenProperty unserializer(PacketByteBuf read) {
+	public static NbtScreenProperty unserializer(FriendlyByteBuf read) {
 		return new NbtScreenProperty(read.readNbt());
 	}
 

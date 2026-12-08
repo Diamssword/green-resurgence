@@ -6,12 +6,6 @@ import com.diamssword.greenresurgence.systems.equipement.EquipmentSkins;
 import com.diamssword.greenresurgence.systems.equipement.Equipments;
 import com.diamssword.greenresurgence.systems.equipement.IEquipmentDef;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
-import net.minecraft.client.item.TooltipData;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.Util;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -22,26 +16,32 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.Util;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public class EquipmentSkinItem extends EquipmentUpgradeItem implements GeoItem {
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 	public static Function<Boolean, Object> ProviderFunction;
 	private final Supplier<Object> renderProvider = GeoItem.makeRenderer(this);
 
-	private static final BiConsumer<Item, ItemGroup.Entries> generator = (i, e) -> {
+	private static final BiConsumer<Item, CreativeModeTab.Output> generator = (i, e) -> {
 		EquipmentSkins.skins.keySet().forEach(c -> {
 			var st = new ItemStack(i, 1);
-			st.getOrCreateNbt().putString("skin", c);
-			e.add(st);
+			st.getOrCreateTag().putString("skin", c);
+			e.accept(st);
 		});
 	};
 
 	@Override
-	public Optional<TooltipData> getTooltipData(ItemStack stack) {
+	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
 		var skin = getSkin(stack);
 		if(!skin.isBlank())
 			return Optional.of(new EquipmentSkinTooltipData(skin));
-		return super.getTooltipData(stack);
+		return super.getTooltipImage(stack);
 	}
 
 	public EquipmentSkinItem() {
@@ -49,8 +49,8 @@ public class EquipmentSkinItem extends EquipmentUpgradeItem implements GeoItem {
 	}
 
 	public static String getSkin(ItemStack stack) {
-		if(stack.hasNbt()) {
-			return stack.getNbt().getString("skin");
+		if(stack.hasTag()) {
+			return stack.getTag().getString("skin");
 		}
 		return "";
 	}
@@ -62,12 +62,12 @@ public class EquipmentSkinItem extends EquipmentUpgradeItem implements GeoItem {
 	}
 
 	@Override
-	public Text getName(ItemStack stack) {
+	public Component getName(ItemStack stack) {
 		String skin = getSkin(stack);
 		if(skin.isEmpty()) {
 			skin = "empty";
 		}
-		return Text.translatable(this.getTranslationKey(stack)).append(Text.literal(" (")).append(Text.translatable(Util.createTranslationKey("skin", GreenResurgence.asRessource(skin)))).append(Text.literal(")"));
+		return Component.translatable(this.getDescriptionId(stack)).append(Component.literal(" (")).append(Component.translatable(Util.makeDescriptionId("skin", GreenResurgence.asRessource(skin)))).append(Component.literal(")"));
 	}
 
 	@Override

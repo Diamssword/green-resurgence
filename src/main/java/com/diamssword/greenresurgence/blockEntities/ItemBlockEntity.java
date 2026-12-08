@@ -3,27 +3,27 @@ package com.diamssword.greenresurgence.blockEntities;
 import com.diamssword.greenresurgence.blocks.ItemBlock;
 import com.diamssword.greenresurgence.containers.grids.GridContainer;
 import com.diamssword.greenresurgence.network.GuiPackets;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class ItemBlockEntity extends BlockEntity implements IGuiPacketReceiver {
-	protected Vec3d rotation = Vec3d.ZERO;
-	protected Vec3d position = Vec3d.ZERO;
+	protected Vec3 rotation = Vec3.ZERO;
+	protected Vec3 position = Vec3.ZERO;
 	private boolean lightOffset = false;
 	protected double size = 10;
 	private ItemStack item = new ItemStack(Items.APPLE);
@@ -34,7 +34,7 @@ public class ItemBlockEntity extends BlockEntity implements IGuiPacketReceiver {
 	}
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
+	public void saveAdditional(CompoundTag nbt) {
 		// Save the current value of the number to the nbt
 		nbt.putDouble("positionX", position.x);
 		nbt.putDouble("positionY", position.y);
@@ -43,75 +43,75 @@ public class ItemBlockEntity extends BlockEntity implements IGuiPacketReceiver {
 		nbt.putDouble("rotationY", rotation.y);
 		nbt.putDouble("rotationZ", rotation.z);
 		nbt.putBoolean("lightOffset", lightOffset);
-		nbt.put("item", item.writeNbt(new NbtCompound()));
+		nbt.put("item", item.save(new CompoundTag()));
 		nbt.putDouble("size", size);
 		if(this.baseDir == null) {
-			if(this.getCachedState().getProperties().contains(Properties.HORIZONTAL_FACING)) {
-				this.baseDir = this.getCachedState().get(Properties.HORIZONTAL_FACING);
+			if(this.getBlockState().getProperties().contains(BlockStateProperties.HORIZONTAL_FACING)) {
+				this.baseDir = this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
 			}
 		}
-		if(this.baseDir != null) {nbt.putInt("baseDir", this.baseDir.getId());}
-		super.writeNbt(nbt);
+		if(this.baseDir != null) {nbt.putInt("baseDir", this.baseDir.get3DDataValue());}
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
 
-		if(nbt.contains("baseDir")) {this.baseDir = Direction.byId(nbt.getInt("baseDir"));} else {
-			if(this.getCachedState().getProperties().contains(Properties.HORIZONTAL_FACING)) {
-				this.baseDir = this.getCachedState().get(Properties.HORIZONTAL_FACING);
-				this.markDirty();
+		if(nbt.contains("baseDir")) {this.baseDir = Direction.from3DDataValue(nbt.getInt("baseDir"));} else {
+			if(this.getBlockState().getProperties().contains(BlockStateProperties.HORIZONTAL_FACING)) {
+				this.baseDir = this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+				this.setChanged();
 			}
 		}
-		position = new Vec3d(nbt.getDouble("positionX"), nbt.getDouble("positionY"), nbt.getDouble("positionZ"));
-		rotation = new Vec3d(nbt.getDouble("rotationX"), nbt.getDouble("rotationY"), nbt.getDouble("rotationZ"));
+		position = new Vec3(nbt.getDouble("positionX"), nbt.getDouble("positionY"), nbt.getDouble("positionZ"));
+		rotation = new Vec3(nbt.getDouble("rotationX"), nbt.getDouble("rotationY"), nbt.getDouble("rotationZ"));
 		lightOffset = nbt.getBoolean("lightOffset");
 		size = Math.max(1, nbt.getDouble("size"));
 		if(nbt.contains("item")) {
-			item = ItemStack.fromNbt(nbt.getCompound("item"));
+			item = ItemStack.of(nbt.getCompound("item"));
 
 		}
-		if(this.world != null && !this.world.isClient) {
+		if(this.level != null && !this.level.isClientSide) {
 			rotateStates();
 		}
 	}
 
-	public void receiveGuiPacket(PlayerEntity player, GuiPackets.GuiTileValue msg) {
+	public void receiveGuiPacket(Player player, GuiPackets.GuiTileValue msg) {
 		if(!player.isCreative())
 			return;
 		var pos = this.getPosition();
 		var rot = this.getRotation();
 		switch(msg.key()) {
-			case "posX" -> this.setPosition(new Vec3d(msg.asDouble(), pos.y, pos.z));
-			case "posY" -> this.setPosition(new Vec3d(pos.x, msg.asDouble(), pos.z));
-			case "posZ" -> this.setPosition(new Vec3d(pos.x, pos.y, msg.asDouble()));
-			case "rotX" -> this.setRotation(new Vec3d(msg.asDouble(), rot.y, rot.z));
-			case "rotY" -> this.setRotation(new Vec3d(rot.x, msg.asDouble(), rot.z));
-			case "rotZ" -> this.setRotation(new Vec3d(rot.x, rot.y, msg.asDouble()));
+			case "posX" -> this.setPosition(new Vec3(msg.asDouble(), pos.y, pos.z));
+			case "posY" -> this.setPosition(new Vec3(pos.x, msg.asDouble(), pos.z));
+			case "posZ" -> this.setPosition(new Vec3(pos.x, pos.y, msg.asDouble()));
+			case "rotX" -> this.setRotation(new Vec3(msg.asDouble(), rot.y, rot.z));
+			case "rotY" -> this.setRotation(new Vec3(rot.x, msg.asDouble(), rot.z));
+			case "rotZ" -> this.setRotation(new Vec3(rot.x, rot.y, msg.asDouble()));
 			case "size" -> this.setSize(msg.asDouble());
 			case "light" -> this.setLightOffset(msg.asInt() == 1);
 			case "collision" -> {
-				BlockState st = getWorld().getBlockState(msg.pos());
-				getWorld().setBlockState(msg.pos(), st.with(ItemBlock.COLLISION, msg.asInt() == 1));
+				BlockState st = getLevel().getBlockState(msg.pos());
+				getLevel().setBlockAndUpdate(msg.pos(), st.setValue(ItemBlock.COLLISION, msg.asInt() == 1));
 			}
 		}
 	}
 
-	public Vec3d getRotation() {
+	public Vec3 getRotation() {
 		return rotation;
 	}
 
-	public void setRotation(Vec3d rotation) {
+	public void setRotation(Vec3 rotation) {
 		this.rotation = rotation;
 		saveAndUpdate();
 	}
 
-	public Vec3d getPosition() {
+	public Vec3 getPosition() {
 		return position;
 	}
 
-	public void setPosition(Vec3d position) {
+	public void setPosition(Vec3 position) {
 		this.position = position;
 		saveAndUpdate();
 	}
@@ -135,48 +135,48 @@ public class ItemBlockEntity extends BlockEntity implements IGuiPacketReceiver {
 	}
 
 	public GridContainer getContainer() {
-		SimpleInventory inv = new SimpleInventory(this.getItem());
+		SimpleContainer inv = new SimpleContainer(this.getItem());
 		inv.addListener((c) -> {
-			this.setItem(c.getStack(0));
+			this.setItem(c.getItem(0));
 		});
 		return new GridContainer("container", inv, 1, 1);
 	}
 
 	@Nullable
 	@Override
-	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return BlockEntityUpdateS2CPacket.create(this);
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
 	@Override
-	public NbtCompound toInitialChunkDataNbt() {
-		return createNbt();
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
 	}
 
 	protected void saveAndUpdate() {
-		this.markDirty();
-		if(this.world instanceof ServerWorld sw) {sw.getChunkManager().markForUpdate(pos);}
+		this.setChanged();
+		if(this.level instanceof ServerLevel sw) {sw.getChunkSource().blockChanged(worldPosition);}
 	}
 
 	private void rotateStates() {
 
-		if(this.getCachedState().getProperties().contains(Properties.HORIZONTAL_FACING)) {
-			Direction newDir = this.getCachedState().get(Properties.HORIZONTAL_FACING);
+		if(this.getBlockState().getProperties().contains(BlockStateProperties.HORIZONTAL_FACING)) {
+			Direction newDir = this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
 			var p = this.getPosition();
 			var p1 = this.getRotation();
 			if(this.baseDir.getOpposite() == newDir) {
-				this.setPosition(new Vec3d(-p.getX(), p.getY(), -p.getZ()));
-				this.setRotation(new Vec3d(p1.x, p1.y + 180, p1.z));
+				this.setPosition(new Vec3(-p.x(), p.y(), -p.z()));
+				this.setRotation(new Vec3(p1.x, p1.y + 180, p1.z));
 				this.baseDir = newDir;
 				saveAndUpdate();
-			} else if(this.baseDir.rotateYClockwise() == newDir) {
-				this.setPosition(new Vec3d(-p.getZ(), p.getY(), p.getX()));
-				this.setRotation(new Vec3d(p1.x, p1.y - 90, p1.z));
+			} else if(this.baseDir.getClockWise() == newDir) {
+				this.setPosition(new Vec3(-p.z(), p.y(), p.x()));
+				this.setRotation(new Vec3(p1.x, p1.y - 90, p1.z));
 				this.baseDir = newDir;
 				saveAndUpdate();
-			} else if(this.baseDir.rotateYCounterclockwise() == newDir) {
-				this.setPosition(new Vec3d(p.getZ(), p.getY(), -p.getX()));
-				this.setRotation(new Vec3d(p1.x, p1.y + 90, p1.z));
+			} else if(this.baseDir.getCounterClockWise() == newDir) {
+				this.setPosition(new Vec3(p.z(), p.y(), -p.x()));
+				this.setRotation(new Vec3(p1.x, p1.y + 90, p1.z));
 				this.baseDir = newDir;
 				saveAndUpdate();
 			}

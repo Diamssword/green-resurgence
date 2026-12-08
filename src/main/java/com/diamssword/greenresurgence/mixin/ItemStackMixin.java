@@ -2,11 +2,11 @@ package com.diamssword.greenresurgence.mixin;
 
 import com.diamssword.greenresurgence.systems.equipement.IUpgradableEquipment;
 import com.diamssword.greenresurgence.systems.equipement.utils.StackEquipmentHolder;
-import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 import java.util.function.Function;
+import net.minecraft.world.item.ItemStack;
 
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin implements StackEquipmentHolder {

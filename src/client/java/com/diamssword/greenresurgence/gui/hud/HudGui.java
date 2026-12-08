@@ -1,6 +1,7 @@
 package com.diamssword.greenresurgence.gui.hud;
 
 import com.diamssword.greenresurgence.GreenResurgence;
+import com.diamssword.greenresurgence.compat.DiegesisState;
 import com.diamssword.greenresurgence.containers.player.CustomPlayerInventory;
 import com.diamssword.greenresurgence.gui.components.SubScreenLayout;
 import com.diamssword.greenresurgence.gui.components.hud.*;
@@ -15,21 +16,20 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.Arm;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.world.GameMode;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 
 public class HudGui extends BaseUIModelScreen<FlowLayout> {
 	private FlowLayout root;
@@ -42,15 +42,15 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 	}
 
 	private boolean hideBars() {
-		return !this.client.interactionManager.hasStatusBars();
+		return !this.minecraft.gameMode.canHurtPlayer();
 	}
 
-	private PlayerEntity getCameraPlayer() {
-		return !(this.client.getCameraEntity() instanceof PlayerEntity) ? null : (PlayerEntity) this.client.getCameraEntity();
+	private Player getCameraPlayer() {
+		return !(this.minecraft.getCameraEntity() instanceof Player) ? null : (Player) this.minecraft.getCameraEntity();
 	}
 
 	private LivingEntity getRiddenEntity() {
-		PlayerEntity playerEntity = this.getCameraPlayer();
+		Player playerEntity = this.getCameraPlayer();
 		if(playerEntity != null) {
 			Entity entity = playerEntity.getVehicle();
 			if(entity == null) {
@@ -76,7 +76,7 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 		if(effSub != null) {
 			effectInstance.build(effSub.getRoot());
 			tickers.add(() -> {
-				if(MinecraftClient.getInstance().currentScreen instanceof PlayerInventoryGui) {
+				if(Minecraft.getInstance().screen instanceof PlayerInventoryGui) {
 					effSub.hidden(true);
 				} else {
 					effSub.hidden(false);
@@ -86,26 +86,26 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 		}
 		attachWithTicker(IconComponent.class, "infectionIcon", (c) -> {
 			c.color(HoloPanels.getCurrentStyle().getHightlightColor().solid());
-			var man = this.client.player.getComponent(Components.PLAYER_DATA).healthManager;
+			var man = this.minecraft.player.getComponent(Components.PLAYER_DATA).healthManager;
 			c.hidden(man.getContaminationAmount() <= 0);
 
 		});
 		attachWithTicker(LabelComponent.class, "infectionText", (l) -> {
-			if(this.client.player != null) {
-				var man = this.client.player.getComponent(Components.PLAYER_DATA).healthManager;
+			if(this.minecraft.player != null) {
+				var man = this.minecraft.player.getComponent(Components.PLAYER_DATA).healthManager;
 				l.color(Color.ofArgb(HoloPanels.getCurrentStyle().getHightlightColor().solid()));
 				if(man.getContaminationAmount() <= 0)
-					l.text(Text.literal(""));
+					l.text(net.minecraft.network.chat.Component.literal(""));
 				else {
 					int scale = (int) ((man.getContaminationAmount() / man.getMaxContaminationAmount()) * 100);
-					l.text(Text.literal(scale + "%"));
+					l.text(net.minecraft.network.chat.Component.literal(scale + "%"));
 				}
 			}
 		});
 		attachWithTicker(HealthIconComponent.class, "health", (h) -> {
-			if(this.client.player != null) {
-				h.animateForHealth(this.client.player);
-				h.animateForShield(this.client.player);
+			if(this.minecraft.player != null) {
+				h.animateForHealth(this.minecraft.player);
+				h.animateForShield(this.minecraft.player);
 			}
 			h.hidden(hideBars());
 		});
@@ -121,7 +121,7 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 			if(l.hasParent()) {
 				if(rid != null) {
 					l.parent().sizing(Sizing.content());
-					l.text(Text.literal("x" + (int) Math.floor(rid.getHealth())));
+					l.text(net.minecraft.network.chat.Component.literal("x" + (int) Math.floor(rid.getHealth())));
 					if(savedMountSurface != null)
 						l.parent().surface(savedMountSurface);
 				} else {
@@ -134,16 +134,16 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 
 		});
 		attachWithTicker(HoloBarComponent.class, "mountJump", h -> {
-			h.setFillPercent(this.client.player.getMountJumpStrength());
-			h.hidden(this.client.player.getJumpingMount() == null);
+			h.setFillPercent(this.minecraft.player.getJumpRidingScale());
+			h.hidden(this.minecraft.player.jumpableVehicle() == null);
 		});
 		attachWithTicker(HoloBarComponent.class, "air", (h) -> {
-			var p = this.client.player.getAir() / (float) this.client.player.getMaxAir();
+			var p = this.minecraft.player.getAirSupply() / (float) this.minecraft.player.getMaxAirSupply();
 			h.setFillPercent(p);
 			h.hidden(hideBars() || p >= 1);
 		});
 		attachWithTicker(HoloBarComponent.class, "stamina", (h) -> {
-			var dt = this.client.player.getComponent(Components.PLAYER_DATA);
+			var dt = this.minecraft.player.getComponent(Components.PLAYER_DATA);
 			var p = dt.healthManager.getEnergyAmount() / dt.healthManager.getMaxEnergyAmount();
 			//System.out.println(p);
 			h.animateFillPercent((float) p);
@@ -152,65 +152,65 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 		});
 		attachWithTicker(ItemTooltipComponent.class, "heldtooltip", h -> {
 			h.tick();
-			h.hidden(this.client.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR);
+			h.hidden(this.minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR);
 		});
 		attachWithTicker(HotbarComponent.class, "hotbar", (h) -> {
-			h.hidden(this.client.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR);
-			var max = CustomPlayerInventory.getHotbarSlotCount(this.client.player);
-			var ls = DefaultedList.ofSize(max, ItemStack.EMPTY);
-			var inv = CustomPlayerInventory.getSurvivalInventory(this.client.player);
+			h.hidden(this.minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR || DiegesisState.isInStation());
+			var max = CustomPlayerInventory.getHotbarSlotCount(this.minecraft.player);
+			var ls = NonNullList.withSize(max, ItemStack.EMPTY);
+			var inv = CustomPlayerInventory.getSurvivalInventory(this.minecraft.player);
 			for(int i = 0; i < max; i++) {
-				ls.set(i, inv.getHotBar().getStack(i));
+				ls.set(i, inv.getHotBar().getItem(i));
 			}
 			var b = max != h.getSize();
 			h.setStacks(ls);
 
 
-			h.setSelected(client.player.getInventory().selectedSlot);
+			h.setSelected(minecraft.player.getInventory().selected);
 			if(b) {
 				root.onChildMutated(h);
-				this.resize(client, 0, 0);
-				this.resize(client, client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
+				this.resize(minecraft, 0, 0);
+				this.resize(minecraft, minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight());
 			}
 		});
 		attachWithTicker(SingleSlotComponent.class, "offhandleft", h -> {
-			h.hidden(this.client.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR);
-			var ind = client.player.getMainArm().getOpposite() != Arm.LEFT;
+			h.hidden(this.minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR);
+			var ind = minecraft.player.getMainArm().getOpposite() != HumanoidArm.LEFT;
 			h.setIndicatorMode(ind);
-			var st = client.player.getOffHandStack();
+			var st = minecraft.player.getOffhandItem();
 
 			if(!ind)
 				h.hidden(st.isEmpty());
 			h.setStacks(st);
 		});
 		attachWithTicker(SingleSlotComponent.class, "offhandright", h -> {
-			h.hidden(this.client.interactionManager.getCurrentGameMode() == GameMode.SPECTATOR);
-			var ind = client.player.getMainArm().getOpposite() != Arm.RIGHT;
+			h.hidden(this.minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR);
+			var ind = minecraft.player.getMainArm().getOpposite() != HumanoidArm.RIGHT;
 			h.setIndicatorMode(ind);
-			var st = client.player.getOffHandStack();
+			var st = minecraft.player.getOffhandItem();
 
 			if(!ind)
 				h.hidden(st.isEmpty());
 			h.setStacks(st);
 		});
 		attachWithTicker(IconComponent.class, "armorIcon", (h) -> {
-			var arm = client.player.getArmor();
+			var arm = minecraft.player.getArmorValue();
 			h.color(HoloPanels.getCurrentStyle().getHightlightColor().solid());
 			h.hidden(hideBars() || arm <= 0);
 		});
 		attachWithTicker(LabelComponent.class, "armorText", (h) -> {
-			var arm = client.player.getArmor();
+			var arm = minecraft.player.getArmorValue();
 			h.color(Color.ofArgb(HoloPanels.getCurrentStyle().getHightlightColor().solid()));
 			if(!hideBars() && arm > 0) {
-				h.text(Text.literal(arm + ""));
+				h.text(net.minecraft.network.chat.Component.literal(arm + ""));
 			} else
-				h.text(Text.literal(""));
+				h.text(net.minecraft.network.chat.Component.literal(""));
 		});
 
 	}
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		super.render(context, mouseX, mouseY, delta); // Draw chat and base GUI
 	}
 

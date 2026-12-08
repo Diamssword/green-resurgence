@@ -1,13 +1,13 @@
 package com.diamssword.greenresurgence.systems.character.customPoses;
 
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.player.Player;
 
 public class BeingCarriedPose implements IPlayerCustomPose {
 
-	private final PlayerEntity player;
+	private final Player player;
 
-	public BeingCarriedPose(PlayerEntity player) {
+	public BeingCarriedPose(Player player) {
 		this.player = player;
 	}
 
@@ -15,12 +15,12 @@ public class BeingCarriedPose implements IPlayerCustomPose {
 	public void tick() {
 
 		var vh = player.getVehicle();
-		if(vh instanceof PlayerEntity pl1) {
+		if(vh instanceof Player pl1) {
 
-			player.bodyYaw = pl1.headYaw;
-			player.prevYaw = pl1.prevYaw;
-			player.setYaw(pl1.getYaw());
-			player.prevBodyYaw = pl1.prevHeadYaw;
+			player.yBodyRot = pl1.yHeadRot;
+			player.yRotO = pl1.yRotO;
+			player.setYRot(pl1.getYRot());
+			player.yBodyRotO = pl1.yHeadRotO;
 
 		}
 	}

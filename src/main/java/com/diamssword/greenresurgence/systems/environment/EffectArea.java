@@ -1,25 +1,24 @@
 package com.diamssword.greenresurgence.systems.environment;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public interface EffectArea {
-	public Box getArea();
+	public AABB getArea();
 
-	public void setArea(Box box);
+	public void setArea(AABB box);
 
 	public String key();
 
-	public void tick(List<PlayerEntity> playerInside, World world);
+	public void tick(List<Player> playerInside, Level world);
 
-	public NbtCompound toNBT();
+	public CompoundTag toNBT();
 
-	public EffectArea fromNBT(NbtCompound nbt);
+	public EffectArea fromNBT(CompoundTag nbt);
 
-	public float contaminationPerTick(Vec3d pos, World world);
+	public float contaminationPerTick(Vec3 pos, Level world);
 }

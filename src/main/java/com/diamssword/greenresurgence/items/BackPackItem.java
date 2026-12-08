@@ -1,7 +1,6 @@
 package com.diamssword.greenresurgence.items;
 
 import com.diamssword.greenresurgence.items.helpers.AbstractBackpackItem;
-import net.minecraft.item.ItemStack;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -9,6 +8,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.world.item.ItemStack;
 
 public class BackPackItem extends AbstractBackpackItem implements GeoItem {
 	private int w, h;
@@ -16,7 +16,7 @@ public class BackPackItem extends AbstractBackpackItem implements GeoItem {
 	private final Supplier<Object> renderProvider = GeoItem.makeRenderer(this);
 	public static Supplier<Object> ProviderFunction;
 
-	public BackPackItem(Settings settings, int w, int h) {
+	public BackPackItem(Properties settings, int w, int h) {
 		super(PackSlot.Backpack, settings);
 		this.w = w;
 		this.h = h;

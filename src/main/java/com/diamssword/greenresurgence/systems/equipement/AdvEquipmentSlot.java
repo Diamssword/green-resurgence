@@ -1,21 +1,21 @@
 package com.diamssword.greenresurgence.systems.equipement;
 
-import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlot;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Provides enum types for several key slots found within an entity {@link net.minecraft.inventory.Inventory}.
+ * Provides enum types for several key slots found within an entity {@link net.minecraft.world.Container}.
  * <p>
  * Each equipment slot has a type, which represents what inventory category it is contained within.
  * The {@code HAND} category covers the mainhand and offhand slots, while the {@code ARMOR} category covers the 4
- * types of armor slots found in {@link net.minecraft.entity.LivingEntity}.
+ * types of armor slots found in {@link net.minecraft.world.entity.LivingEntity}.
  * <p>
- * Each equipment slot contains information on where that slot should be located within a parent {@link net.minecraft.inventory.Inventory}.
+ * Each equipment slot contains information on where that slot should be located within a parent {@link net.minecraft.world.Container}.
  * {@link #getEntitySlotId()} will provide the base slot index a slot should occupy (starting from {@code 0}),
  * while {@link #getOffsetEntitySlotId(int)} will return the same value added to an offset index.
  * <p>
  * An equipment slot can be used to quickly access the item held by an inventory slot in a {@link LivingEntity} through
- * methods such as {@link LivingEntity#getEquippedStack(EquipmentSlot)}, which will return the {@link net.minecraft.item.ItemStack}
+ * methods such as {@link LivingEntity#getEquippedStack(EquipmentSlot)}, which will return the {@link net.minecraft.world.item.ItemStack}
  * held in the entity's inventory slot pointed at by the target slot.
  */
 public enum AdvEquipmentSlot {
@@ -47,7 +47,7 @@ public enum AdvEquipmentSlot {
 
 	AdvEquipmentSlot(AdvEquipmentSlot.Type type, EquipmentSlot parent) {
 		this.type = type;
-		this.entityId = parent.getEntitySlotId();
+		this.entityId = parent.getIndex();
 		this.name = parent.getName();
 		this.parent = parent;
 	}

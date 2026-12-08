@@ -7,23 +7,22 @@ import com.diamssword.greenresurgence.systems.equipement.UpgradeActionContext;
 import com.diamssword.greenresurgence.systems.equipement.utils.TooltipHelper;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
 
 public class RadiusEffect implements IEquipmentEffect {
-	private final StatusEffect effect;
+	private final MobEffect effect;
 	private final float radius;
 	private final String id;
 	private boolean mainOnly = false;
 
-	public RadiusEffect(String id, StatusEffect effect, float radius) {
+	public RadiusEffect(String id, MobEffect effect, float radius) {
 		this.effect = effect;
 		this.radius = radius;
 		this.id = id;
@@ -40,7 +39,7 @@ public class RadiusEffect implements IEquipmentEffect {
 	}
 
 	@Override
-	public void getAttributeModifiers(Multimap<EntityAttribute, EntityAttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
+	public void getAttributeModifiers(Multimap<Attribute, AttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
 
 	}
 
@@ -49,15 +48,15 @@ public class RadiusEffect implements IEquipmentEffect {
 		if(interaction == IEquipmentUpgrade.InteractType.TICK && (!mainOnly || ctx.isMainSlot())) {
 			var m = ctx.getLevel(id).getLevel();
 			getPlayers(ctx.getPlayerSource(), radius).forEach(p -> {
-				p.addStatusEffect(new StatusEffectInstance(effect, 80, (int) m, true, false));
+				p.addEffect(new MobEffectInstance(effect, 80, (int) m, true, false));
 			});
 		}
 	}
 
-	public List<PlayerEntity> getPlayers(PlayerEntity source, float radius) {
-		List<PlayerEntity> list = Lists.<PlayerEntity>newArrayList();
+	public List<Player> getPlayers(Player source, float radius) {
+		List<Player> list = Lists.<Player>newArrayList();
 
-		for(PlayerEntity playerEntity : source.getWorld().getPlayers()) {
+		for(Player playerEntity : source.level().players()) {
 			if(playerEntity != source) {
 				if(playerEntity.distanceTo(source) <= radius) {
 					list.add(playerEntity);
@@ -69,10 +68,10 @@ public class RadiusEffect implements IEquipmentEffect {
 	}
 
 	@Override
-	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Text> tooltip) {
+	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Component> tooltip) {
 		if(slot == AdvEquipmentSlot.MAINHAND || slot == AdvEquipmentSlot.DISPLAY) {
 			if(ctx.getLevel(id).getLevel() > 0) {
-				tooltip.add(TooltipHelper.tooltipEffectWithExtra("radius_effect." + id, ctx.needShowExtra(), TooltipHelper.formatlevel(ctx.getLevel(id).getLevel() + 1), TooltipHelper.formatlevel(ctx.getLevel(id).getLevel() + 1), TooltipHelper.formatlevel(radius)).formatted(Formatting.LIGHT_PURPLE));
+				tooltip.add(TooltipHelper.tooltipEffectWithExtra("radius_effect." + id, ctx.needShowExtra(), TooltipHelper.formatlevel(ctx.getLevel(id).getLevel() + 1), TooltipHelper.formatlevel(ctx.getLevel(id).getLevel() + 1), TooltipHelper.formatlevel(radius)).withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
 		}
 	}

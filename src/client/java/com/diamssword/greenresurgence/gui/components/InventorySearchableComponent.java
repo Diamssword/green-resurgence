@@ -10,28 +10,25 @@ import io.wispforest.owo.ui.core.PositionedRectangle;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
 import org.w3c.dom.Element;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public class InventorySearchableComponent extends BaseComponent {
-    public static final Identifier SLOT_TEXTURE= GreenResurgence.asRessource("textures/gui/slots/slot.png");
+    public static final ResourceLocation SLOT_TEXTURE= GreenResurgence.asRessource("textures/gui/slots/slot.png");
     public final String inventoryId;
     public final String name;
-    private final TextFieldWidget textField;
+    private final EditBox textField;
     protected AnimatableProperty<PositionedRectangle> visibleArea;
     private int regionWidth=18;
     private int regionHeight=18;
@@ -48,18 +45,18 @@ public class InventorySearchableComponent extends BaseComponent {
         this.name=name;
         this.scroller=new ScrollPart(this.width-10,20,10,this.height-20,1);
         this.scroller.onScroll(this::onScroll);
-        textField= new TextFieldWidget(MinecraftClient.getInstance().textRenderer,1,9,this.width,10,Text.empty());
+        textField= new EditBox(Minecraft.getInstance().font,1,9,this.width,10,Component.empty());
         textField.setFocused(true);
         textField.setEditable(true);
-        textField.setDrawsBackground(false);
+        textField.setBordered(false);
 
         this.setSize(width,height);
 
     }
 
-    public Pair<Integer,Integer> getSlotsSize()
+    public Tuple<Integer,Integer> getSlotsSize()
     {
-        return new Pair<>(slotsWidth,slotsHeight);
+        return new Tuple<>(slotsWidth,slotsHeight);
     }
     @Override
     public boolean canFocus(FocusSource source) {
@@ -107,7 +104,7 @@ public class InventorySearchableComponent extends BaseComponent {
     {
         this.inventory=inv;
         this.lastResearch="";
-        this.textField.setText("");
+        this.textField.setValue("");
 
         this.refreshSearch();
     }
@@ -133,7 +130,7 @@ public class InventorySearchableComponent extends BaseComponent {
         if(this.lastResearch.isBlank())
             this.filteredSlots=this.inventory;
         else
-            this.filteredSlots= this.inventory.stream().filter(v->v.getStack().getName().getString().toLowerCase().trim().contains(lastResearch)).toList();
+            this.filteredSlots= this.inventory.stream().filter(v->v.getItem().getHoverName().getString().toLowerCase().trim().contains(lastResearch)).toList();
         this.scroller.lines=Math.max(1,(this.filteredSlots.size()/slotsWidth)-slotsHeight+1);
         refreshSlots();
     }
@@ -168,15 +165,15 @@ public class InventorySearchableComponent extends BaseComponent {
         textField.update(delta,mouseX,mouseY);
 
     }
-    public Text getInventoryName()
+    public Component getInventoryName()
     {
         if(this.name.equals("disabled"))
             return null;
         if(this.inventoryId.equals("player"))
-            return Text.translatable("container.inventory");
+            return Component.translatable("container.inventory");
         else if(this.inventoryId.equals("hotbar") || this.name.isEmpty())
             return null;
-        return Text.translatable(GreenResurgence.ID+".container."+this.name);
+        return Component.translatable(GreenResurgence.ID+".container."+this.name);
     }
     @Override
     public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
@@ -186,8 +183,8 @@ public class InventorySearchableComponent extends BaseComponent {
             RenderSystem.defaultBlendFunc();
         }
 
-        var matrices = context.getMatrices();
-        matrices.push();
+        var matrices = context.pose();
+        matrices.pushPose();
         matrices.translate(x, y, 0);
         matrices.scale(this.width / (float) this.regionWidth, this.height / (float) this.regionHeight, 0);
 
@@ -195,11 +192,11 @@ public class InventorySearchableComponent extends BaseComponent {
 
         int bottomEdge = Math.min(visibleArea.y() + visibleArea.height(), regionHeight);
         int rightEdge = Math.min(visibleArea.x() + visibleArea.width(), regionWidth);
-        Text name=getInventoryName();
+        Component name=getInventoryName();
         if(name!=null)
             context.drawText(name,visibleArea.x(),visibleArea.y(),0.9f,0xffffff);
 
-        context.drawTexture(SLOT_TEXTURE,
+        context.blit(SLOT_TEXTURE,
                 visibleArea.x()-1,
                 visibleArea.y()+19,
                 rightEdge - visibleArea.x()-10,
@@ -214,14 +211,14 @@ public class InventorySearchableComponent extends BaseComponent {
         if (this.blend) {
             RenderSystem.disableBlend();
         }
-        context.drawTexture(SLOT_TEXTURE,textField.getX()-2,textField.getY()-1,2, textField.getHeight(),0,0,2,18,18,18);
-        context.drawTexture(SLOT_TEXTURE,textField.getX(),textField.getY()-1,textField.getWidth()-4, textField.getHeight(),2,0,14,18,18,18);
-        context.drawTexture(SLOT_TEXTURE,textField.getX()+textField.getWidth()-4,textField.getY()-1,2, textField.getHeight(),16,0,2,18,18,18);
+        context.blit(SLOT_TEXTURE,textField.getX()-2,textField.getY()-1,2, textField.getHeight(),0,0,2,18,18,18);
+        context.blit(SLOT_TEXTURE,textField.getX(),textField.getY()-1,textField.getWidth()-4, textField.getHeight(),2,0,14,18,18,18);
+        context.blit(SLOT_TEXTURE,textField.getX()+textField.getWidth()-4,textField.getY()-1,2, textField.getHeight(),16,0,2,18,18,18);
         this.scroller.draw(context);
 
 
         textField.render(context,mouseX,mouseY,delta);
-        matrices.pop();
+        matrices.popPose();
     }
 
     public InventorySearchableComponent visibleArea(PositionedRectangle visibleArea) {
@@ -252,9 +249,9 @@ public class InventorySearchableComponent extends BaseComponent {
     @Override
     public boolean onKeyPress(int keyCode, int scanCode, int modifiers) {
         var v=this.textField.onKeyPress(keyCode,scanCode,modifiers);
-        if(!textField.getText().trim().equals(lastResearch))
+        if(!textField.getValue().trim().equals(lastResearch))
         {
-            lastResearch=textField.getText().toLowerCase().trim();
+            lastResearch=textField.getValue().toLowerCase().trim();
             refreshSearch();
         }
         return v;
@@ -262,9 +259,9 @@ public class InventorySearchableComponent extends BaseComponent {
     @Override
     public boolean onCharTyped(char chr, int modifiers) {
         var v= this.textField.charTyped(chr,modifiers);
-        if(!textField.getText().trim().equals(lastResearch))
+        if(!textField.getValue().trim().equals(lastResearch))
         {
-            lastResearch=textField.getText().toLowerCase().trim();
+            lastResearch=textField.getValue().toLowerCase().trim();
             refreshSearch();
         }
         return v;
@@ -301,16 +298,16 @@ public class InventorySearchableComponent extends BaseComponent {
     }
     public class FalseSlot extends Slot{
         public FalseSlot( int index, int x, int y) {
-            super(new SimpleInventory(ItemStack.EMPTY), index, x, y);
+            super(new SimpleContainer(ItemStack.EMPTY), index, x, y);
         }
-        public ItemStack insertStack(ItemStack stack) {
-            return InventorySearchableComponent.this.inventory.get(0).insertStack(stack);
+        public ItemStack safeInsert(ItemStack stack) {
+            return InventorySearchableComponent.this.inventory.get(0).safeInsert(stack);
         }
-        public ItemStack insertStack(ItemStack stack, int count) {
-            return InventorySearchableComponent.this.inventory.get(0).insertStack(stack,count);
+        public ItemStack safeInsert(ItemStack stack, int count) {
+            return InventorySearchableComponent.this.inventory.get(0).safeInsert(stack,count);
         }
-        public boolean canInsert(ItemStack stack) {
-            return InventorySearchableComponent.this.inventory.get(0).canInsert(stack);
+        public boolean mayPlace(ItemStack stack) {
+            return InventorySearchableComponent.this.inventory.get(0).mayPlace(stack);
         }
     }
     public static InventorySearchableComponent parse(Element element) {

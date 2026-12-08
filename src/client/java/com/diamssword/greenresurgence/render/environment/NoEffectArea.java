@@ -1,11 +1,11 @@
 package com.diamssword.greenresurgence.render.environment;
 
 import com.diamssword.greenresurgence.utils.Utils;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 public class NoEffectArea extends BaseEnvironmentArea {
 
-	public NoEffectArea(String type, NbtCompound tag) {
+	public NoEffectArea(String type, CompoundTag tag) {
 		super(Utils.boxFromNBT(tag.getCompound("box")), type);
 	}
 

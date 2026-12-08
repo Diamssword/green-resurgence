@@ -1,128 +1,135 @@
 package com.diamssword.greenresurgence.genericBlocks;
 
 import com.google.common.collect.ImmutableMap;
-import net.minecraft.block.*;
-import net.minecraft.entity.Entity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.Util;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
-import net.minecraft.world.WorldView;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-public class AllDirectionVine extends Block implements Waterloggable {
-	public static final BooleanProperty WATERLOGGED = Properties.WATERLOGGED;
-	public static final BooleanProperty DOWN = ConnectingBlock.DOWN;
-	public static final BooleanProperty UP = ConnectingBlock.UP;
-	public static final BooleanProperty NORTH = ConnectingBlock.NORTH;
-	public static final BooleanProperty EAST = ConnectingBlock.EAST;
-	public static final BooleanProperty SOUTH = ConnectingBlock.SOUTH;
-	public static final BooleanProperty WEST = ConnectingBlock.WEST;
-	public static final Map<Direction, BooleanProperty> FACING_PROPERTIES = ConnectingBlock.FACING_PROPERTIES
+public class AllDirectionVine extends Block implements SimpleWaterloggedBlock {
+	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+	public static final BooleanProperty DOWN = PipeBlock.DOWN;
+	public static final BooleanProperty UP = PipeBlock.UP;
+	public static final BooleanProperty NORTH = PipeBlock.NORTH;
+	public static final BooleanProperty EAST = PipeBlock.EAST;
+	public static final BooleanProperty SOUTH = PipeBlock.SOUTH;
+	public static final BooleanProperty WEST = PipeBlock.WEST;
+	public static final Map<Direction, BooleanProperty> FACING_PROPERTIES = PipeBlock.PROPERTY_BY_DIRECTION
 			.entrySet()
 			.stream()
 			.collect(Util.toMap());
-	private static final VoxelShape UP_SHAPE = Block.createCuboidShape(0.0, 15.0, 0.0, 16.0, 16.0, 16.0);
-	private static final VoxelShape DOWN_SHAPE = Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 1.0, 16.0);
-	private static final VoxelShape EAST_SHAPE = Block.createCuboidShape(0.0, 0.0, 0.0, 1.0, 16.0, 16.0);
-	private static final VoxelShape WEST_SHAPE = Block.createCuboidShape(15.0, 0.0, 0.0, 16.0, 16.0, 16.0);
-	private static final VoxelShape SOUTH_SHAPE = Block.createCuboidShape(0.0, 0.0, 0.0, 16.0, 16.0, 1.0);
-	private static final VoxelShape NORTH_SHAPE = Block.createCuboidShape(0.0, 0.0, 15.0, 16.0, 16.0, 16.0);
+	private static final VoxelShape UP_SHAPE = Block.box(0.0, 15.0, 0.0, 16.0, 16.0, 16.0);
+	private static final VoxelShape DOWN_SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 1.0, 16.0);
+	private static final VoxelShape EAST_SHAPE = Block.box(0.0, 0.0, 0.0, 1.0, 16.0, 16.0);
+	private static final VoxelShape WEST_SHAPE = Block.box(15.0, 0.0, 0.0, 16.0, 16.0, 16.0);
+	private static final VoxelShape SOUTH_SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 1.0);
+	private static final VoxelShape NORTH_SHAPE = Block.box(0.0, 0.0, 15.0, 16.0, 16.0, 16.0);
 	private final Map<BlockState, VoxelShape> shapesByState;
 	private final GenericBlockSet.Transparency transparency;
 	private final boolean noHitbox;
 	private final float damage;
 
-	public AllDirectionVine(AbstractBlock.Settings settings, GenericBlockSet.GenericBlockProp props) {
+	public AllDirectionVine(BlockBehaviour.Properties settings, GenericBlockSet.GenericBlockProp props) {
 		super(settings);
-		this.setDefaultState(
-				this.stateManager
-						.getDefaultState()
-						.with(UP, Boolean.FALSE)
-						.with(DOWN, Boolean.FALSE)
-						.with(NORTH, Boolean.FALSE)
-						.with(EAST, Boolean.FALSE)
-						.with(SOUTH, Boolean.FALSE)
-						.with(WEST, Boolean.FALSE)
-						.with(WATERLOGGED, false)
+		this.registerDefaultState(
+				this.stateDefinition
+						.any()
+						.setValue(UP, Boolean.FALSE)
+						.setValue(DOWN, Boolean.FALSE)
+						.setValue(NORTH, Boolean.FALSE)
+						.setValue(EAST, Boolean.FALSE)
+						.setValue(SOUTH, Boolean.FALSE)
+						.setValue(WEST, Boolean.FALSE)
+						.setValue(WATERLOGGED, false)
 		);
 		this.noHitbox = !props.solid;
-		this.shapesByState = ImmutableMap.copyOf(this.stateManager.getStates().stream().collect(Collectors.toMap(Function.identity(), AllDirectionVine::getShapeForState)));
+		this.shapesByState = ImmutableMap.copyOf(this.stateDefinition.getPossibleStates().stream().collect(Collectors.toMap(Function.identity(), AllDirectionVine::getShapeForState)));
 		this.transparency = props.transparency;
 		this.damage = props.damage;
 	}
 
-	public void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
+	public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
 		if (damage > 0)
-			entity.damage(world.getDamageSources().cactus(), damage);
+			entity.hurt(world.damageSources().cactus(), damage);
 	}
 
 	private static VoxelShape getShapeForState(BlockState state) {
-		VoxelShape voxelShape = VoxelShapes.empty();
-		if (state.get(UP)) {
+		VoxelShape voxelShape = Shapes.empty();
+		if (state.getValue(UP)) {
 			voxelShape = UP_SHAPE;
 		}
-		if (state.get(DOWN)) {
-			voxelShape = VoxelShapes.union(voxelShape, DOWN_SHAPE);
+		if (state.getValue(DOWN)) {
+			voxelShape = Shapes.or(voxelShape, DOWN_SHAPE);
 		}
-		if (state.get(NORTH)) {
-			voxelShape = VoxelShapes.union(voxelShape, SOUTH_SHAPE);
+		if (state.getValue(NORTH)) {
+			voxelShape = Shapes.or(voxelShape, SOUTH_SHAPE);
 		}
-		if (state.get(SOUTH)) {
-			voxelShape = VoxelShapes.union(voxelShape, NORTH_SHAPE);
-		}
-
-		if (state.get(EAST)) {
-			voxelShape = VoxelShapes.union(voxelShape, WEST_SHAPE);
+		if (state.getValue(SOUTH)) {
+			voxelShape = Shapes.or(voxelShape, NORTH_SHAPE);
 		}
 
-		if (state.get(WEST)) {
-			voxelShape = VoxelShapes.union(voxelShape, EAST_SHAPE);
+		if (state.getValue(EAST)) {
+			voxelShape = Shapes.or(voxelShape, WEST_SHAPE);
 		}
-		return voxelShape.isEmpty() ? VoxelShapes.fullCube() : voxelShape;
+
+		if (state.getValue(WEST)) {
+			voxelShape = Shapes.or(voxelShape, EAST_SHAPE);
+		}
+		return voxelShape.isEmpty() ? Shapes.block() : voxelShape;
 	}
 
 	@Override
-	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		return this.shapesByState.get(state);
 	}
 
 	@Override
-	public boolean isTransparent(BlockState state, BlockView world, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos) {
 		return true;
 	}
 
 	@Override
-	public boolean canPlaceAt(BlockState state, WorldView world, BlockPos pos) {
+	public boolean canSurvive(BlockState state, LevelReader world, BlockPos pos) {
 		return this.hasAdjacentBlocks(this.getPlacementShape(state, world, pos));
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		if (noHitbox)
-			return VoxelShapes.empty();
+			return Shapes.empty();
 		return super.getCollisionShape(state, world, pos, context);
 	}
 
-	public float getAmbientOcclusionLightLevel(BlockState state, BlockView world, BlockPos pos) {
+	public float getShadeBrightness(BlockState state, BlockGetter world, BlockPos pos) {
 		if (transparency == GenericBlockSet.Transparency.UNDEFINED || transparency == GenericBlockSet.Transparency.OPAQUE)
-			return super.getAmbientOcclusionLightLevel(state, world, pos);
+			return super.getShadeBrightness(state, world, pos);
 		return 1.0F;
 	}
 
@@ -134,7 +141,7 @@ public class AllDirectionVine extends Block implements Waterloggable {
 		int i = 0;
 
 		for (BooleanProperty booleanProperty : FACING_PROPERTIES.values()) {
-			if (state.get(booleanProperty)) {
+			if (state.getValue(booleanProperty)) {
 				i++;
 			}
 		}
@@ -142,123 +149,123 @@ public class AllDirectionVine extends Block implements Waterloggable {
 		return i;
 	}
 
-	private boolean shouldHaveSide(BlockView world, BlockPos pos, Direction side) {
-		BlockPos blockPos = pos.offset(side);
+	private boolean shouldHaveSide(BlockGetter world, BlockPos pos, Direction side) {
+		BlockPos blockPos = pos.relative(side);
 		if (shouldConnectTo(world, blockPos, side)) {
 			return true;
 		} else if (side.getAxis() == Direction.Axis.Y) {
 			return false;
 		} else {
 			BooleanProperty booleanProperty = FACING_PROPERTIES.get(side);
-			BlockState blockState = world.getBlockState(pos.up());
-			return blockState.isOf(this) && blockState.get(booleanProperty);
+			BlockState blockState = world.getBlockState(pos.above());
+			return blockState.is(this) && blockState.getValue(booleanProperty);
 		}
 	}
 
-	public static boolean shouldConnectTo(BlockView world, BlockPos pos, Direction direction) {
-		return MultifaceGrowthBlock.canGrowOn(world, direction, pos, world.getBlockState(pos));
+	public static boolean shouldConnectTo(BlockGetter world, BlockPos pos, Direction direction) {
+		return MultifaceBlock.canAttachTo(world, direction, pos, world.getBlockState(pos));
 	}
 
-	private BlockState getPlacementShape(BlockState state, BlockView world, BlockPos pos) {
-		BlockPos blockPos = pos.up();
+	private BlockState getPlacementShape(BlockState state, BlockGetter world, BlockPos pos) {
+		BlockPos blockPos = pos.above();
 		BlockState blockState = null;
 		for (Direction direction : Direction.values()) {
 			BooleanProperty booleanProperty = getFacingProperty(direction);
-			if (state.get(booleanProperty)) {
+			if (state.getValue(booleanProperty)) {
 				boolean bl = this.shouldHaveSide(world, pos, direction);
 				if (!bl) {
 					if (blockState == null) {
 						blockState = world.getBlockState(blockPos);
 					}
 
-					bl = blockState.isOf(this) && blockState.get(booleanProperty);
+					bl = blockState.is(this) && blockState.getValue(booleanProperty);
 				}
 
-				state = state.with(booleanProperty, bl);
+				state = state.setValue(booleanProperty, bl);
 			}
 		}
 		return state;
 	}
 
 	@Override
-	public BlockState getStateForNeighborUpdate(
-			BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos
+	public BlockState updateShape(
+			BlockState state, Direction direction, BlockState neighborState, LevelAccessor world, BlockPos pos, BlockPos neighborPos
 	) {
-		if (state.get(WATERLOGGED)) {
-			world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+		if (state.getValue(WATERLOGGED)) {
+			world.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
 		}
 		BlockState blockState = this.getPlacementShape(state, world, pos);
-		return !this.hasAdjacentBlocks(blockState) ? Blocks.AIR.getDefaultState() : blockState;
+		return !this.hasAdjacentBlocks(blockState) ? Blocks.AIR.defaultBlockState() : blockState;
 	}
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		if (state.get(WATERLOGGED)) {
-			return Fluids.WATER.getStill(false);
+		if (state.getValue(WATERLOGGED)) {
+			return Fluids.WATER.getSource(false);
 		}
 		return super.getFluidState(state);
 	}
 
 	@Override
-	public boolean canReplace(BlockState state, ItemPlacementContext context) {
-		BlockState blockState = context.getWorld().getBlockState(context.getBlockPos());
-		if (context.getStack().getItem() == this.asItem())
+	public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+		BlockState blockState = context.getLevel().getBlockState(context.getClickedPos());
+		if (context.getItemInHand().getItem() == this.asItem())
 			return this.getAdjacentBlockCount(blockState) < FACING_PROPERTIES.size();
-		return super.canReplace(state, context);
+		return super.canBeReplaced(state, context);
 	}
 
 	@Nullable
 	@Override
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
-		BlockState blockState = ctx.getWorld().getBlockState(ctx.getBlockPos());
-		boolean bl = blockState.isOf(this);
-		BlockState blockState2 = bl ? blockState : this.getDefaultState();
-		for (Direction direction : ctx.getPlacementDirections()) {
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		BlockState blockState = ctx.getLevel().getBlockState(ctx.getClickedPos());
+		boolean bl = blockState.is(this);
+		BlockState blockState2 = bl ? blockState : this.defaultBlockState();
+		for (Direction direction : ctx.getNearestLookingDirections()) {
 			BooleanProperty booleanProperty = getFacingProperty(direction);
-			boolean bl2 = bl && blockState.get(booleanProperty);
-			if (!bl2 && this.shouldHaveSide(ctx.getWorld(), ctx.getBlockPos(), direction)) {
-				return blockState2.with(booleanProperty, Boolean.TRUE);
+			boolean bl2 = bl && blockState.getValue(booleanProperty);
+			if (!bl2 && this.shouldHaveSide(ctx.getLevel(), ctx.getClickedPos(), direction)) {
+				return blockState2.setValue(booleanProperty, Boolean.TRUE);
 			}
 		}
-		FluidState fluidState = ctx.getWorld().getFluidState(ctx.getBlockPos());
-		return bl ? blockState2.with(WATERLOGGED, fluidState.getFluid() == Fluids.WATER) : null;
+		FluidState fluidState = ctx.getLevel().getFluidState(ctx.getClickedPos());
+		return bl ? blockState2.setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER) : null;
 	}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(UP, DOWN, NORTH, EAST, SOUTH, WEST, WATERLOGGED);
 	}
 
 	@Override
-	public BlockState rotate(BlockState state, BlockRotation rotation) {
+	public BlockState rotate(BlockState state, Rotation rotation) {
 		switch (rotation) {
 			case CLOCKWISE_180:
-				return state.with(NORTH, state.get(SOUTH))
-						.with(EAST, state.get(WEST))
-						.with(SOUTH, state.get(NORTH))
-						.with(WEST, state.get(EAST));
+				return state.setValue(NORTH, state.getValue(SOUTH))
+						.setValue(EAST, state.getValue(WEST))
+						.setValue(SOUTH, state.getValue(NORTH))
+						.setValue(WEST, state.getValue(EAST));
 			case COUNTERCLOCKWISE_90:
-				return state.with(NORTH, state.get(EAST))
-						.with(EAST, state.get(SOUTH))
-						.with(SOUTH, state.get(WEST))
-						.with(WEST, state.get(NORTH));
+				return state.setValue(NORTH, state.getValue(EAST))
+						.setValue(EAST, state.getValue(SOUTH))
+						.setValue(SOUTH, state.getValue(WEST))
+						.setValue(WEST, state.getValue(NORTH));
 			case CLOCKWISE_90:
-				return state.with(NORTH, state.get(WEST))
-						.with(EAST, state.get(NORTH))
-						.with(SOUTH, state.get(EAST))
-						.with(WEST, state.get(SOUTH));
+				return state.setValue(NORTH, state.getValue(WEST))
+						.setValue(EAST, state.getValue(NORTH))
+						.setValue(SOUTH, state.getValue(EAST))
+						.setValue(WEST, state.getValue(SOUTH));
 			default:
 				return state;
 		}
 	}
 
 	@Override
-	public BlockState mirror(BlockState state, BlockMirror mirror) {
+	public BlockState mirror(BlockState state, Mirror mirror) {
 		switch (mirror) {
 			case LEFT_RIGHT:
-				return state.with(NORTH, state.get(SOUTH)).with(SOUTH, state.get(NORTH));
+				return state.setValue(NORTH, state.getValue(SOUTH)).setValue(SOUTH, state.getValue(NORTH));
 			case FRONT_BACK:
-				return state.with(EAST, state.get(WEST)).with(WEST, state.get(EAST));
+				return state.setValue(EAST, state.getValue(WEST)).setValue(WEST, state.getValue(EAST));
 			default:
 				return super.mirror(state, mirror);
 		}

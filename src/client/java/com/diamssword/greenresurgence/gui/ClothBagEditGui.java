@@ -7,40 +7,40 @@ import com.diamssword.greenresurgence.network.GuiPackets;
 import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
 
 public class ClothBagEditGui extends BaseUIModelScreen<FlowLayout> {
 
-	public NbtCompound itemData = new NbtCompound();
-	public NbtCompound changedData = new NbtCompound();
+	public CompoundTag itemData = new CompoundTag();
+	public CompoundTag changedData = new CompoundTag();
 
 	public ClothBagEditGui() {
 		super(FlowLayout.class, BaseUIModelScreen.DataSource.asset(GreenResurgence.asRessource("edit_cloth_bag_gui")));
-		this.client = MinecraftClient.getInstance();
+		this.minecraft = Minecraft.getInstance();
 		updateStack();
 
 
 	}
 
 	@Override
-	public void close() {
+	public void onClose() {
 		if(!changedData.isEmpty())
 			Channels.MAIN.clientHandle().send(new GuiPackets.ItemStackValue(changedData));
-		super.close();
+		super.onClose();
 	}
 
 	private void updateStack() {
-		var ne = new NbtCompound();
-		var st = this.client.player.getMainHandStack();
+		var ne = new CompoundTag();
+		var st = this.minecraft.player.getMainHandItem();
 		if(st.getItem() instanceof ClothBagItem)
-			ne = st.getOrCreateSubNbt("cloth");
+			ne = st.getOrCreateTagElement("cloth");
 
 		itemData = ne;
-		if(this.client.world.getTime() % 20 == 0) {
+		if(this.minecraft.level.getGameTime() % 20 == 0) {
 			if(!changedData.isEmpty()) {
 				Channels.MAIN.clientHandle().send(new GuiPackets.ItemStackValue(changedData));
-				changedData = new NbtCompound();
+				changedData = new CompoundTag();
 			}
 		}
 	}
@@ -53,13 +53,13 @@ public class ClothBagEditGui extends BaseUIModelScreen<FlowLayout> {
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if(this.client.options.inventoryKey.matchesKey(keyCode, scanCode)) {
+		if(this.minecraft.options.keyInventory.matches(keyCode, scanCode)) {
 			return true;
 		}
 		return super.keyPressed(keyCode, scanCode, modifiers);
@@ -68,20 +68,20 @@ public class ClothBagEditGui extends BaseUIModelScreen<FlowLayout> {
 	@Override
 	protected void build(FlowLayout root) {
 		var nameB = root.childById(TextBoxComponent.class, "in_coll");
-		nameB.setText(itemData.getString("collections"));
-		nameB.setCursorToStart();
+		nameB.setValue(itemData.getString("collections"));
+		nameB.moveCursorToStart();
 		nameB.onChanged().subscribe(e -> {
 			changedData.putString("collections", e);
 		});
 		var potionB = root.childById(TextBoxComponent.class, "in_niv");
-		potionB.setText(itemData.getString("levels"));
-		potionB.setCursorToStart();
+		potionB.setValue(itemData.getString("levels"));
+		potionB.moveCursorToStart();
 		potionB.onChanged().subscribe(e -> {
 			changedData.putString("levels", e);
 		});
 		var typeF = root.childById(TextBoxComponent.class, "in_type");
-		typeF.setText(itemData.getString("layers"));
-		typeF.setCursorToStart();
+		typeF.setValue(itemData.getString("layers"));
+		typeF.moveCursorToStart();
 		typeF.onChanged().subscribe(e -> {
 			changedData.putString("layers", e);
 		});

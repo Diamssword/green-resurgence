@@ -1,6 +1,6 @@
 package com.diamssword.greenresurgence.systems.equipement;
 
-import net.minecraft.item.Item;
+import net.minecraft.world.item.Item;
 
 public interface IEquipmentDef {
 	String getEquipmentType();

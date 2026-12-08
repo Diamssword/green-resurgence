@@ -14,14 +14,14 @@ import com.diamssword.greenresurgence.systems.lootables.LootablesReloader;
 import io.wispforest.owo.network.OwoNetChannel;
 import io.wispforest.owo.network.serialization.PacketBufSerializer;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.core.Vec3i;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class Channels {
-	public static final OwoNetChannel MAIN = OwoNetChannel.create(new Identifier(GreenResurgence.ID, "main"));
+	public static final OwoNetChannel MAIN = OwoNetChannel.create(new ResourceLocation(GreenResurgence.ID, "main"));
 
 	public static void initialize() {
 		PacketBufSerializer.register(Vec3i.class, (write, val) -> {
@@ -44,7 +44,7 @@ public class Channels {
 		PacketBufSerializer.register(FactionPerm.class, FactionPerm::serializer, FactionPerm::unserializer);
 		PacketBufSerializer.register(BlockState.class, StructureSizePacket::serializer, StructureSizePacket::unserializer);
 		PacketBufSerializer.register(NbtScreenProperty.class, NbtScreenProperty::serializer, NbtScreenProperty::unserializer);
-		PacketBufSerializer.register(ComposedIdentifier.class, (a, b) -> a.writeString(b.toString()), a -> new ComposedIdentifier(a.readString()));
+		PacketBufSerializer.register(ComposedIdentifier.class, (a, b) -> a.writeUtf(b.toString()), a -> new ComposedIdentifier(a.readUtf()));
 		AdventureInteract.init();
 		StructureSizePacket.init();
 		CurrentZonePacket.init();
@@ -60,8 +60,8 @@ public class Channels {
 		EnvironmentPacket.init();
 	}
 
-	public static boolean isSelfHost(MinecraftServer server, PlayerEntity player) {
-		return server.isHost(player.getGameProfile());
+	public static boolean isSelfHost(MinecraftServer server, Player player) {
+		return server.isSingleplayerOwner(player.getGameProfile());
 	}
 
 	/**
@@ -80,7 +80,7 @@ public class Channels {
 	 * @param player
 	 * @return
 	 */
-	public static <R extends Record> void sendToNonHost(PlayerEntity player, R... messages) {
+	public static <R extends Record> void sendToNonHost(Player player, R... messages) {
 		if(!isSelfHost(player.getServer(), player)) {
 			MAIN.serverHandle(player).send(messages);
 		}

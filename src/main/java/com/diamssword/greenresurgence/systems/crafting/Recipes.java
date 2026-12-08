@@ -1,16 +1,15 @@
 package com.diamssword.greenresurgence.systems.crafting;
 
 import com.diamssword.greenresurgence.systems.crafting.stonecutters.IStoneCutterTypeRecipe;
-import net.minecraft.util.Identifier;
-
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 
 @SuppressWarnings("ALL")
 public class Recipes {
 
 	public static RecipeLoader loader = new RecipeLoader();
 
-	public static Optional<RecipeCollection> get(Identifier id) {
+	public static Optional<RecipeCollection> get(ResourceLocation id) {
 		return loader.getCollection(id);
 	}
 
@@ -22,7 +21,7 @@ public class Recipes {
 		return Optional.empty();
 	}
 
-	public static Optional<IStoneCutterTypeRecipe> getStoneCutter(Identifier collection) {
+	public static Optional<IStoneCutterTypeRecipe> getStoneCutter(ResourceLocation collection) {
 		return loader.getStoneCutter(collection);
 	}
 }

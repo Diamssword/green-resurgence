@@ -3,9 +3,8 @@ package com.diamssword.greenresurgence.render.environment.vignettes;
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.MItems;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Item;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Item;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -19,8 +18,8 @@ public class VignetteItemsRegistry {
 
 
 		ClientTickEvents.END_WORLD_TICK.register((world) -> {
-			var client = MinecraftClient.getInstance();
-			var head = client.player.getInventory().getArmorStack(3);
+			var client = Minecraft.getInstance();
+			var head = client.player.getInventory().getArmor(3);
 			equipped = registry.get(head.getItem());
 			if(equipped != null)
 				equipped.tick(client);

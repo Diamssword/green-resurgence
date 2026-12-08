@@ -9,28 +9,27 @@ import io.wispforest.owo.ui.core.PositionedRectangle;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.collection.DefaultedList;
 import org.w3c.dom.Element;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
 
 public class ScrollInventoryComponent extends BaseComponent {
-    public static final Identifier SLOT_TEXTURE= GreenResurgence.asRessource("textures/gui/slot.png");
+    public static final ResourceLocation SLOT_TEXTURE= GreenResurgence.asRessource("textures/gui/slot.png");
     public final String inventoryId;
     public final String name;
     protected final AnimatableProperty<PositionedRectangle> visibleArea;
     private int regionWidth=18;
     private int regionHeight=18;
     protected boolean blend = false;
-    private Inventory inventory;
+    private Container inventory;
     private List<ItemStack> list=new ArrayList<>();
-    public void setInventory(Inventory inventory)
+    public void setInventory(Container inventory)
     {
        // inventory.
     }
@@ -66,15 +65,15 @@ public class ScrollInventoryComponent extends BaseComponent {
         this.visibleArea.update(delta);
 
     }
-    public Text getInventoryName()
+    public Component getInventoryName()
     {
         if(this.name.equals("disabled"))
             return null;
         if(this.inventoryId.equals("player"))
-            return Text.translatable("container.inventory");
+            return Component.translatable("container.inventory");
         else if(this.inventoryId.equals("hotbar") || this.name.isEmpty())
             return null;
-        return Text.translatable(GreenResurgence.ID+".container."+this.name);
+        return Component.translatable(GreenResurgence.ID+".container."+this.name);
     }
     @Override
     public void draw(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
@@ -85,8 +84,8 @@ public class ScrollInventoryComponent extends BaseComponent {
             RenderSystem.defaultBlendFunc();
         }
 
-        var matrices = context.getMatrices();
-        matrices.push();
+        var matrices = context.pose();
+        matrices.pushPose();
         matrices.translate(x, y, 0);
         matrices.scale(this.width / (float) this.regionWidth, this.height / (float) this.regionHeight, 0);
 
@@ -94,11 +93,11 @@ public class ScrollInventoryComponent extends BaseComponent {
 
         int bottomEdge = Math.min(visibleArea.y() + visibleArea.height(), regionHeight);
         int rightEdge = Math.min(visibleArea.x() + visibleArea.width(), regionWidth);
-        Text name=getInventoryName();
+        Component name=getInventoryName();
         if(name!=null)
             context.drawText(name,visibleArea.x(),visibleArea.y(),0.9f,0xffffff);
 
-        context.drawTexture(SLOT_TEXTURE,
+        context.blit(SLOT_TEXTURE,
                 visibleArea.x()-1,
                 visibleArea.y()+9,
                 rightEdge - visibleArea.x(),
@@ -114,7 +113,7 @@ public class ScrollInventoryComponent extends BaseComponent {
             RenderSystem.disableBlend();
         }
 
-        matrices.pop();
+        matrices.popPose();
     }
 
     public ScrollInventoryComponent visibleArea(PositionedRectangle visibleArea) {

@@ -2,11 +2,11 @@ package com.diamssword.greenresurgence.datagen;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import net.minecraft.block.Block;
-import net.minecraft.data.client.BlockStateSupplier;
-import net.minecraft.data.client.VariantsBlockStateSupplier;
+import net.minecraft.data.models.blockstates.BlockStateGenerator;
+import net.minecraft.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.world.level.block.Block;
 
-public record MyVariantsBlockStateSupplier(BlockStateSupplier parent, int count) implements BlockStateSupplier {
+public record MyVariantsBlockStateSupplier(BlockStateGenerator parent, int count) implements BlockStateGenerator {
 
     public JsonElement getVariant()
     {
@@ -48,7 +48,7 @@ public record MyVariantsBlockStateSupplier(BlockStateSupplier parent, int count)
         return base;
     }
     public JsonElement get() {
-        if(parent instanceof  VariantsBlockStateSupplier)
+        if(parent instanceof  MultiVariantGenerator)
             return getVariant();
         return getMultipart();
     }

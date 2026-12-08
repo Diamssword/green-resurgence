@@ -2,10 +2,10 @@ package com.diamssword.greenresurgence.items.helpers;
 
 import com.diamssword.greenresurgence.items.materials.BatteryItem;
 import com.diamssword.greenresurgence.items.materials.BatteryTiers;
-import net.minecraft.client.item.TooltipData;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
 public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEnergyItem {
@@ -13,7 +13,7 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 	public final BatteryTiers minTier;
 	public final BatteryTiers maxTier;
 
-	public record BatteryHolderTooltipData(DefaultedList<ItemStack> stacks, BatteryTiers min, BatteryTiers max) implements TooltipData {
+	public record BatteryHolderTooltipData(NonNullList<ItemStack> stacks, BatteryTiers min, BatteryTiers max) implements TooltipComponent {
 	}
 
 	public BatteryStorageHelper(int maxBatteries, BatteryTiers minTier) {
@@ -28,8 +28,8 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 		this.maxTier = maxTier;
 	}
 
-	public TooltipData getTooltipData(ItemStack stack) {
-		return new BatteryHolderTooltipData(this.getAsInventory(stack).stacks, this.minTier, this.maxTier);
+	public TooltipComponent getTooltipData(ItemStack stack) {
+		return new BatteryHolderTooltipData(this.getAsInventory(stack).items, this.minTier, this.maxTier);
 	}
 
 	@Override
@@ -37,11 +37,11 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 		return !stack.isEmpty() && stack.getItem() instanceof BatteryItem bat && bat.getEnergyMaxOutput(stack) >= this.minTier.maxIO && bat.getEnergyMaxOutput(stack) <= this.maxTier.maxIO;
 	}
 
-	public static int getMostDischargedSlot(Inventory inv) {
+	public static int getMostDischargedSlot(Container inv) {
 		int index = 0;
 		long energy = Long.MAX_VALUE;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof ISimpleEnergyItemTiered ti) {
 				var l = ti.getStoredEnergy(st);
 				if(l < energy) {
@@ -59,16 +59,16 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 	public ItemStack removeFirstStack(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
 		int sl = getMostDischargedSlot(inv);
-		var res = inv.removeStack(sl);
-		inv.markDirty();
+		var res = inv.removeItemNoUpdate(sl);
+		inv.setChanged();
 		return res;
 	}
 
 	public long getEnergyCapacity(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
 		long cap = 0;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof SimpleEnergyItem it) {
 				cap += it.getEnergyCapacity(st);
 			}
@@ -92,8 +92,8 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 	public long getStoredEnergy(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
 		long cap = 0;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof SimpleEnergyItem it) {
 				cap += it.getStoredEnergy(st);
 			}
@@ -110,8 +110,8 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 		// Integer division leaves a remainder; keep it for the overflow pass.
 		long reste = newAmount % btc;
 		var splited = newAmount / btc;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof SimpleEnergyItem it) {
 				var max = it.getEnergyCapacity(st);
 				if(splited > max) {
@@ -122,8 +122,8 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 			}
 		}
 		if(reste > 0) {
-			for(int i = 0; i < inv.size(); i++) {
-				var st = inv.getStack(i);
+			for(int i = 0; i < inv.getContainerSize(); i++) {
+				var st = inv.getItem(i);
 				if(st.getItem() instanceof SimpleEnergyItem it) {
 					var s = it.getStoredEnergy(st);
 					var max = it.getEnergyCapacity(st);
@@ -138,7 +138,7 @@ public class BatteryStorageHelper extends ItemStorageHelper implements SimpleEne
 				}
 			}
 		}
-		inv.markDirty();
+		inv.setChanged();
 	}
 
 }

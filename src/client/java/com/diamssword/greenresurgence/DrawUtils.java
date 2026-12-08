@@ -1,18 +1,23 @@
 package com.diamssword.greenresurgence;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.*;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 
 public class DrawUtils {
-	public static void drawTexture(DrawContext ctx,
-								   Identifier texture, float x, float y, float width, float height, float u, float v, float regionWidth, float regionHeight, int textureWidth, int textureHeight
+	public static void drawTexture(GuiGraphics ctx,
+								   ResourceLocation texture, float x, float y, float width, float height, float u, float v, float regionWidth, float regionHeight, int textureWidth, int textureHeight
 	) {
 		drawTexturedQuad(ctx, texture, x, x + width, y, y + height, 0, (u + 0.0F) / (float) textureWidth,
 				(u + regionWidth) / (float) textureWidth,
@@ -20,22 +25,22 @@ public class DrawUtils {
 				(v + regionHeight) / (float) textureHeight);
 	}
 
-	static void drawTexturedQuad(DrawContext ctx, Identifier texture, float x1, float x2, float y1, float y2, int z, float u1, float u2, float v1, float v2) {
+	static void drawTexturedQuad(GuiGraphics ctx, ResourceLocation texture, float x1, float x2, float y1, float y2, int z, float u1, float u2, float v1, float v2) {
 		RenderSystem.setShaderTexture(0, texture);
-		RenderSystem.setShader(GameRenderer::getPositionTexProgram);
-		Matrix4f matrix4f = ctx.getMatrices().peek().getPositionMatrix();
-		BufferBuilder bufferBuilder = Tessellator.getInstance().getBuffer();
-		bufferBuilder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
-		bufferBuilder.vertex(matrix4f, x1, y1, (float) z).texture(u1, v1).next();
-		bufferBuilder.vertex(matrix4f, x1, y2, (float) z).texture(u1, v2).next();
-		bufferBuilder.vertex(matrix4f, x2, y2, (float) z).texture(u2, v2).next();
-		bufferBuilder.vertex(matrix4f, x2, y1, (float) z).texture(u2, v1).next();
-		BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+		RenderSystem.setShader(GameRenderer::getPositionTexShader);
+		Matrix4f matrix4f = ctx.pose().last().pose();
+		BufferBuilder bufferBuilder = Tesselator.getInstance().getBuilder();
+		bufferBuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+		bufferBuilder.vertex(matrix4f, x1, y1, (float) z).uv(u1, v1).endVertex();
+		bufferBuilder.vertex(matrix4f, x1, y2, (float) z).uv(u1, v2).endVertex();
+		bufferBuilder.vertex(matrix4f, x2, y2, (float) z).uv(u2, v2).endVertex();
+		bufferBuilder.vertex(matrix4f, x2, y1, (float) z).uv(u2, v1).endVertex();
+		BufferUploader.drawWithShader(bufferBuilder.end());
 	}
 
 	public static void drawTexturedQuadWithColor(
-			DrawContext context,
-			Identifier texture,
+			GuiGraphics context,
+			ResourceLocation texture,
 			float x, float y, float width, float height,
 			float u, float v, float regionWidth, float regionHeight,
 			float textureWidth, float textureHeight,
@@ -46,38 +51,38 @@ public class DrawUtils {
 	) {
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
+		RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
 		RenderSystem.setShaderTexture(0, texture);
 
-		var matrices = context.getMatrices();
-		var matrix = matrices.peek().getPositionMatrix();
+		var matrices = context.pose();
+		var matrix = matrices.last().pose();
 
-		var buffer = Tessellator.getInstance().getBuffer();
-		buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+		var buffer = Tesselator.getInstance().getBuilder();
+		buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
 
 		buffer.vertex(matrix, x, y + height, 0)
-				.texture((float) u / textureWidth, (float) (v + regionHeight) / textureHeight)
-				.color(r, g, b, a).next();
+				.uv((float) u / textureWidth, (float) (v + regionHeight) / textureHeight)
+				.color(r, g, b, a).endVertex();
 
 		buffer.vertex(matrix, x + width, y + height, 0)
-				.texture((float) (u + regionWidth) / textureWidth, (float) (v + regionHeight) / textureHeight)
-				.color(r, g, b, a).next();
+				.uv((float) (u + regionWidth) / textureWidth, (float) (v + regionHeight) / textureHeight)
+				.color(r, g, b, a).endVertex();
 
 		buffer.vertex(matrix, x + width, y, 0)
-				.texture((float) (u + regionWidth) / textureWidth, (float) v / textureHeight)
-				.color(r, g, b, a).next();
+				.uv((float) (u + regionWidth) / textureWidth, (float) v / textureHeight)
+				.color(r, g, b, a).endVertex();
 
 		buffer.vertex(matrix, x, y, 0)
-				.texture((float) u / textureWidth, (float) v / textureHeight)
-				.color(r, g, b, a).next();
+				.uv((float) u / textureWidth, (float) v / textureHeight)
+				.color(r, g, b, a).endVertex();
 
-		Tessellator.getInstance().draw();
+		Tesselator.getInstance().end();
 	}
 
 	public static void drawTexturedQuadWithAlpha(
-			DrawContext context,
-			Identifier texture,
+			GuiGraphics context,
+			ResourceLocation texture,
 			float x, float y, float width, float height,
 			float u, float v, float regionWidth, float regionHeight,
 			float textureWidth, float textureHeight,
@@ -86,23 +91,23 @@ public class DrawUtils {
 		drawTexturedQuadWithColor(context, texture, x, y, width, height, u, v, regionWidth, regionHeight, textureWidth, textureHeight, 255, 255, 255, Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f));
 	}
 
-	public static void renderHotbarItem(MinecraftClient client, OwoUIDrawContext context, int x, int y, float delta, PlayerEntity player, ItemStack stack, int seed) {
+	public static void renderHotbarItem(Minecraft client, OwoUIDrawContext context, int x, int y, float delta, Player player, ItemStack stack, int seed) {
 		if(!stack.isEmpty()) {
-			float g = (float) stack.getBobbingAnimationTime() - delta;
+			float g = (float) stack.getPopTime() - delta;
 			if(g > 0.0F) {
 				float h = 1.0F + g / 5.0F;
-				context.getMatrices().push();
-				context.getMatrices().translate((float) (x + 8), (float) (y + 12), 0.0F);
-				context.getMatrices().scale(1.0F / h, (h + 1.0F) / 2.0F, 1.0F);
-				context.getMatrices().translate((float) (-(x + 8)), (float) (-(y + 12)), 0.0F);
+				context.pose().pushPose();
+				context.pose().translate((float) (x + 8), (float) (y + 12), 0.0F);
+				context.pose().scale(1.0F / h, (h + 1.0F) / 2.0F, 1.0F);
+				context.pose().translate((float) (-(x + 8)), (float) (-(y + 12)), 0.0F);
 			}
 
-			context.drawItem(player, stack, x, y, seed);
+			context.renderItem(player, stack, x, y, seed);
 			if(g > 0.0F) {
-				context.getMatrices().pop();
+				context.pose().popPose();
 			}
 
-			context.drawItemInSlot(client.textRenderer, stack, x, y);
+			context.renderItemDecorations(client.font, stack, x, y);
 		}
 	}
 

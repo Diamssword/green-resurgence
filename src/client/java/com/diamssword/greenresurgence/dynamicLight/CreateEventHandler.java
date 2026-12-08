@@ -3,8 +3,8 @@ package com.diamssword.greenresurgence.dynamicLight;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
 
 public class CreateEventHandler {
 
@@ -14,19 +14,19 @@ public class CreateEventHandler {
 		ClientTickEvents.END_WORLD_TICK.register(CreateEventHandler::onTick);
 	}
 
-	private static void onClientEntityLoad(Entity entity, ClientWorld clientLevel) {
+	private static void onClientEntityLoad(Entity entity, ClientLevel clientLevel) {
 		if(entity instanceof AbstractContraptionEntity contraptionEntity) {
 			ContraptionEntityEventHandler.onContraptionEntityJoin(contraptionEntity);
 		}
 	}
 
-	private static void onClientEntityUnload(Entity entity, ClientWorld clientLevel) {
+	private static void onClientEntityUnload(Entity entity, ClientLevel clientLevel) {
 		if(entity instanceof AbstractContraptionEntity contraptionEntity) {
 			ContraptionEntityEventHandler.onContraptionEntityLeave(contraptionEntity);
 		}
 	}
 
-	private static void onTick(ClientWorld clientLevel) {
+	private static void onTick(ClientLevel clientLevel) {
 		ContraptionEntityEventHandler.onTick(clientLevel);
 	}
 }

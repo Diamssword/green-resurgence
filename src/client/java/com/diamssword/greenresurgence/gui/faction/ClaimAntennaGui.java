@@ -18,11 +18,10 @@ import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
 public class ClaimAntennaGui extends BaseUIModelScreen<FlowLayout> implements IGuiPacketReceiver {
 
@@ -42,12 +41,12 @@ public class ClaimAntennaGui extends BaseUIModelScreen<FlowLayout> implements IG
 	@Override
 	public void tick() {
 		super.tick();
-		if(blockEntity != null && blockEntity.getWorld().getTime() % 60 == 0)
-			Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getPos(), "askEnergy", true));
+		if(blockEntity != null && blockEntity.getLevel().getGameTime() % 60 == 0)
+			Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getBlockPos(), "askEnergy", true));
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
@@ -56,54 +55,54 @@ public class ClaimAntennaGui extends BaseUIModelScreen<FlowLayout> implements IG
 	protected void build(FlowLayout rootComponent) {
 		var seeZone = rootComponent.childById(ButtonComponent.class, "seeZone");
 		if(!viewBounds)
-			seeZone.setMessage(Text.translatable("gui.green_resurgence.claim_antenna.show_border"));
+			seeZone.setMessage(Component.translatable("gui.green_resurgence.claim_antenna.show_border"));
 		seeZone.onPress((b) -> {
 			if(!viewBounds) {
 				viewBounds = true;
-				seeZone.setMessage(Text.translatable("gui.green_resurgence.claim_antenna.hide_border"));
+				seeZone.setMessage(Component.translatable("gui.green_resurgence.claim_antenna.hide_border"));
 				seeZone.parent().onChildMutated(seeZone);
 			} else {
 				viewBounds = false;
-				seeZone.setMessage(Text.translatable("gui.green_resurgence.claim_antenna.show_border"));
+				seeZone.setMessage(Component.translatable("gui.green_resurgence.claim_antenna.show_border"));
 				seeZone.parent().onChildMutated(seeZone);
 			}
 
 		});
-		List<Text> messages = new ArrayList<>();
+		List<Component> messages = new ArrayList<>();
 		var sc = rootComponent.childById(FlowLayout.class, "center");
 		if(level > 0) {
 			if(level == 3)
-				messages.add(Text.translatable("gui.green_resurgence.claim_antenna.error.zone"));
+				messages.add(Component.translatable("gui.green_resurgence.claim_antenna.error.zone"));
 			var l = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
 			l.gap(1).padding(Insets.of(5)).horizontalAlignment(HorizontalAlignment.CENTER);
 			l.surface(Surface.flat(ColorUtils.whithAlpha(ColorUtils.ORANGE, 0x6f)));
-			l.child(Components.label(Text.translatable("gui.green_resurgence.claim_antenna.resize")));
+			l.child(Components.label(Component.translatable("gui.green_resurgence.claim_antenna.resize")));
 			var s = new OddSlider(Sizing.fill(90), (ClaimBlockEntity.minRange * 2) + 1, (blockEntity.getMaxRange() * 2) + 1, false);
 			s.scrollStep(0.02);
 			l.child(s);
 			s.setFromDiscreteValue((blockEntity.getSize() * 2) + 1);
-			var b = Components.button(Text.translatable("gui.green_resurgence.claim_antenna.resize.confirm"), _c -> {
-				Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getPos(), "resize", (int) (s.discreteValue() - 1) / 2));
+			var b = Components.button(Component.translatable("gui.green_resurgence.claim_antenna.resize.confirm"), _c -> {
+				Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getBlockPos(), "resize", (int) (s.discreteValue() - 1) / 2));
 			});
-			b.tooltip(Text.translatable("gui.green_resurgence.claim_antenna.resize.tip", (int) s.discreteValue()));
+			b.tooltip(Component.translatable("gui.green_resurgence.claim_antenna.resize.tip", (int) s.discreteValue()));
 			s.onChanged().subscribe(v -> {
-				b.tooltip(Text.translatable("gui.green_resurgence.claim_antenna.resize.tip", (int) s.discreteValue()));
+				b.tooltip(Component.translatable("gui.green_resurgence.claim_antenna.resize.tip", (int) s.discreteValue()));
 			});
 			l.child(b);
 			sc.child(l);
 			var l1 = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
 			l1.gap(1).padding(Insets.of(5)).horizontalAlignment(HorizontalAlignment.CENTER);
 			l1.surface(Surface.flat(ColorUtils.whithAlpha(ColorUtils.ORANGE, 0x6f)));
-			if(blockEntity.getLevel() < 2) {
-				var up = Components.button(Text.translatable("gui.green_resurgence.claim_antenna.upgrade"), c -> {
-					Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getPos(), "upgrade", true));
-					this.close();
+			if(blockEntity.getTier() < 2) {
+				var up = Components.button(Component.translatable("gui.green_resurgence.claim_antenna.upgrade"), c -> {
+					Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getBlockPos(), "upgrade", true));
+					this.onClose();
 				});
 				l1.child(up);
 			}
-			var unclaim = Components.button(Text.translatable("gui.green_resurgence.claim_antenna.remove"), _a -> {
-				Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getPos(), "remove", true));
-				this.close();
+			var unclaim = Components.button(Component.translatable("gui.green_resurgence.claim_antenna.remove"), _a -> {
+				Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getBlockPos(), "remove", true));
+				this.onClose();
 			});
 			l1.child(unclaim);
 			sc.child(l1);
@@ -111,7 +110,7 @@ public class ClaimAntennaGui extends BaseUIModelScreen<FlowLayout> implements IG
 		}
 		var main = rootComponent.childById(FlowLayout.class, "mainLay");
 		var right = rootComponent.childById(FlowLayout.class, "right");
-		right.child(power = Components.label(Text.literal("..")));
+		right.child(power = Components.label(Component.literal("..")));
 		if(messages.isEmpty()) {
 			var msgL = rootComponent.childById(ScrollContainer.class, "leftP");
 			if(level > 0) {
@@ -133,15 +132,15 @@ public class ClaimAntennaGui extends BaseUIModelScreen<FlowLayout> implements IG
 			}
 			messages.forEach(m -> msgL.child(Components.label(m).horizontalSizing(Sizing.fill(95))));
 		}
-		Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getPos(), "askEnergy", true));
+		Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(blockEntity.getBlockPos(), "askEnergy", true));
 	}
 
 	@Override
-	public void receiveGuiPacket(PlayerEntity player, GuiPackets.GuiTileValue msg) {
+	public void receiveGuiPacket(Player player, GuiPackets.GuiTileValue msg) {
 		if(msg.key().equals("power")) {
 			var vals = msg.value().split(";");
 			if(vals.length >= 4) {
-				power.text(Text.translatable("gui.green_resurgence.claim_antenna.power.detail", vals[1], vals[0], vals[2], vals[3]));
+				power.text(Component.translatable("gui.green_resurgence.claim_antenna.power.detail", vals[1], vals[0], vals[2], vals[3]));
 
 			}
 

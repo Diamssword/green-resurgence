@@ -1,36 +1,36 @@
 package com.diamssword.greenresurgence.genericBlocks;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.block.Waterloggable;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.EnumProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class OmniBlock extends Block implements IChairable, Waterloggable {
+public class OmniBlock extends Block implements IChairable, SimpleWaterloggedBlock {
 
-	public static final BooleanProperty WATERLOGGED = Properties.WATERLOGGED;
-	public static final EnumProperty<Direction> TYPE = Properties.FACING;
+	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+	public static final EnumProperty<Direction> TYPE = BlockStateProperties.FACING;
 	private final GenericBlockSet.Transparency transparency;
 	private final boolean noHitbox;
 	private final VoxelShape[] boxes;
@@ -38,121 +38,121 @@ public class OmniBlock extends Block implements IChairable, Waterloggable {
 	private final boolean isChair;
 	private final float chairLvl;
 
-	public OmniBlock(Settings settings, GenericBlockSet.GenericBlockProp props) {
+	public OmniBlock(Properties settings, GenericBlockSet.GenericBlockProp props) {
 		super(settings);
-		this.setDefaultState(this.getDefaultState().with(TYPE, Direction.NORTH));
+		this.registerDefaultState(this.defaultBlockState().setValue(TYPE, Direction.NORTH));
 		this.transparency = props.transparency;
 		this.noHitbox = !props.solid;
 		this.boxes = GenericPillar.CompileRotatedVoxels(props.hitbox.shape, false, props.hitbox.needRotate, props.hitbox.horizontal);
 		this.damage = props.damage;
 		this.isChair = props.isSeat;
 		this.chairLvl = props.seatLevel;
-		this.setDefaultState(this.stateManager.getDefaultState().with(WATERLOGGED, false));
+		this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false));
 	}
 
-	public OmniBlock(Settings settings) {
+	public OmniBlock(Properties settings) {
 		super(settings);
-		this.setDefaultState(this.getDefaultState().with(TYPE, Direction.NORTH));
+		this.registerDefaultState(this.defaultBlockState().setValue(TYPE, Direction.NORTH));
 		this.transparency = GenericBlockSet.Transparency.UNDEFINED;
 		this.noHitbox = false;
 		this.boxes = GenericPillar.CompileRotatedVoxels(GenericBlockSet.HitBox.FULL.shape, false, false, false);
 		this.damage = 0;
 		this.isChair = false;
 		this.chairLvl = 0;
-		this.setDefaultState(this.stateManager.getDefaultState().with(WATERLOGGED, false));
+		this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, false));
 	}
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		if(state.get(WATERLOGGED)) {
-			return Fluids.WATER.getStill(false);
+		if(state.getValue(WATERLOGGED)) {
+			return Fluids.WATER.getSource(false);
 		}
 		return super.getFluidState(state);
 	}
 
 	@Override
-	public boolean isSideInvisible(BlockState state, BlockState stateFrom, Direction direction) {
+	public boolean skipRendering(BlockState state, BlockState stateFrom, Direction direction) {
 		if(transparency == GenericBlockSet.Transparency.TRANSPARENT || transparency == GenericBlockSet.Transparency.CUTOUT)
-			if(stateFrom.isOf(this)) {
+			if(stateFrom.is(this)) {
 				return true;
 			}
-		return super.isSideInvisible(state, stateFrom, direction);
+		return super.skipRendering(state, stateFrom, direction);
 	}
 
 	@Override
-	public BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-		if(state.get(WATERLOGGED)) {
-			world.scheduleFluidTick(pos, Fluids.WATER, Fluids.WATER.getTickRate(world));
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor world, BlockPos pos, BlockPos neighborPos) {
+		if(state.getValue(WATERLOGGED)) {
+			world.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
 		}
-		return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
+		return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
 	}
 
 	@Override
-	public boolean isTransparent(BlockState state, BlockView world, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos) {
 		if(transparency == GenericBlockSet.Transparency.CUTOUT || transparency == GenericBlockSet.Transparency.TRANSPARENT)
 			return true;
-		return super.isTransparent(state, world, pos);
+		return super.propagatesSkylightDown(state, world, pos);
 	}
 
 	@Override
-	public VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getVisualShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		if(transparency == GenericBlockSet.Transparency.CUTOUT || transparency == GenericBlockSet.Transparency.TRANSPARENT)
-			return VoxelShapes.empty();
-		return super.getCameraCollisionShape(state, world, pos, context);
+			return Shapes.empty();
+		return super.getVisualShape(state, world, pos, context);
 	}
 
 	@Override
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(TYPE, WATERLOGGED);
 	}
 
 	@Override
 	@Nullable
-	public BlockState getPlacementState(ItemPlacementContext ctx) {
-		FluidState fluidState = ctx.getWorld().getFluidState(ctx.getBlockPos());
-		return this.getDefaultState().with(TYPE, ctx.getPlayerLookDirection()).with(WATERLOGGED, fluidState.getFluid() == Fluids.WATER);
+	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+		FluidState fluidState = ctx.getLevel().getFluidState(ctx.getClickedPos());
+		return this.defaultBlockState().setValue(TYPE, ctx.getNearestLookingDirection()).setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
 	}
 
 	@Override
-	public BlockState rotate(BlockState state, BlockRotation rotation) {
-		return state.with(TYPE, rotation.rotate(state.get(TYPE)));
+	public BlockState rotate(BlockState state, Rotation rotation) {
+		return state.setValue(TYPE, rotation.rotate(state.getValue(TYPE)));
 	}
 
 	@Override
-	public BlockState mirror(BlockState state, BlockMirror mirror) {
-		return state.rotate(mirror.getRotation(state.get(TYPE)));
+	public BlockState mirror(BlockState state, Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(TYPE)));
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		if(noHitbox)
-			return VoxelShapes.empty();
+			return Shapes.empty();
 		return super.getCollisionShape(state, world, pos, context);
 	}
 
 	@Override
-	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-		return boxes[state.get(TYPE).getId()];
+	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+		return boxes[state.getValue(TYPE).get3DDataValue()];
 	}
 
-	public float getAmbientOcclusionLightLevel(BlockState state, BlockView world, BlockPos pos) {
+	public float getShadeBrightness(BlockState state, BlockGetter world, BlockPos pos) {
 		if(transparency == GenericBlockSet.Transparency.UNDEFINED || transparency == GenericBlockSet.Transparency.OPAQUE)
-			return super.getAmbientOcclusionLightLevel(state, world, pos);
+			return super.getShadeBrightness(state, world, pos);
 		return 1.0F;
 	}
 
-	public void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
+	public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
 		if(damage > 0)
-			entity.damage(world.getDamageSources().cactus(), damage);
+			entity.hurt(world.damageSources().cactus(), damage);
 	}
 
 	@Deprecated
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if(!world.isClient && canUse()) {
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if(!world.isClientSide && canUse()) {
 			this.sit(player, pos);
-			return ActionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
 		} else
-			return ActionResult.PASS;
+			return InteractionResult.PASS;
 	}
 
 	@Override

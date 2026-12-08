@@ -1,14 +1,13 @@
 package com.diamssword.greenresurgence.datagen;
 
 import com.google.gson.JsonObject;
-import net.minecraft.data.client.Model;
-import net.minecraft.data.client.TextureKey;
-import net.minecraft.util.Identifier;
-
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.data.models.model.ModelTemplate;
+import net.minecraft.data.models.model.TextureSlot;
+import net.minecraft.resources.ResourceLocation;
 
-public class DevModelCopy extends Model {
+public class DevModelCopy extends ModelTemplate {
 	private String path;
 	private Map<String, String> searchAndReplace;
 
@@ -19,7 +18,7 @@ public class DevModelCopy extends Model {
 	}
 
 	@Override
-	public JsonObject createJson(Identifier id, Map<TextureKey, Identifier> textures) {
+	public JsonObject createBaseTemplate(ResourceLocation id, Map<TextureSlot, ResourceLocation> textures) {
 		return SchematicBlockStateSupplier.deepCopyWithStringReplace(ModelHelper.readDevModel("models/" + path + ".json"), searchAndReplace).getAsJsonObject();
 	}
 }

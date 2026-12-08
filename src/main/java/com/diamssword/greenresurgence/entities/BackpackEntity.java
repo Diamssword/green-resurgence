@@ -6,76 +6,76 @@ import com.diamssword.greenresurgence.containers.grids.GridContainer;
 import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.items.helpers.AbstractBackpackItem;
 import com.diamssword.greenresurgence.systems.Components;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.Ownable;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.vehicle.BoatEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.predicate.entity.EntityPredicates;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.TraceableEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
-public class BackpackEntity extends Entity implements Ownable, NamedScreenHandlerFactory {
+public class BackpackEntity extends Entity implements TraceableEntity, MenuProvider {
 
-	private static final TrackedData<ItemStack> STACK = DataTracker.registerData(BackpackEntity.class, TrackedDataHandlerRegistry.ITEM_STACK);
+	private static final EntityDataAccessor<ItemStack> STACK = SynchedEntityData.defineId(BackpackEntity.class, EntityDataSerializers.ITEM_STACK);
 	private UUID owner;
 
-	public BackpackEntity(EntityType<?> type, World world) {
+	public BackpackEntity(EntityType<?> type, Level world) {
 		super(type, world);
-		this.setYaw(this.random.nextFloat() * 360.0F);
+		this.setYRot(this.random.nextFloat() * 360.0F);
 	}
 
-	public BackpackEntity(World world, double x, double y, double z, ItemStack stack) {
+	public BackpackEntity(Level world, double x, double y, double z, ItemStack stack) {
 		this(MEntities.BACKPACK, world);
-		this.setPosition(x, y, z);
+		this.setPos(x, y, z);
 		this.setStack(stack);
 	}
 
 	@Override
-	protected Entity.MoveEffect getMoveEffect() {
-		return Entity.MoveEffect.NONE;
+	protected Entity.MovementEmission getMovementEmission() {
+		return Entity.MovementEmission.NONE;
 	}
 
 	@Override
-	public boolean isFireImmune() {
+	public boolean fireImmune() {
 		return true;
 	}
 
 	@Override
-	public boolean damage(DamageSource source, float amount) {
+	public boolean hurt(DamageSource source, float amount) {
 		return false;
 	}
 
 	@Override
-	public Text getName() {
-		Text text = this.getCustomName();
-		return text != null ? text : Text.translatable(this.getStack().getTranslationKey());
+	public Component getName() {
+		Component text = this.getCustomName();
+		return text != null ? text : Component.translatable(this.getStack().getDescriptionId());
 	}
 
 	@Override
-	public boolean canHit() {
+	public boolean isPickable() {
 		return !this.isRemoved();
 	}
 
@@ -85,18 +85,18 @@ public class BackpackEntity extends Entity implements Ownable, NamedScreenHandle
 	}
 
 	@Override
-	protected void initDataTracker() {
-		this.getDataTracker().startTracking(STACK, ItemStack.EMPTY);
+	protected void defineSynchedData() {
+		this.getEntityData().define(STACK, ItemStack.EMPTY);
 	}
 
 	@Override
-	public boolean collidesWith(Entity other) {
-		return BoatEntity.canCollide(this, other);
+	public boolean canCollideWith(Entity other) {
+		return Boat.canVehicleCollide(this, other);
 	}
 
 	@Override
-	public boolean isCollidable() {
-		return this.age > 20;
+	public boolean canBeCollidedWith() {
+		return this.tickCount > 20;
 	}
 
 	@Override
@@ -105,13 +105,13 @@ public class BackpackEntity extends Entity implements Ownable, NamedScreenHandle
 	}
 
 	@Override
-	public void pushAwayFrom(Entity entity) {
+	public void push(Entity entity) {
 		if(entity instanceof BackpackEntity) {
 			if(entity.getBoundingBox().minY < this.getBoundingBox().maxY) {
-				super.pushAwayFrom(entity);
+				super.push(entity);
 			}
 		} else if(entity.getBoundingBox().minY <= this.getBoundingBox().minY) {
-			super.pushAwayFrom(entity);
+			super.push(entity);
 		}
 	}
 
@@ -121,64 +121,64 @@ public class BackpackEntity extends Entity implements Ownable, NamedScreenHandle
 			this.discard();
 		} else {
 			super.tick();
-			this.prevX = this.getX();
-			this.prevY = this.getY();
-			this.prevZ = this.getZ();
-			Vec3d vec3d = this.getVelocity();
-			float f = this.getStandingEyeHeight() - 0.11111111F;
-			if(this.isTouchingWater() && this.getFluidHeight(FluidTags.WATER) > (double) f) {
+			this.xo = this.getX();
+			this.yo = this.getY();
+			this.zo = this.getZ();
+			Vec3 vec3d = this.getDeltaMovement();
+			float f = this.getEyeHeight() - 0.11111111F;
+			if(this.isInWater() && this.getFluidHeight(FluidTags.WATER) > (double) f) {
 				this.applyWaterBuoyancy();
 			} else if(this.isInLava() && this.getFluidHeight(FluidTags.LAVA) > (double) f) {
 				this.applyLavaBuoyancy();
-			} else if(!this.hasNoGravity()) {
-				this.setVelocity(this.getVelocity().add(0.0, -0.04, 0.0));
+			} else if(!this.isNoGravity()) {
+				this.setDeltaMovement(this.getDeltaMovement().add(0.0, -0.04, 0.0));
 			}
 
-			if(this.getWorld().isClient) {
-				this.noClip = false;
+			if(this.level().isClientSide) {
+				this.noPhysics = false;
 			} else {
 
 				if(this.getStack().getItem() instanceof AbstractBackpackItem be) {
 					if(be.isInventoryEmpty(this.getStack())) {
 						this.discard();
-						this.dropStack(this.getStack().copy());
+						this.spawnAtLocation(this.getStack().copy());
 					}
 				}
-				this.noClip = !this.getWorld().isSpaceEmpty(this, this.getBoundingBox().contract(1.0E-7));
-				if(this.noClip) {
-					this.pushOutOfBlocks(this.getX(), (this.getBoundingBox().minY + this.getBoundingBox().maxY) / 2.0, this.getZ());
+				this.noPhysics = !this.level().noCollision(this, this.getBoundingBox().deflate(1.0E-7));
+				if(this.noPhysics) {
+					this.moveTowardsClosestSpace(this.getX(), (this.getBoundingBox().minY + this.getBoundingBox().maxY) / 2.0, this.getZ());
 				}
 			}
 
-			if(!this.isOnGround() || this.getVelocity().horizontalLengthSquared() > 1.0E-5F || (this.age + this.getId()) % 4 == 0) {
-				this.move(MovementType.SELF, this.getVelocity());
+			if(!this.onGround() || this.getDeltaMovement().horizontalDistanceSqr() > 1.0E-5F || (this.tickCount + this.getId()) % 4 == 0) {
+				this.move(MoverType.SELF, this.getDeltaMovement());
 				float g = 0.98F;
-				if(this.isOnGround()) {
-					g = this.getWorld().getBlockState(this.getVelocityAffectingPos()).getBlock().getSlipperiness() * 0.98F;
+				if(this.onGround()) {
+					g = this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction() * 0.98F;
 				}
 
-				this.setVelocity(this.getVelocity().multiply(g, 0.98, g));
-				if(this.isOnGround()) {
-					Vec3d vec3d2 = this.getVelocity();
+				this.setDeltaMovement(this.getDeltaMovement().multiply(g, 0.98, g));
+				if(this.onGround()) {
+					Vec3 vec3d2 = this.getDeltaMovement();
 					if(vec3d2.y < 0.0) {
-						this.setVelocity(vec3d2.multiply(1.0, -0.5, 1.0));
+						this.setDeltaMovement(vec3d2.multiply(1.0, -0.5, 1.0));
 					}
 				}
 			}
-			this.velocityDirty = this.velocityDirty | this.updateWaterState();
-			if(!this.getWorld().isClient) {
-				double d = this.getVelocity().subtract(vec3d).lengthSquared();
+			this.hasImpulse = this.hasImpulse | this.updateInWaterStateAndDoFluidPushing();
+			if(!this.level().isClientSide) {
+				double d = this.getDeltaMovement().subtract(vec3d).lengthSqr();
 				if(d > 0.01) {
-					this.velocityDirty = true;
+					this.hasImpulse = true;
 				}
 			}
-			this.checkBlockCollision();
-			List<Entity> list = this.getWorld().getOtherEntities(this, this.getBoundingBox().expand(0.2F, -0.01F, 0.2F), EntityPredicates.canBePushedBy(this));
+			this.checkInsideBlocks();
+			List<Entity> list = this.level().getEntities(this, this.getBoundingBox().inflate(0.2F, -0.01F, 0.2F), EntitySelector.pushableBy(this));
 			if(!list.isEmpty()) {
 				for(int j = 0; j < list.size(); j++) {
 					Entity entity = list.get(j);
 					if(!entity.hasPassenger(this)) {
-						this.pushAwayFrom(entity);
+						this.push(entity);
 					}
 				}
 			}
@@ -186,140 +186,140 @@ public class BackpackEntity extends Entity implements Ownable, NamedScreenHandle
 	}
 
 	@Override
-	public ActionResult interact(PlayerEntity player, Hand hand) {
-		if(!player.getWorld().isClient && this.age > 20 && !player.isSpectator()) {
+	public InteractionResult interact(Player player, InteractionHand hand) {
+		if(!player.level().isClientSide && this.tickCount > 20 && !player.isSpectator()) {
 			var ne = this.getStack();
 			var inv = player.getComponent(Components.PLAYER_INVENTORY).getInventory();
 			if(ne.getItem() instanceof AbstractBackpackItem bpn) {
-				if(!player.isSneaking()) {
-					player.openHandledScreen(this);
-					return ActionResult.SUCCESS;
+				if(!player.isShiftKeyDown()) {
+					player.openMenu(this);
+					return InteractionResult.SUCCESS;
 				}
 				var st = ItemStack.EMPTY;
 				int slot = 0;
-				if(bpn.slot == AbstractBackpackItem.PackSlot.Backpack) {st = inv.getBags().getStack(0);} else {
-					st = inv.getBags().getStack(1);
+				if(bpn.slot == AbstractBackpackItem.PackSlot.Backpack) {st = inv.getBags().getItem(0);} else {
+					st = inv.getBags().getItem(1);
 					slot = 1;
 					if(!st.isEmpty()) {
 						slot = 2;
-						st = inv.getBags().getStack(2);
+						st = inv.getBags().getItem(2);
 					}
 				}
-				var old = st.copyAndEmpty();
+				var old = st.copyAndClear();
 				if(old.getItem() instanceof AbstractBackpackItem abp && abp.isInventoryEmpty(old)) {
-					player.dropItem(old, true);
+					player.drop(old, true);
 				} else {dropItemBackpack(player, old);}
-				inv.getBags().setStack(slot, ne.copyAndEmpty());
+				inv.getBags().setItem(slot, ne.copyAndClear());
 				inv.clearCache();
 				this.discard();
-				if(!player.getWorld().isClient() && !player.isSilent()) {
-					this.getWorld().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, player.getSoundCategory(), 1.0F, 1.0F);
+				if(!player.level().isClientSide() && !player.isSilent()) {
+					this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ARMOR_EQUIP_GENERIC, player.getSoundSource(), 1.0F, 1.0F);
 				}
-				return ActionResult.CONSUME;
+				return InteractionResult.CONSUME;
 			} else {
 				if(inv.insterStack(this.getStack().copy())) {
 					this.discard();
-					if(!player.getWorld().isClient() && !player.isSilent()) {
-						this.getWorld().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENTITY_ITEM_PICKUP, player.getSoundCategory(), 1.0F, 1.0F);
+					if(!player.level().isClientSide() && !player.isSilent()) {
+						this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ITEM_PICKUP, player.getSoundSource(), 1.0F, 1.0F);
 					}
-					return ActionResult.SUCCESS;
-				} else {return ActionResult.FAIL;}
+					return InteractionResult.SUCCESS;
+				} else {return InteractionResult.FAIL;}
 			}
 		}
-		return ActionResult.SUCCESS;
+		return InteractionResult.SUCCESS;
 	}
 
 	@Nullable
-	public static BackpackEntity dropItemBackpack(PlayerEntity player, ItemStack stack) {
+	public static BackpackEntity dropItemBackpack(Player player, ItemStack stack) {
 		if(stack.isEmpty()) {
 			return null;
 		} else {
-			if(player.getWorld().isClient) {
-				player.swingHand(Hand.MAIN_HAND);
+			if(player.level().isClientSide) {
+				player.swing(InteractionHand.MAIN_HAND);
 				return null;
 			} else {
 
 				double d = player.getEyeY() - 0.3F;
-				BackpackEntity itemEntity = new BackpackEntity(player.getWorld(), player.getX(), d, player.getZ(), stack);
-				itemEntity.setOwner(player.getUuid());
+				BackpackEntity itemEntity = new BackpackEntity(player.level(), player.getX(), d, player.getZ(), stack);
+				itemEntity.setOwner(player.getUUID());
 
 
 				float f = 0.3F;
-				float g = MathHelper.sin(player.getPitch() * (float) (Math.PI / 180.0));
-				float h = MathHelper.cos(player.getPitch() * (float) (Math.PI / 180.0));
-				float i = MathHelper.sin(player.getYaw() * (float) (Math.PI / 180.0));
-				float j = MathHelper.cos(player.getYaw() * (float) (Math.PI / 180.0));
+				float g = Mth.sin(player.getXRot() * (float) (Math.PI / 180.0));
+				float h = Mth.cos(player.getXRot() * (float) (Math.PI / 180.0));
+				float i = Mth.sin(player.getYRot() * (float) (Math.PI / 180.0));
+				float j = Mth.cos(player.getYRot() * (float) (Math.PI / 180.0));
 				float k = player.getRandom().nextFloat() * (float) (Math.PI * 2);
 				float l = 0.02F * player.getRandom().nextFloat();
-				itemEntity.setVelocity(
+				itemEntity.setDeltaMovement(
 						(double) (-i * h * 0.3F) + Math.cos(k) * (double) l,
 						-g * 0.3F + 0.1F + (player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.1F,
 						(double) (j * h * 0.3F) + Math.sin(k) * (double) l
 				);
-				player.getWorld().spawnEntity(itemEntity);
+				player.level().addFreshEntity(itemEntity);
 				return itemEntity;
 			}
 		}
 	}
 
 	private void applyWaterBuoyancy() {
-		Vec3d vec3d = this.getVelocity();
-		this.setVelocity(vec3d.x * 0.99F, vec3d.y + (double) (vec3d.y < 0.06F ? 5.0E-4F : 0.0F), vec3d.z * 0.99F);
+		Vec3 vec3d = this.getDeltaMovement();
+		this.setDeltaMovement(vec3d.x * 0.99F, vec3d.y + (double) (vec3d.y < 0.06F ? 5.0E-4F : 0.0F), vec3d.z * 0.99F);
 	}
 
 	private void applyLavaBuoyancy() {
-		Vec3d vec3d = this.getVelocity();
-		this.setVelocity(vec3d.x * 0.95F, vec3d.y + (double) (vec3d.y < 0.06F ? 5.0E-4F : 0.0F), vec3d.z * 0.95F);
+		Vec3 vec3d = this.getDeltaMovement();
+		this.setDeltaMovement(vec3d.x * 0.95F, vec3d.y + (double) (vec3d.y < 0.06F ? 5.0E-4F : 0.0F), vec3d.z * 0.95F);
 	}
 
 	/**
 	 * Returns the item stack contained in this item entity.
 	 */
 	public ItemStack getStack() {
-		return this.getDataTracker().get(STACK);
+		return this.getEntityData().get(STACK);
 	}
 
 	/**
 	 * Sets the item stack contained in this item entity to {@code stack}.
 	 */
 	public void setStack(ItemStack stack) {
-		this.getDataTracker().set(STACK, stack);
+		this.getEntityData().set(STACK, stack);
 	}
 
 	@Override
-	public void onTrackedDataSet(TrackedData<?> data) {
-		super.onTrackedDataSet(data);
+	public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+		super.onSyncedDataUpdated(data);
 		if(STACK.equals(data)) {
-			this.getStack().setHolder(this);
+			this.getStack().setEntityRepresentation(this);
 		}
 	}
 
 	@Override
-	protected void readCustomDataFromNbt(NbtCompound nbt) {
-		if(nbt.containsUuid("Owner")) {
-			this.owner = nbt.getUuid("Owner");
+	protected void readAdditionalSaveData(CompoundTag nbt) {
+		if(nbt.hasUUID("Owner")) {
+			this.owner = nbt.getUUID("Owner");
 		}
-		NbtCompound nbtCompound = nbt.getCompound("Item");
-		this.setStack(ItemStack.fromNbt(nbtCompound));
+		CompoundTag nbtCompound = nbt.getCompound("Item");
+		this.setStack(ItemStack.of(nbtCompound));
 		if(this.getStack().isEmpty()) {
 			this.discard();
 		}
 	}
 
 	@Override
-	protected void writeCustomDataToNbt(NbtCompound nbt) {
+	protected void addAdditionalSaveData(CompoundTag nbt) {
 		if(this.owner != null) {
-			nbt.putUuid("Owner", this.owner);
+			nbt.putUUID("Owner", this.owner);
 		}
 		if(!this.getStack().isEmpty()) {
-			nbt.put("Item", this.getStack().writeNbt(new NbtCompound()));
+			nbt.put("Item", this.getStack().save(new CompoundTag()));
 		}
 	}
 
 	@Nullable
 	@Override
 	public Entity getOwner() {
-		return this.owner != null && this.getWorld() instanceof ServerWorld serverWorld ? serverWorld.getEntity(this.owner) : null;
+		return this.owner != null && this.level() instanceof ServerLevel serverWorld ? serverWorld.getEntity(this.owner) : null;
 	}
 
 	public void setOwner(@Nullable UUID owner) {
@@ -328,17 +328,17 @@ public class BackpackEntity extends Entity implements Ownable, NamedScreenHandle
 
 	@Nullable
 	@Override
-	public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+	public AbstractContainerMenu createMenu(int syncId, Inventory playerInventory, Player player) {
 
 		if(getStack().getItem() instanceof AbstractBackpackItem ab) {
 			var inv = ab.getInventory(getStack());
 			return new GenericContainer(syncId, player, new GridContainer("container", inv, ab.inventoryWidth(getStack()), ab.inventoryHeight(getStack()))) {
 				@Override
-				public void onClosed(PlayerEntity player) {
+				public void removed(Player player) {
 					if(!BackpackEntity.this.isAlive()) {
-						if(!player.getWorld().isClient) {
-							player.dropItem(this.getCursorStack(), true);
-							for(var i = 0; i < inv.size(); i++) {player.dropItem(inv.getStack(i), false);}
+						if(!player.level().isClientSide) {
+							player.drop(this.getCarried(), true);
+							for(var i = 0; i < inv.getContainerSize(); i++) {player.drop(inv.getItem(i), false);}
 						}
 					}
 				}

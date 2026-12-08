@@ -1,6 +1,6 @@
 package com.diamssword.greenresurgence.containers.player;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2i;
 
@@ -11,7 +11,7 @@ public class HoloPanelConfig {
 	private int height;
 	private int y;
 	private boolean dirty = false;
-	private NbtCompound settings;
+	private CompoundTag settings;
 
 	public String getPanel() {
 		return panel;
@@ -44,7 +44,7 @@ public class HoloPanelConfig {
 	}
 
 	@Nullable
-	public NbtCompound getSettings() {
+	public CompoundTag getSettings() {
 		return settings;
 	}
 
@@ -52,20 +52,20 @@ public class HoloPanelConfig {
 		this.dirty = true;
 	}
 
-	public NbtCompound getOrCreateSettings() {
+	public CompoundTag getOrCreateSettings() {
 		if(this.settings == null) {
-			this.settings = new NbtCompound();
+			this.settings = new CompoundTag();
 			this.dirty = true;
 		}
 		return this.settings;
 	}
 
-	public void setSettings(NbtCompound settings) {
+	public void setSettings(CompoundTag settings) {
 		this.settings = settings;
 		this.dirty = true;
 	}
 
-	public static HoloPanelConfig fromNBT(NbtCompound tag) {
+	public static HoloPanelConfig fromNBT(CompoundTag tag) {
 		int x = 0;
 		int y = 0;
 		int w = 100;
@@ -88,8 +88,8 @@ public class HoloPanelConfig {
 		return cf;
 	}
 
-	public NbtCompound toNBT() {
-		var tag = new NbtCompound();
+	public CompoundTag toNBT() {
+		var tag = new CompoundTag();
 		tag.putInt("x", x);
 		tag.putInt("y", y);
 		tag.putInt("w", width);

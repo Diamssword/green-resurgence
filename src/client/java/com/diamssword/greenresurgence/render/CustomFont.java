@@ -3,46 +3,45 @@ package com.diamssword.greenresurgence.render;
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.mixin.client.ClientAccessor;
 import com.diamssword.greenresurgence.mixin.client.FontManagerAccessor;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.FontStorage;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.font.FontSet;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
 
 public abstract class CustomFont {
 
-	private static final MinecraftClient mc = MinecraftClient.getInstance();
-	private static final List<Identifier> toLoad = List.of();
-	private static final Map<Identifier, TextRenderer> fonts = new HashMap<>();
+	private static final Minecraft mc = Minecraft.getInstance();
+	private static final List<ResourceLocation> toLoad = List.of();
+	private static final Map<ResourceLocation, Font> fonts = new HashMap<>();
 
-	private static Pair<TextRenderer, Boolean> getTextRenderer(Identifier identifier) {
+	private static Tuple<Font, Boolean> getTextRenderer(ResourceLocation identifier) {
 		FontManagerAccessor fma = ((FontManagerAccessor) ((ClientAccessor) mc).getFontManager());
 		AtomicBoolean d = new AtomicBoolean(false);
-		TextRenderer tr = new TextRenderer(id -> {
-			FontStorage storage = fma.getFontStorages().getOrDefault(identifier, fma.getFontStorages().getOrDefault(new Identifier("default"), fma.getMissingStorage()));
-			if(storage == fma.getFontStorages().get(new Identifier("default"))) {
+		Font tr = new Font(id -> {
+			FontSet storage = fma.getFontStorages().getOrDefault(identifier, fma.getFontStorages().getOrDefault(new ResourceLocation("default"), fma.getMissingStorage()));
+			if(storage == fma.getFontStorages().get(new ResourceLocation("default"))) {
 				d.set(true);
 			}
 			return storage;
 		}, true);
-		return new Pair<>(tr, d.get());
+		return new Tuple<>(tr, d.get());
 	}
 
-	public static TextRenderer getFont(Identifier font) {
-		return fonts.getOrDefault(font, mc.textRenderer);
+	public static Font getFont(ResourceLocation font) {
+		return fonts.getOrDefault(font, mc.font);
 	}
 
-	private static TextRenderer loadFont(Identifier id) {
-		Pair<TextRenderer, Boolean> textRendererAndDefault = getTextRenderer(id);
-		var renderer = textRendererAndDefault.getLeft();
-		if(textRendererAndDefault.getRight()) {
+	private static Font loadFont(ResourceLocation id) {
+		Tuple<Font, Boolean> textRendererAndDefault = getTextRenderer(id);
+		var renderer = textRendererAndDefault.getA();
+		if(textRendererAndDefault.getB()) {
 			GreenResurgence.LOGGER.error("Error initializing TTF renderer for " + id + ", defaulting to minecraft font");
-			return mc.textRenderer;
+			return mc.font;
 		}
 		return renderer;
 	}

@@ -11,13 +11,13 @@ import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.AttackIndicator;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
 import org.w3c.dom.Element;
 
 import java.util.Map;
+import net.minecraft.client.AttackIndicatorStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 public class SingleSlotComponent extends BaseComponent implements IHideableComponent {
 
@@ -25,7 +25,7 @@ public class SingleSlotComponent extends BaseComponent implements IHideableCompo
 	protected boolean blend = false;
 
 	protected boolean indicatorMode = false;
-	protected static final Identifier textureAtt = GreenResurgence.asRessource("textures/gui/hud/attack.png");
+	protected static final ResourceLocation textureAtt = GreenResurgence.asRessource("textures/gui/hud/attack.png");
 	private boolean hidden;
 	private int hideTimer = 200;
 	private HoloStyle style = HoloPanels.getCurrentStyle();
@@ -90,29 +90,29 @@ public class SingleSlotComponent extends BaseComponent implements IHideableCompo
 			RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.min(100, this.hideTimer) / 100f);
 		}
 
-		var matrices = context.getMatrices();
+		var matrices = context.pose();
 
-		var mc = MinecraftClient.getInstance();
+		var mc = Minecraft.getInstance();
 		if(!indicatorMode) {
 			drawSlot(context, this.x, this.y, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), true, true);
 
-			matrices.push();
+			matrices.pushPose();
 			matrices.translate(x, y, 0);
 			DrawUtils.renderHotbarItem(mc, context, 3, 3, delta, mc.player, stack, 42);
-			matrices.pop();
+			matrices.popPose();
 		} else {
-			matrices.push();
+			matrices.pushPose();
 			matrices.translate(x, y, 0);
-			if(mc.options.getAttackIndicator().getValue() == AttackIndicator.HOTBAR) {
-				float f = mc.player.getAttackCooldownProgress(0.0F);
+			if(mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) {
+				float f = mc.player.getAttackStrengthScale(0.0F);
 				if(f < 1.0F) {
 					int p = (int) (f * 19.0F);
-					context.drawTexture(textureAtt, 2, 2, 18, 18, 0, 0, 18, 18, 36, 18);
-					context.drawTexture(textureAtt, 2, 2 + (18 - p), 18, p, 18, 18 - p, 18, p, 36, 18);
+					context.blit(textureAtt, 2, 2, 18, 18, 0, 0, 18, 18, 36, 18);
+					context.blit(textureAtt, 2, 2 + (18 - p), 18, p, 18, 18 - p, 18, p, 36, 18);
 
 				}
 			}
-			matrices.pop();
+			matrices.popPose();
 		}
 		if(this.blend) {
 			RenderSystem.disableBlend();
@@ -162,7 +162,7 @@ public class SingleSlotComponent extends BaseComponent implements IHideableCompo
 		if(!HotbarComponent.areEqual(stack, this.stack))
 			hideTimer = 110;
 		this.stack = stack;
-		hideTimer = MinecraftClient.getInstance().player.isCreative() ? 200 : Math.max(hideTimer - 1, 0);
+		hideTimer = Minecraft.getInstance().player.isCreative() ? 200 : Math.max(hideTimer - 1, 0);
 
 	}
 

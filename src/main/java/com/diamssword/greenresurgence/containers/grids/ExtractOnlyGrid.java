@@ -1,19 +1,19 @@
 package com.diamssword.greenresurgence.containers.grids;
 
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public class ExtractOnlyGrid extends GridContainer {
 	public ExtractOnlyGrid(String name, int width, int height) {
 		super(name, width, height);
 	}
 
-	public ExtractOnlyGrid(String name, Inventory inv, int width, int height) {
+	public ExtractOnlyGrid(String name, Container inv, int width, int height) {
 		super(name, inv, width, height);
 	}
 
-	public ExtractOnlyGrid(String name, Inventory inv, int width, int height, int index) {
+	public ExtractOnlyGrid(String name, Container inv, int width, int height, int index) {
 		super(name, inv, width, height, index);
 	}
 
@@ -22,7 +22,7 @@ public class ExtractOnlyGrid extends GridContainer {
 
 		return new Slot(this.getInventory(), index, x, y) {
 			@Override
-			public boolean canInsert(ItemStack stack) {
+			public boolean mayPlace(ItemStack stack) {
 				return false;
 			}
 		};

@@ -1,14 +1,14 @@
 package com.diamssword.greenresurgence.blocks;
 
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class MainStructureBlock extends LayeredBlock{
-    public MainStructureBlock(Settings settings) {
+    public MainStructureBlock(Properties settings) {
         super(settings);
     }
     @Override
-    public BlockRenderType getRenderType(BlockState state) {
-        return BlockRenderType.MODEL;
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
     }
 }

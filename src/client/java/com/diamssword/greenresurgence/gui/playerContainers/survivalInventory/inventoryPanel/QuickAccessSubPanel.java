@@ -12,13 +12,13 @@ import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 
 public class QuickAccessSubPanel extends InstancedSubPanel {
 	public static final int BUTTON_SIZE = 22;
@@ -62,7 +62,7 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 
 				BiConsumer<SubScreenLayout, HoloPanelConfig> f = (a, b) -> {
 					settings.panel = b.getPanel();
-					settings.setSettingsFor(b.getPanel(), b.getSettings() != null ? b.getSettings() : new NbtCompound());
+					settings.setSettingsFor(b.getPanel(), b.getSettings() != null ? b.getSettings() : new CompoundTag());
 					settings.save();
 					createComponent(Optional.of(a), settings.panel, settings.getSettingsFor(settings.panel), gui);
 				};
@@ -131,13 +131,13 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 
 		}
 
-		protected void createComponent(Optional<SubScreenLayout> layout, String panel, NbtCompound settings, PlayerBasedGui<?> gui) {
+		protected void createComponent(Optional<SubScreenLayout> layout, String panel, CompoundTag settings, PlayerBasedGui<?> gui) {
 
 			var c = new HoloPanelConfig(0, 0, 0, 0, panel);
 			c.setSettings(settings);
 			var b = DynamicPanels.buildPanel(layout, c, gui);
-			subInstance = b.getRight();
-			subScreen = b.getLeft();
+			subInstance = b.getB();
+			subScreen = b.getA();
 
 		}
 
@@ -146,7 +146,7 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 
 	static class Settings implements SubPanelSettings {
 		public String panel = DynamicPanels.DEFAULT_PANEL;
-		public NbtCompound settings = new NbtCompound();
+		public CompoundTag settings = new CompoundTag();
 		public int mode = 0;
 
 		HoloPanelConfig config;
@@ -156,15 +156,15 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 			config.markDirty();
 		}
 
-		public void setSettingsFor(String panelId, NbtCompound settings) {
+		public void setSettingsFor(String panelId, CompoundTag settings) {
 			this.settings.put(panelId, settings);
 		}
 
-		public NbtCompound getSettingsFor(String panelId) {
+		public CompoundTag getSettingsFor(String panelId) {
 			if(settings.contains(panelId)) {
 				return settings.getCompound(panelId);
 			}
-			return new NbtCompound();
+			return new CompoundTag();
 		}
 
 		@Override
@@ -186,12 +186,12 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 		public void mount(double mouseX, double mouseY, SubScreenLayout scr, BiConsumer<SubScreenLayout, HoloPanelConfig> recreateFn, HoloPanelConfig config, boolean hasParent) {
 			var g = SubPanelSettings.basePanel(scr, recreateFn, config, hasParent);
 			g.setColumns(1);
-			var b = Components.button(Text.translatable("gui.green_resurgence.subpanels.quickAccess.mode." + mode), (d -> {
+			var b = Components.button(Component.translatable("gui.green_resurgence.subpanels.quickAccess.mode." + mode), (d -> {
 				mode++;
 				if(mode > 3)
 					mode = 0;
 				save();
-				d.setMessage(Text.translatable("gui.green_resurgence.subpanels.quickAccess.mode." + mode));
+				d.setMessage(Component.translatable("gui.green_resurgence.subpanels.quickAccess.mode." + mode));
 			})).renderer(HoloPanels.button());
 			g.child(b);
 		}
@@ -202,7 +202,7 @@ public class QuickAccessSubPanel extends InstancedSubPanel {
 		}
 
 		@Override
-		public NbtCompound encode(NbtCompound encode) {
+		public CompoundTag encode(CompoundTag encode) {
 			encode.putString("p", panel);
 			encode.put("s", settings);
 			encode.putInt("m", mode);

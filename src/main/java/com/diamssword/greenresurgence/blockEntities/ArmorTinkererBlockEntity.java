@@ -7,22 +7,21 @@ import com.diamssword.greenresurgence.containers.grids.ContainerArmorGrid;
 import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.systems.equipement.Equipments;
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class ArmorTinkererBlockEntity extends MultiEquipmentTinkererBlockEntity {
 	public ArmorTinkererBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -33,7 +32,7 @@ public class ArmorTinkererBlockEntity extends MultiEquipmentTinkererBlockEntity 
 
 	public ItemStack getArmorStack(EquipmentSlot slot) {
 		if(inventory != null) {
-			return inventory.getStack(revertedArmorIndex(slot));
+			return inventory.getItem(revertedArmorIndex(slot));
 		}
 		return ItemStack.EMPTY;
 	}
@@ -56,12 +55,12 @@ public class ArmorTinkererBlockEntity extends MultiEquipmentTinkererBlockEntity 
 	}
 
 	@Override
-	public void openInventory(ServerPlayerEntity player) {
+	public void openInventory(ServerPlayer player) {
 		if(currentTools[0] == null) {
 			onToolChange(null);
 		}
 		trackedPlayers.add(player);
-		Containers.createHandler(player, pos, (sync, inv, p1) -> {
+		Containers.createHandler(player, worldPosition, (sync, inv, p1) -> {
 			var handler = new Container(sync, player, new Grid(inventory, 1, 4), upgrades);
 			handler.onClosed = () -> trackedPlayers.remove(player);
 			return handler;
@@ -70,30 +69,30 @@ public class ArmorTinkererBlockEntity extends MultiEquipmentTinkererBlockEntity 
 	}
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
-		if(!this.getCachedState().get(ArmorTinkererBlock.BOTTOM)) {
+	public void saveAdditional(CompoundTag nbt) {
+		if(!this.getBlockState().getValue(ArmorTinkererBlock.BOTTOM)) {
 			return;
 		}
-		super.writeNbt(nbt);
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		if(!this.getCachedState().get(ArmorTinkererBlock.BOTTOM)) {return;}
-		super.readNbt(nbt);
+	public void load(CompoundTag nbt) {
+		if(!this.getBlockState().getValue(ArmorTinkererBlock.BOTTOM)) {return;}
+		super.load(nbt);
 	}
 
 	public static class Container extends EquipmentScreenHandler {
-		public Container(int syncId, PlayerInventory playerInventory) {
+		public Container(int syncId, Inventory playerInventory) {
 			super(syncId, playerInventory);
 		}
 
-		public Container(int syncId, PlayerEntity player, IGridContainer inventory, SimpleInventory... upgrades) {
+		public Container(int syncId, Player player, IGridContainer inventory, SimpleContainer... upgrades) {
 			super(syncId, player, inventory, upgrades);
 		}
 
 		@Override
-		public ScreenHandlerType<Container> type() {
+		public MenuType<Container> type() {
 			return Containers.ARMOR_TINKERER;
 		}
 	}
@@ -101,7 +100,7 @@ public class ArmorTinkererBlockEntity extends MultiEquipmentTinkererBlockEntity 
 	public static class Grid extends ContainerArmorGrid {
 		protected static final ArmorItem.Type[] EQUIPMENT_SLOT_ORDER = new ArmorItem.Type[]{ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS};
 
-		public Grid(Inventory inv, int width, int height) {
+		public Grid(net.minecraft.world.Container inv, int width, int height) {
 			super("tool_slot", inv, width, height);
 		}
 
@@ -115,24 +114,24 @@ public class ArmorTinkererBlockEntity extends MultiEquipmentTinkererBlockEntity 
 		}
 
 		@Override
-		public Slot createSlotFor(int index, int x, int y) {
+		public Slot createSlotFor(int slotIndex, int x, int y) {
 
-			return new Slot(this.getInventory(), index, x, y) {
+			return new Slot(this.getInventory(), slotIndex, x, y) {
 				@Override
-				public int getMaxItemCount() {
+				public int getMaxStackSize() {
 					return 1;
 				}
 
 				@Override
-				public boolean canInsert(ItemStack stack) {
-					var eq = Equipments.getEquipment("armor", EQUIPMENT_SLOT_ORDER[index].getName());
+				public boolean mayPlace(ItemStack stack) {
+					var eq = Equipments.getEquipment("armor", EQUIPMENT_SLOT_ORDER[slotIndex].getName());
 					return eq.filter(iEquipmentDef -> stack.getItem() == iEquipmentDef.getBlueprintItem() || stack.getItem() == iEquipmentDef.getEquipmentItem()).isPresent();
 
 				}
 
 				@Override
-				public Pair<Identifier, Identifier> getBackgroundSprite() {
-					return Pair.of(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE, EMPTY_ARMOR_SLOT_TEXTURES[index]);
+				public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+					return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_ARMOR_SLOT_TEXTURES[slotIndex]);
 				}
 			};
 		}

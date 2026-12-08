@@ -1,42 +1,42 @@
 package com.diamssword.greenresurgence.render.customPose;
 
 import com.diamssword.greenresurgence.systems.character.customPoses.IPlayerCustomPose;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Vec3d;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.phys.Vec3;
 
 public class SittingRenderer implements ICustomPoseRenderer {
 	@Override
-	public void transforms(AbstractClientPlayerEntity abstractClientPlayerEntity, MatrixStack matrixStack, PlayerEntityModel model, IPlayerCustomPose pose) {
+	public void transforms(AbstractClientPlayer abstractClientPlayerEntity, PoseStack matrixStack, PlayerModel model, IPlayerCustomPose pose) {
 
 	}
 
 	@Override
-	public void beforeRender(AbstractClientPlayerEntity player, PlayerEntityModel<AbstractClientPlayerEntity> model, IPlayerCustomPose pose) {
+	public void beforeRender(AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> model, IPlayerCustomPose pose) {
 
 	}
 
 	@Override
-	public void firstPersonRender(AbstractClientPlayerEntity abstractClientPlayerEntity, MatrixStack matrixStack, IPlayerCustomPose pose) {
+	public void firstPersonRender(AbstractClientPlayer abstractClientPlayerEntity, PoseStack matrixStack, IPlayerCustomPose pose) {
 
 	}
 
 	@Override
-	public void angles(AbstractClientPlayerEntity player, PlayerEntityModel model, IPlayerCustomPose pose) {
-		model.leftLeg.pitch = (float) Math.toRadians(-80);
-		model.rightLeg.pitch = (float) Math.toRadians(-80);
-		model.rightLeg.yaw = (float) Math.toRadians(12);
-		model.leftLeg.yaw = (float) Math.toRadians(-12);
-		model.rightPants.pitch = model.rightLeg.pitch;
-		model.leftPants.pitch = model.leftLeg.pitch;
-		model.rightPants.yaw = model.rightLeg.yaw;
-		model.leftPants.yaw = model.leftLeg.yaw;
+	public void angles(AbstractClientPlayer player, PlayerModel model, IPlayerCustomPose pose) {
+		model.leftLeg.xRot = (float) Math.toRadians(-80);
+		model.rightLeg.xRot = (float) Math.toRadians(-80);
+		model.rightLeg.yRot = (float) Math.toRadians(12);
+		model.leftLeg.yRot = (float) Math.toRadians(-12);
+		model.rightPants.xRot = model.rightLeg.xRot;
+		model.leftPants.xRot = model.leftLeg.xRot;
+		model.rightPants.yRot = model.rightLeg.yRot;
+		model.leftPants.yRot = model.leftLeg.yRot;
 	}
 
 	@Override
-	public Vec3d Offset(AbstractClientPlayerEntity player, IPlayerCustomPose pose) {
-		return new Vec3d(0, -0.5, 0);
+	public Vec3 Offset(AbstractClientPlayer player, IPlayerCustomPose pose) {
+		return new Vec3(0, -0.5, 0);
 	}
 
 }

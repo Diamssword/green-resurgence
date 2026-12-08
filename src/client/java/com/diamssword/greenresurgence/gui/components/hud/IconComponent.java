@@ -6,14 +6,14 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import io.wispforest.owo.ui.component.TextureComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.w3c.dom.Element;
 
 public class IconComponent extends TextureComponent implements IHideableComponent {
 	private boolean hidden;
 	private int color = 0xffffffff;
 
-	public IconComponent(Identifier texture, int u, int v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
+	public IconComponent(ResourceLocation texture, int u, int v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
 		super(texture, u, v, regionWidth, regionHeight, textureWidth, textureHeight);
 	}
 
@@ -37,8 +37,8 @@ public class IconComponent extends TextureComponent implements IHideableComponen
 			RenderSystem.defaultBlendFunc();
 		}
 
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 		matrices.translate(x, y, 0);
 		matrices.scale(this.width / (float) this.regionWidth, this.height / (float) this.regionHeight, 0);
 
@@ -62,7 +62,7 @@ public class IconComponent extends TextureComponent implements IHideableComponen
 			RenderSystem.disableBlend();
 		}
 
-		matrices.pop();
+		matrices.popPose();
 	}
 
 	public static TextureComponent parse(Element element) {
@@ -94,7 +94,7 @@ public class IconComponent extends TextureComponent implements IHideableComponen
 			textureHeight = UIParsing.parseSignedInt(element.getAttributeNode("texture-height"));
 		}
 
-		return new IconComponent(new Identifier(textureId.getNamespace(), "textures/gui/" + textureId.getPath()), u, v, regionWidth, regionHeight, textureWidth, textureHeight);
+		return new IconComponent(new ResourceLocation(textureId.getNamespace(), "textures/gui/" + textureId.getPath()), u, v, regionWidth, regionHeight, textureWidth, textureHeight);
 	}
 
 	@Override

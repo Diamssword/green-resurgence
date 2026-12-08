@@ -11,16 +11,16 @@ import com.diamssword.greenresurgence.systems.crafting.SimpleRecipe;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class CrafterScreen extends PlayerBasedGui<CrafterBlock.ScreenHandler> {
 	private CrafterBlockEntity tile = null;
 
-	public CrafterScreen(CrafterBlock.ScreenHandler handler, PlayerInventory inv, Text title) {
+	public CrafterScreen(CrafterBlock.ScreenHandler handler, Inventory inv, Component title) {
 		super(handler, "survival/crafter");
 	}
 
@@ -31,14 +31,14 @@ public class CrafterScreen extends PlayerBasedGui<CrafterBlock.ScreenHandler> {
 		var disp = rootComponent.childById(RecipDisplayComponent.class, "display");
 		var searchB = rootComponent.childById(TextBoxComponent.class, "craftlist_search");
 		if(searchB != null && ls != null) {
-			searchB.setPlaceholder(Text.translatable("gui.green_resurgence.generic.search").formatted(Formatting.GRAY));
+			searchB.setHint(Component.translatable("gui.green_resurgence.generic.search").withStyle(ChatFormatting.GRAY));
 			ls.bindSearchField(searchB);
 		}
 		rootComponent.childById(ButtonComponent.class, "craft").onPress(v -> {
 			var r = disp.getRecipe();
 			if(r != null) {
 				if(tile != null && (disp.getStatus() == null || disp.getStatus().canCraft))
-					tile.tryCraft(r.getId(), new CraftExtraControl(Screen.hasShiftDown(), Screen.hasControlDown()), this.client.player);
+					tile.tryCraft(r.getId(), new CraftExtraControl(Screen.hasShiftDown(), Screen.hasControlDown()), this.minecraft.player);
 			}
 		});
 		if(ls != null)
@@ -47,7 +47,7 @@ public class CrafterScreen extends PlayerBasedGui<CrafterBlock.ScreenHandler> {
 					if(disp != null) {
 						disp.setRecipe(r);
 						if(tile != null)
-							tile.requestStatus(r.getId(), this.client.player, disp::setCraftingStatus);
+							tile.requestStatus(r.getId(), this.minecraft.player, disp::setCraftingStatus);
 					}
 				}
 				return true;
@@ -57,12 +57,12 @@ public class CrafterScreen extends PlayerBasedGui<CrafterBlock.ScreenHandler> {
 			if(tile != null && ls != null) {
 				ls.setCollection(tile.getCollection());
 				Recipes.get(ls.collectionID).ifPresent(v -> {
-					var ls1 = v.getRecipes(this.client.player);
+					var ls1 = v.getRecipes(this.minecraft.player);
 					if(!ls1.isEmpty()) {
 						var r = ls1.get(0);
 						disp.setRecipe(r);
 						if(tile != null)
-							tile.requestStatus(r.getId(), this.client.player, disp::setCraftingStatus);
+							tile.requestStatus(r.getId(), this.minecraft.player, disp::setCraftingStatus);
 					}
 				});
 			}
@@ -71,7 +71,7 @@ public class CrafterScreen extends PlayerBasedGui<CrafterBlock.ScreenHandler> {
 
 
 	@Override
-	protected void drawBackground(DrawContext ctx, float delta, int mouseY, int mouseX) {
+	protected void drawBackground(GuiGraphics ctx, float delta, int mouseY, int mouseX) {
 
 	}
 

@@ -3,26 +3,26 @@ package com.diamssword.greenresurgence.systems.crafting;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.block.Block;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 
 public class SimpleRecipe implements IRessourceDisplay {
 	private ComposedIdentifier id;
 	private final UniversalResource result;
 	private final List<UniversalResource> ingredients;
 
-	public SimpleRecipe setID(Identifier collection, String recipeID) {
+	public SimpleRecipe setID(ResourceLocation collection, String recipeID) {
 		this.id = new ComposedIdentifier(collection, recipeID);
 		return this;
 	}
@@ -43,7 +43,7 @@ public class SimpleRecipe implements IRessourceDisplay {
 		this.ingredients = Arrays.stream(ingredients).map(UniversalResource::fromItem).toList();
 	}
 
-	public SimpleRecipe(Identifier result) {
+	public SimpleRecipe(ResourceLocation result) {
 		this.result = UniversalResource.fromItem(result);
 		this.ingredients = new ArrayList<>();
 	}
@@ -57,7 +57,7 @@ public class SimpleRecipe implements IRessourceDisplay {
 		this.ingredients = ingredients;
 	}
 
-	public UniversalResource result(@Nullable PlayerEntity player) {
+	public UniversalResource result(@Nullable Player player) {
 		return result;
 	}
 
@@ -71,7 +71,7 @@ public class SimpleRecipe implements IRessourceDisplay {
 
 	}
 
-	public List<UniversalResource> ingredients(@Nullable PlayerEntity player) {
+	public List<UniversalResource> ingredients(@Nullable Player player) {
 		return ingredients;
 	}
 
@@ -119,13 +119,13 @@ public class SimpleRecipe implements IRessourceDisplay {
 		return res;
 	}
 
-	public static void serializer(PacketByteBuf write, SimpleRecipe val) {
+	public static void serializer(FriendlyByteBuf write, SimpleRecipe val) {
 		if(val.getId() != null)
-			write.writeString(val.getId().toString());
+			write.writeUtf(val.getId().toString());
 	}
 
-	public static SimpleRecipe unserializer(PacketByteBuf read) {
-		var id = read.readString();
+	public static SimpleRecipe unserializer(FriendlyByteBuf read) {
+		var id = read.readUtf();
 		if(!id.isEmpty()) {
 			var id1 = new ComposedIdentifier(id);
 			return Recipes.getRecipe(id1).orElse(new SimpleRecipe(ItemStack.EMPTY.copy(), ItemStack.EMPTY.copy()));
@@ -134,7 +134,7 @@ public class SimpleRecipe implements IRessourceDisplay {
 	}
 
 	@Override
-	public UniversalResource getDisplay(@Nullable PlayerEntity player) {
+	public UniversalResource getDisplay(@Nullable Player player) {
 		return this.result(player);
 	}
 }

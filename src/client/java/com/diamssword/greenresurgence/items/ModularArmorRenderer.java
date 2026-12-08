@@ -3,17 +3,17 @@ package com.diamssword.greenresurgence.items;
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.systems.equipement.EquipmentSkins;
 import com.diamssword.greenresurgence.systems.equipement.IEquipementItem;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.item.BuiltinModelItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import software.bernie.geckolib.GeckoLibException;
 import software.bernie.geckolib.animatable.client.RenderProvider;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -26,7 +26,7 @@ public final class ModularArmorRenderer extends GeoArmorRenderer<ModularArmorIte
 	private static final ModularArmorGeoModel<ModularArmorItem> FALLBACKMODEL = new ModularArmorGeoModel<>(GreenResurgence.asRessource("default"), true);
 	private static final ModularArmorRenderer FALLBACKRENDERER = new ModularArmorRenderer(GreenResurgence.asRessource("default"), GreenResurgence.asRessource("default"));
 
-	public ModularArmorRenderer(Identifier model, Identifier texture) {
+	public ModularArmorRenderer(ResourceLocation model, ResourceLocation texture) {
 		super((ModularArmorGeoModel) new ModularArmorGeoModel<>(model).withAltTexture(texture));
 	}
 
@@ -36,7 +36,7 @@ public final class ModularArmorRenderer extends GeoArmorRenderer<ModularArmorIte
 			private GeckoToolEquipmentRenderer<?> itemRendered;
 
 			@Override
-			public BipedEntityModel<LivingEntity> getHumanoidArmorModel(LivingEntity livingEntity, ItemStack itemStack, EquipmentSlot equipmentSlot, BipedEntityModel<LivingEntity> original) {
+			public HumanoidModel<LivingEntity> getHumanoidArmorModel(LivingEntity livingEntity, ItemStack itemStack, EquipmentSlot equipmentSlot, HumanoidModel<LivingEntity> original) {
 				ModularArmorRenderer rend;
 				if(itemStack.getItem() instanceof IEquipementItem tool) {
 					var skin = tool.getEquipment(itemStack).getSkin();
@@ -50,7 +50,7 @@ public final class ModularArmorRenderer extends GeoArmorRenderer<ModularArmorIte
 			}
 
 			@Override
-			public BuiltinModelItemRenderer getCustomRenderer() {
+			public BlockEntityWithoutLevelRenderer getCustomRenderer() {
 				if(this.itemRendered == null)
 					this.itemRendered = new GeckoToolEquipmentRenderer<>(false);// new ExampleItemRenderer("makeshift_light");
 				return itemRendered;
@@ -60,10 +60,10 @@ public final class ModularArmorRenderer extends GeoArmorRenderer<ModularArmorIte
 
 
 	@Override
-	public void actuallyRender(MatrixStack poseStack, ModularArmorItem animatable, BakedGeoModel model, RenderLayer renderType, VertexConsumerProvider bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+	public void actuallyRender(PoseStack poseStack, ModularArmorItem animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
 
-		if(leftArm != null && rightArm != null && this.currentEntity instanceof ClientPlayerEntity pl) {
-			if(pl.getModel().equals("slim")) {
+		if(leftArm != null && rightArm != null && this.currentEntity instanceof LocalPlayer pl) {
+			if(pl.getModelName().equals("slim")) {
 				this.leftArm.setScaleX(0.8f);
 				this.rightArm.setScaleX(0.8f);
 				this.leftArm.setPosX(this.leftArm.getPosX() - 0.1f);
@@ -72,25 +72,25 @@ public final class ModularArmorRenderer extends GeoArmorRenderer<ModularArmorIte
 			this.rightArm.setPosX(this.rightArm.getPosX() + 0.1f);
 		}
 		//allow for translucent textures
-		var buffer1 = bufferSource.getBuffer(RenderLayer.getEntityTranslucent(this.getTextureLocation(animatable)));
+		var buffer1 = bufferSource.getBuffer(RenderType.entityTranslucent(this.getTextureLocation(animatable)));
 		super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer1, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
 	}
 
 
 	public static class ModularArmorGeoModel<T extends GeoAnimatable> extends DefaultedGeoModel<T> {
-		public ModularArmorGeoModel(Identifier assetSubpath) {
+		public ModularArmorGeoModel(ResourceLocation assetSubpath) {
 			this(assetSubpath, false);
 		}
 
 		private final boolean defaut;
 
-		protected ModularArmorGeoModel(Identifier assetSubpath, boolean defaut) {
+		protected ModularArmorGeoModel(ResourceLocation assetSubpath, boolean defaut) {
 			super(assetSubpath);
 			this.defaut = defaut;
 		}
 
 		@Override
-		public BakedGeoModel getBakedModel(Identifier location) {
+		public BakedGeoModel getBakedModel(ResourceLocation location) {
 			try {
 				return super.getBakedModel(location);
 			} catch(GeckoLibException ex) {

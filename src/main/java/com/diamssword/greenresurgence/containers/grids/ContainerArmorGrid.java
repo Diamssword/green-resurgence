@@ -2,17 +2,17 @@ package com.diamssword.greenresurgence.containers.grids;
 
 import com.diamssword.greenresurgence.containers.player.grids.PlayerGrid;
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public class ContainerArmorGrid extends PlayerGrid {
-	public static final Identifier[] EMPTY_ARMOR_SLOT_TEXTURES = new Identifier[]{
-			PlayerScreenHandler.EMPTY_HELMET_SLOT_TEXTURE, PlayerScreenHandler.EMPTY_CHESTPLATE_SLOT_TEXTURE, PlayerScreenHandler.EMPTY_LEGGINGS_SLOT_TEXTURE, PlayerScreenHandler.EMPTY_BOOTS_SLOT_TEXTURE
+	public static final ResourceLocation[] EMPTY_ARMOR_SLOT_TEXTURES = new ResourceLocation[]{
+			InventoryMenu.EMPTY_ARMOR_SLOT_HELMET, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE, InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS, InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS
 	};
 	protected static final EquipmentSlot[] EQUIPMENT_SLOT_ORDER = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
@@ -21,7 +21,7 @@ public class ContainerArmorGrid extends PlayerGrid {
 		super(name, width, height);
 	}
 
-	public ContainerArmorGrid(String name, Inventory inv, int width, int height) {
+	public ContainerArmorGrid(String name, Container inv, int width, int height) {
 		super(name, inv, width, height, 0);
 	}
 
@@ -36,22 +36,22 @@ public class ContainerArmorGrid extends PlayerGrid {
 	}
 
 	@Override
-	public Slot createSlotFor(int index, int x, int y) {
+	public Slot createSlotFor(int slotIndex, int x, int y) {
 
-		return new Slot(this.getInventory(), index, x, y) {
+		return new Slot(this.getInventory(), slotIndex, x, y) {
 			@Override
-			public int getMaxItemCount() {
+			public int getMaxStackSize() {
 				return 1;
 			}
 
 			@Override
-			public boolean canInsert(ItemStack stack) {
-				return EQUIPMENT_SLOT_ORDER[index] == MobEntity.getPreferredEquipmentSlot(stack);
+			public boolean mayPlace(ItemStack stack) {
+				return EQUIPMENT_SLOT_ORDER[slotIndex] == Mob.getEquipmentSlotForItem(stack);
 			}
 
 			@Override
-			public Pair<Identifier, Identifier> getBackgroundSprite() {
-				return Pair.of(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE, EMPTY_ARMOR_SLOT_TEXTURES[index]);
+			public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+				return Pair.of(InventoryMenu.BLOCK_ATLAS, EMPTY_ARMOR_SLOT_TEXTURES[slotIndex]);
 			}
 		};
 	}

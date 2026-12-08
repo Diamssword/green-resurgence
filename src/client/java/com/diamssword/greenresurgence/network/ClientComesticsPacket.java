@@ -3,7 +3,7 @@ package com.diamssword.greenresurgence.network;
 public class ClientComesticsPacket {
 	public static void init() {
 		Channels.MAIN.registerClientbound(PosesPackets.LiftOtherPlayer.class, (msg, ctx) -> {
-			var player = ctx.runtime().world.getPlayerByUuid(msg.player());
+			var player = ctx.runtime().level.getPlayerByUUID(msg.player());
 			if(player != null) {
 				if(msg.carried())
 					ctx.player().startRiding(player);
@@ -12,9 +12,9 @@ public class ClientComesticsPacket {
 			}
 		});
 		Channels.MAIN.registerClientbound(PosesPackets.DismountedPlayerNotify.class, (msg, ctx) -> {
-			var player = ctx.runtime().world.getPlayerByUuid(msg.player());
+			var player = ctx.runtime().level.getPlayerByUUID(msg.player());
 			if(player != null)
-				player.dismountVehicle();
+				player.stopRiding();
 		});
 
 	}

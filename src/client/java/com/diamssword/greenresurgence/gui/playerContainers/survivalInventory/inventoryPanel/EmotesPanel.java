@@ -11,12 +11,11 @@ import com.diamssword.greenresurgence.systems.character.PosesManager;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 public class EmotesPanel extends InstancedSubPanel {
 
@@ -41,7 +40,7 @@ public class EmotesPanel extends InstancedSubPanel {
 						if(em1.isPresent())
 							em = em1.get();
 					}
-					v.tooltip(Text.translatable(GreenResurgence.ID + ".emotes." + em.poseID));
+					v.tooltip(Component.translatable(GreenResurgence.ID + ".emotes." + em.poseID));
 					v.icon("emotes/" + em.poseID);
 				});
 				isShift = Screen.hasShiftDown();
@@ -80,7 +79,7 @@ public class EmotesPanel extends InstancedSubPanel {
 
 		private void setupEmotePanel(FreeRowGridLayout grid, PlayerBasedGui<?> gui) {
 			Function<PosesManager.EmoteDef, RButtonComponent> btGen = s -> {
-				var d = new RButtonComponent(Text.literal(""), (z) -> {
+				var d = new RButtonComponent(Component.literal(""), (z) -> {
 					var em = s.poseID;
 					if(Screen.hasShiftDown()) {
 						var al = s.getAlt();
@@ -88,12 +87,12 @@ public class EmotesPanel extends InstancedSubPanel {
 							em = al.get().poseID;
 					}
 					Channels.MAIN.clientHandle().send(new PosesPackets.EmoteRequest(em, false));
-					gui.close();
+					gui.onClose();
 				});
 				d.renderer(HoloPanels.button());
 				d.sizing(Sizing.fixed(28));
 				d.margins(Insets.of(2));
-				d.tooltip(Text.translatable(GreenResurgence.ID + ".emotes." + s.poseID));
+				d.tooltip(Component.translatable(GreenResurgence.ID + ".emotes." + s.poseID));
 				d.icon("emotes/" + s.poseID);
 				return d;
 			};

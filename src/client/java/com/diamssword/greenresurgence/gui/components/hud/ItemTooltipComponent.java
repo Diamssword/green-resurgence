@@ -3,12 +3,11 @@ package com.diamssword.greenresurgence.gui.components.hud;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
 
 public class ItemTooltipComponent extends BaseComponent implements IHideableComponent {
 
@@ -38,27 +37,27 @@ public class ItemTooltipComponent extends BaseComponent implements IHideableComp
 
     @Override
     protected int determineVerticalContentSize(Sizing sizing) {
-        return MinecraftClient.getInstance().textRenderer.fontHeight+4;
+        return Minecraft.getInstance().font.lineHeight+4;
     }
 
     public void renderHeldItemTooltip(OwoUIDrawContext context) {
-        MinecraftClient client=MinecraftClient.getInstance();
+        Minecraft client=Minecraft.getInstance();
         client.getProfiler().push("selectedItemName");
         if (this.heldItemTooltipFade > 0 && !this.currentStack.isEmpty()) {
-            MutableText mutableText = Text.empty().append(this.currentStack.getName()).formatted(this.currentStack.getRarity().formatting);
-            if (this.currentStack.hasCustomName()) {
-                mutableText.formatted(Formatting.ITALIC);
+            MutableComponent mutableText = Component.empty().append(this.currentStack.getHoverName()).withStyle(this.currentStack.getRarity().color);
+            if (this.currentStack.hasCustomHoverName()) {
+                mutableText.withStyle(ChatFormatting.ITALIC);
             }
 
-            int i = client.textRenderer.getWidth(mutableText);
+            int i = client.font.width(mutableText);
             int l = (int)((float)this.heldItemTooltipFade * 256.0F / 10.0F);
             if (l > 255) {
                 l = 255;
             }
             var center=this.x+(this.width/2);
             if (l > 0) {
-                context.fill(center-(i/2)-2, this.y, center + (i/2) + 2, this.y + client.textRenderer.fontHeight + 2, client.options.getTextBackgroundColor(0));
-                context.drawCenteredTextWithShadow(client.textRenderer, mutableText, center, this.y+2, 16777215 + (l << 24));
+                context.fill(center-(i/2)-2, this.y, center + (i/2) + 2, this.y + client.font.lineHeight + 2, client.options.getBackgroundColor(0));
+                context.drawCenteredString(client.font, mutableText, center, this.y+2, 16777215 + (l << 24));
             }
         }
 
@@ -67,13 +66,13 @@ public class ItemTooltipComponent extends BaseComponent implements IHideableComp
 
     public void tick()
     {
-        MinecraftClient client=MinecraftClient.getInstance();
+        Minecraft client=Minecraft.getInstance();
         if (client.player != null) {
-            ItemStack itemStack = client.player.getInventory().getMainHandStack();
+            ItemStack itemStack = client.player.getInventory().getSelected();
             if (itemStack.isEmpty()) {
                 heldItemTooltipFade = 0;
-            } else if (this.currentStack.isEmpty() || !itemStack.isOf(this.currentStack.getItem()) || !itemStack.getName().equals(this.currentStack.getName())) {
-                this.heldItemTooltipFade = (int)(40.0 * client.options.getNotificationDisplayTime().getValue());
+            } else if (this.currentStack.isEmpty() || !itemStack.is(this.currentStack.getItem()) || !itemStack.getHoverName().equals(this.currentStack.getHoverName())) {
+                this.heldItemTooltipFade = (int)(40.0 * client.options.notificationDisplayTime().get());
             } else if (this.heldItemTooltipFade > 0) {
                 this.heldItemTooltipFade--;
             }

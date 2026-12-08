@@ -1,14 +1,14 @@
 package com.diamssword.greenresurgence.systems.character.customPoses;
 
 import com.diamssword.greenresurgence.systems.Components;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public class CarryingPose implements IPlayerCustomPose {
 
 
-	private final PlayerEntity player;
+	private final Player player;
 
-	public CarryingPose(PlayerEntity player) {
+	public CarryingPose(Player player) {
 		this.player = player;
 	}
 

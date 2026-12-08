@@ -10,21 +10,21 @@ import io.wispforest.owo.ui.core.PositionedRectangle;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Element;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 public class InventoryComponent extends BaseComponent implements IHideableComponent {
-	protected Identifier SLOT_TEXTURE;
+	protected ResourceLocation SLOT_TEXTURE;
 	public final String inventoryId;
-	protected Map<Integer, Identifier> icons = new HashMap<>();
+	protected Map<Integer, ResourceLocation> icons = new HashMap<>();
 	public final String name;
-	public Text customName;
+	public Component customName;
 	protected AnimatableProperty<PositionedRectangle> visibleArea;
 	private int regionWidth = 18;
 	private int regionHeight = 18;
@@ -50,7 +50,7 @@ public class InventoryComponent extends BaseComponent implements IHideableCompon
 
 	}
 
-	public InventoryComponent setIcon(int index, @Nullable Identifier texture) {
+	public InventoryComponent setIcon(int index, @Nullable ResourceLocation texture) {
 		if(texture == null)
 			icons.remove(index);
 		else
@@ -58,7 +58,7 @@ public class InventoryComponent extends BaseComponent implements IHideableCompon
 		return this;
 	}
 
-	public InventoryComponent setBackground(Identifier texture) {
+	public InventoryComponent setBackground(ResourceLocation texture) {
 		SLOT_TEXTURE = texture;
 		return this;
 	}
@@ -95,18 +95,18 @@ public class InventoryComponent extends BaseComponent implements IHideableCompon
 
 	}
 
-	public Text getInventoryName() {
+	public Component getInventoryName() {
 		if(this.customName != null)
 			return this.customName;
 		if(this.name.equals("disabled"))
 			return null;
 		if(this.inventoryId.equals("player"))
-			return Text.translatable("container.inventory");
+			return Component.translatable("container.inventory");
 		else if(this.inventoryId.equals("hotbar") || this.name.isEmpty())
 			return null;
 		if(this.name.startsWith("!!"))
-			return Text.literal(this.name.substring(2));
-		return Text.translatable(GreenResurgence.ID + ".container." + this.name);
+			return Component.literal(this.name.substring(2));
+		return Component.translatable(GreenResurgence.ID + ".container." + this.name);
 	}
 
 	@Override
@@ -121,8 +121,8 @@ public class InventoryComponent extends BaseComponent implements IHideableCompon
 			RenderSystem.defaultBlendFunc();
 		}
 
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 		matrices.translate(x, y, 0);
 		matrices.scale(this.width / (float) this.regionWidth, this.height / (float) this.regionHeight, 0);
 
@@ -130,19 +130,19 @@ public class InventoryComponent extends BaseComponent implements IHideableCompon
 
 		int bottomEdge = Math.min(visibleArea.y() + visibleArea.height(), regionHeight);
 		int rightEdge = Math.min(visibleArea.x() + visibleArea.width(), regionWidth);
-		Text name = getInventoryName();
+		Component name = getInventoryName();
 
 		if(name != null) {
-			var d = MinecraftClient.getInstance().textRenderer.getWidth(name.getString());
+			var d = Minecraft.getInstance().font.width(name.getString());
 			if(width() >= d || noTextCut)
 				context.drawText(name, visibleArea.x(), visibleArea.y(), 0.9f, 0xffffff);
 			else {
-				var t = MinecraftClient.getInstance().textRenderer.trimToWidth(name, width());
-				context.drawText(Text.literal(t.getString()), visibleArea.x(), visibleArea.y(), 0.9f, 0xffffff);
+				var t = Minecraft.getInstance().font.substrByWidth(name, width());
+				context.drawText(Component.literal(t.getString()), visibleArea.x(), visibleArea.y(), 0.9f, 0xffffff);
 			}
 		}
 
-		context.drawTexture(SLOT_TEXTURE,
+		context.blit(SLOT_TEXTURE,
 				visibleArea.x(),
 				visibleArea.y() + (name != null ? 9 : 0),
 				rightEdge - visibleArea.x(),
@@ -156,14 +156,14 @@ public class InventoryComponent extends BaseComponent implements IHideableCompon
 		icons.forEach((k, v) -> {
 			var x1 = k % slotWidth;
 			var y1 = k / slotWidth;
-			context.drawTexture(v, visibleArea.x() + 1 + (x1 * 18), visibleArea.y() + 1 + (name != null ? 9 : 0) + (y1 * 18), 0, 0, 16, 16, 16, 16);
+			context.blit(v, visibleArea.x() + 1 + (x1 * 18), visibleArea.y() + 1 + (name != null ? 9 : 0) + (y1 * 18), 0, 0, 16, 16, 16, 16);
 		});
 
 		if(this.blend) {
 			RenderSystem.disableBlend();
 		}
 
-		matrices.pop();
+		matrices.popPose();
 	}
 
 	public InventoryComponent visibleArea(PositionedRectangle visibleArea) {

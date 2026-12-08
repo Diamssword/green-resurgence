@@ -1,25 +1,24 @@
 package com.diamssword.greenresurgence.systems.multiblock;
 
 import com.diamssword.greenresurgence.utils.TriConsumer;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtHelper;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class DeployingMachineInstance {
 
@@ -34,8 +33,8 @@ public class DeployingMachineInstance {
 	private final Map<Integer, List<AnimatedBlockState>> steps = new HashMap<>();
 	private final DeployingMachineDefinition parent;
 	private BlockState mainBlock;
-	private NbtCompound extraDatas = new NbtCompound();
-	private TriConsumer<World, BlockPos, NbtCompound> deconstructedListener;
+	private CompoundTag extraDatas = new CompoundTag();
+	private TriConsumer<Level, BlockPos, CompoundTag> deconstructedListener;
 
 	public DeployingMachineInstance(DeployingMachineDefinition def, Direction dir, BlockPos worldPos) {
 		maxStep = def.getMaxStep();
@@ -48,17 +47,17 @@ public class DeployingMachineInstance {
 
 			v.forEach(v1 -> {
 				var st = v1.blockStateGetter().apply(this, dir);
-				if(v1.animation().to().equals(BlockPos.ORIGIN))
+				if(v1.animation().to().equals(BlockPos.ZERO))
 					mainBlock = st;
 				l.add(new AnimatedBlockState(st, v1.animation()));
 			});
 
 		});
 		if(mainBlock == null)
-			mainBlock = Blocks.AIR.getDefaultState();
+			mainBlock = Blocks.AIR.defaultBlockState();
 	}
 
-	public void setDeconstructedListener(TriConsumer<World, BlockPos, NbtCompound> deconstructedListener) {
+	public void setDeconstructedListener(TriConsumer<Level, BlockPos, CompoundTag> deconstructedListener) {
 		this.deconstructedListener = deconstructedListener;
 	}
 
@@ -83,21 +82,21 @@ public class DeployingMachineInstance {
 		return mainBlock;
 	}
 
-	public boolean canPlace(World world) {
+	public boolean canPlace(Level world) {
 		if(forceSpace)
 			return true;
 		for(List<AnimatedBlockState> value : steps.values()) {
 			for(AnimatedBlockState an : value) {
-				if(!isBlockReplacable(world, rotatedCoordinate(an.animation.to()).add(worldPos)))
+				if(!isBlockReplacable(world, rotatedCoordinate(an.animation.to()).offset(worldPos)))
 					return false;
 			}
 		}
 		return true;
 	}
 
-	private boolean isBlockReplacable(WorldAccess world, BlockPos pos) {
+	private boolean isBlockReplacable(LevelAccessor world, BlockPos pos) {
 		var st = world.getBlockState(pos);
-		if(st.isReplaceable())
+		if(st.canBeReplaced())
 			return true;
 		for(List<AnimatedBlockState> value : steps.values()) {
 			for(AnimatedBlockState an : value) {
@@ -111,9 +110,9 @@ public class DeployingMachineInstance {
 	public BlockPos rotatedCoordinate(BlockPos baseCoord) {
 		return switch(direction) {
 			case DOWN, UP, NORTH -> baseCoord;
-			case EAST -> baseCoord.rotate(BlockRotation.CLOCKWISE_90);
-			case WEST -> baseCoord.rotate(BlockRotation.COUNTERCLOCKWISE_90);
-			case SOUTH -> baseCoord.rotate(BlockRotation.CLOCKWISE_180);
+			case EAST -> baseCoord.rotate(Rotation.CLOCKWISE_90);
+			case WEST -> baseCoord.rotate(Rotation.COUNTERCLOCKWISE_90);
+			case SOUTH -> baseCoord.rotate(Rotation.CLOCKWISE_180);
 		};
 	}
 
@@ -132,7 +131,7 @@ public class DeployingMachineInstance {
 		return tickTime;
 	}
 
-	private void deconstructTick(World world) {
+	private void deconstructTick(Level world) {
 		if(goalTime <= 0) {
 			step--;
 			tickTime = 0;
@@ -149,12 +148,12 @@ public class DeployingMachineInstance {
 			var ls = steps.get(step);
 			if(ls != null) {
 				for(AnimatedBlockState l : ls) {
-					if(!l.animation.to().equals(BlockPos.ORIGIN)) {
+					if(!l.animation.to().equals(BlockPos.ZERO)) {
 						if(tickTime == 1)
-							world.setBlockState(rotatedCoordinate(l.animation.to()).add(worldPos), Blocks.AIR.getDefaultState());
+							world.setBlockAndUpdate(rotatedCoordinate(l.animation.to()).offset(worldPos), Blocks.AIR.defaultBlockState());
 						else if(tickTime == l.animation.tickLength()) {
-							var p = rotatedCoordinate(l.animation.to()).add(worldPos);
-							world.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BLOCK_PISTON_CONTRACT, SoundCategory.BLOCKS, 0.2f, 0.8f + world.random.nextFloat() * 0.6f);
+							var p = rotatedCoordinate(l.animation.to()).offset(worldPos);
+							world.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.2f, 0.8f + world.random.nextFloat() * 0.6f);
 						}
 					}
 				}
@@ -164,7 +163,7 @@ public class DeployingMachineInstance {
 		}
 	}
 
-	public void tick(World world) {
+	public void tick(Level world) {
 		if(isDeconstructing()) {
 			deconstructTick(world);
 			return;
@@ -185,7 +184,7 @@ public class DeployingMachineInstance {
 			var ls = steps.get(step);
 			if(ls != null) {
 				for(AnimatedBlockState l : ls) {
-					if(l.animation.tickLength() == tickTime && !l.animation.to().equals(BlockPos.ORIGIN)) {
+					if(l.animation.tickLength() == tickTime && !l.animation.to().equals(BlockPos.ZERO)) {
 						placeBlock(world, l);
 					}
 				}
@@ -195,53 +194,53 @@ public class DeployingMachineInstance {
 		}
 	}
 
-	public void placeBlock(World world, AnimatedBlockState block) {
+	public void placeBlock(Level world, AnimatedBlockState block) {
 
-		var p = rotatedCoordinate(block.animation.to()).add(worldPos);
+		var p = rotatedCoordinate(block.animation.to()).offset(worldPos);
 		if(world.getBlockState(p).getBlock() != block.blockState.getBlock()) {
-			world.breakBlock(p, true);
+			world.destroyBlock(p, true);
 		}
-		world.setBlockState(p, block.blockState);
+		world.setBlockAndUpdate(p, block.blockState);
 		parent.onBlockDeployed(world, p, block.blockState, extraDatas);
-		world.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS, 0.2f, 0.8f + world.random.nextFloat() * 0.6f);
+		world.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.2f, 0.8f + world.random.nextFloat() * 0.6f);
 	}
 
-	public NbtCompound getExtraDatas() {
+	public CompoundTag getExtraDatas() {
 		return extraDatas;
 	}
 
-	public void setExtraDatas(NbtCompound extraDatas) {
+	public void setExtraDatas(CompoundTag extraDatas) {
 		this.extraDatas = extraDatas;
 	}
 
-	public void complete(World world, boolean upgradingNext) {
+	public void complete(Level world, boolean upgradingNext) {
 		if(isDeconstructing()) {
 			if(upgradingNext) {
 				this.getExtraDatas().putBoolean("isUpgrading", true);
 			} else {
-				world.setBlockState(worldPos, Blocks.AIR.getDefaultState());
+				world.setBlockAndUpdate(worldPos, Blocks.AIR.defaultBlockState());
 			}
 			parent.onMachineDeconstructed(world, worldPos, extraDatas);
 			if(deconstructedListener != null)
 				deconstructedListener.accept(world, worldPos, extraDatas);
 		} else {
-			world.setBlockState(worldPos, getMainBlock());
+			world.setBlockAndUpdate(worldPos, getMainBlock());
 			parent.onBlockDeployed(world, worldPos, getMainBlock(), extraDatas);
 		}
 	}
 
 	public record AnimatedBlockState(BlockState blockState, DeployingMachineDefinition.BlockAnimation animation) {}
 
-	public void writeNbt(NbtCompound nbt) {
+	public void writeNbt(CompoundTag nbt) {
 		nbt.putInt("step", step);
-		nbt.putInt("direction", direction.getId());
-		NbtCompound stepsN = new NbtCompound();
+		nbt.putInt("direction", direction.get3DDataValue());
+		CompoundTag stepsN = new CompoundTag();
 		this.steps.forEach((k, v) -> {
-			var lsN = new NbtList();
+			var lsN = new ListTag();
 			v.forEach(v1 -> {
-				var t1 = new NbtCompound();
+				var t1 = new CompoundTag();
 				lsN.add(t1);
-				t1.put("state", NbtHelper.fromBlockState(v1.blockState));
+				t1.put("state", NbtUtils.writeBlockState(v1.blockState));
 				t1.putLong("from", v1.animation.from().asLong());
 				t1.putLong("to", v1.animation.to().asLong());
 				t1.putInt("ticks", v1.animation.tickLength());
@@ -252,16 +251,16 @@ public class DeployingMachineInstance {
 	}
 
 
-	private int stepsFromNBT(NbtCompound nbt) {
+	private int stepsFromNBT(CompoundTag nbt) {
 		var max = 0;
 		steps.clear();
-		for(String key : nbt.getKeys()) {
-			var ls = nbt.getList(key, NbtElement.COMPOUND_TYPE);
+		for(String key : nbt.getAllKeys()) {
+			var ls = nbt.getList(key, Tag.TAG_COMPOUND);
 			var lsR = new ArrayList<AnimatedBlockState>();
 			ls.forEach(t -> {
-				NbtCompound tag = (NbtCompound) t;
-				lsR.add(new AnimatedBlockState(NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), tag.getCompound("state")),
-						new DeployingMachineDefinition.BlockAnimation(BlockPos.fromLong(tag.getLong("from")), BlockPos.fromLong(tag.getLong("to")), nbt.getInt("ticks"))));
+				CompoundTag tag = (CompoundTag) t;
+				lsR.add(new AnimatedBlockState(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag.getCompound("state")),
+						new DeployingMachineDefinition.BlockAnimation(BlockPos.of(tag.getLong("from")), BlockPos.of(tag.getLong("to")), nbt.getInt("ticks"))));
 			});
 			var k1 = Integer.parseInt(key);
 			if(k1 > max)

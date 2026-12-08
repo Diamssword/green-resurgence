@@ -6,12 +6,12 @@ import com.diamssword.greenresurgence.network.DictionaryPackets;
 import com.google.gson.*;
 import com.mojang.logging.LogUtils;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.resource.ResourceManager;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.JsonHelper;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.world.entity.EquipmentSlot;
 import org.slf4j.Logger;
 
 import java.io.BufferedReader;
@@ -50,20 +50,20 @@ public class ArmorLoader implements SimpleSynchronousResourceReloadListener {
 	}
 
 	@Override
-	public Identifier getFabricId() {
+	public ResourceLocation getFabricId() {
 		return GreenResurgence.asRessource("armor.json");
 	}
 
 	@Override
-	public void reload(ResourceManager manager) {
+	public void onResourceManagerReload(ResourceManager manager) {
 		modeles.clear();
 		var id = GreenResurgence.asRessource("armor_models.json");
-		var files = manager.getAllResources(id);
+		var files = manager.getResourceStack(id);
 		files.forEach(file -> {
 			try {
-				BufferedReader reader = file.getReader();
+				BufferedReader reader = file.openAsReader();
 				try {
-					JsonArray jsonElement = JsonHelper.deserialize(GSON, reader, JsonArray.class);
+					JsonArray jsonElement = GsonHelper.fromJson(GSON, reader, JsonArray.class);
 					jsonElement.forEach(v -> {
 						var ob = v.getAsJsonObject();
 						String[] models = null;
@@ -127,18 +127,18 @@ public class ArmorLoader implements SimpleSynchronousResourceReloadListener {
 		}
 	}
 
-	public static void serializer(PacketByteBuf write, ArmorLoader val) {
+	public static void serializer(FriendlyByteBuf write, ArmorLoader val) {
 		var arr = new JsonArray();
 		val.modeles.forEach((u) -> {
 			arr.add(GSON.toJson(u));
 		});
-		write.writeString(arr.toString());
+		write.writeUtf(arr.toString());
 	}
 
-	public static ArmorLoader unserializer(PacketByteBuf read) {
+	public static ArmorLoader unserializer(FriendlyByteBuf read) {
 		ArmorLoader loader = new ArmorLoader();
 		try {
-			var list = JsonHelper.deserialize(GSON, read.readString(), JsonArray.class);
+			var list = GsonHelper.fromJson(GSON, read.readUtf(), JsonArray.class);
 			list.forEach(el -> {
 				var js = GSON.fromJson(el.getAsString(), ArmorModelInfos.class);
 				loader.modeles.add(js);

@@ -4,81 +4,80 @@ import com.diamssword.characters.api.CharactersApi;
 import com.diamssword.characters.api.ComponentManager;
 import com.diamssword.characters.api.http.SkinLayerValue;
 import com.diamssword.characters.api.skin.BodyLayerInfo;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
 
-public class LayeredPlayer extends LivingEntityRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
-	public final static Identifier CLEAR_TEXTURE = new Identifier("character_sheet:textures/clear.png");
+public class LayeredPlayer extends LivingEntityRenderer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+	public final static ResourceLocation CLEAR_TEXTURE = new ResourceLocation("character_sheet:textures/clear.png");
 	int counter = 0;
-	Map<Integer, Pair<BodyPartLayer, BodyPartLayer>> indexToLayer = new HashMap<>();
-	Map<Integer, Pair<BodyPartLayer, BodyPartLayer>> indexToLayerAlt = new HashMap<>();
-	Pair<BodyPartLayer, BodyPartLayer> underwear;
+	Map<Integer, Tuple<BodyPartLayer, BodyPartLayer>> indexToLayer = new HashMap<>();
+	Map<Integer, Tuple<BodyPartLayer, BodyPartLayer>> indexToLayerAlt = new HashMap<>();
+	Tuple<BodyPartLayer, BodyPartLayer> underwear;
 	final boolean slim;
 
-	public LayeredPlayer(EntityRendererFactory.Context ctx, boolean slim) {
-		super(ctx, new PlayerEntityModel<>(ctx.getPart(slim ? EntityModelLayers.PLAYER_SLIM : EntityModelLayers.PLAYER), slim), 0.5f);
+	public LayeredPlayer(EntityRendererProvider.Context ctx, boolean slim) {
+		super(ctx, new PlayerModel<>(ctx.bakeLayer(slim ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER), slim), 0.5f);
 		this.slim = slim;
 		CharactersApi.clothing().getLayer("underwear").ifPresent(l -> {
-			underwear = new Pair<>(new BodyPartLayer(this, new BodyLayerInfo("underwear", "Underwear", l.getLayer1() / 1000f, false, false, false, true), false, slim, 0), new BodyPartLayer(this, new BodyLayerInfo("underwear", "Underwear", l.getLayer2() / 1000f, false, false, false, true), true, slim, 0));
+			underwear = new Tuple<>(new BodyPartLayer(this, new BodyLayerInfo("underwear", "Underwear", l.getLayer1() / 1000f, false, false, false, true), false, slim, 0), new BodyPartLayer(this, new BodyLayerInfo("underwear", "Underwear", l.getLayer2() / 1000f, false, false, false, true), true, slim, 0));
 
-			var plp = ComponentManager.getPlayerDatas(MinecraftClient.getInstance().player);
+			var plp = ComponentManager.getPlayerDatas(Minecraft.getInstance().player);
 			plp.getAppearence().getEquippedCloth(l).ifPresent(c -> {
 
-				underwear.getLeft().texture = underwear.getRight().texture = new Identifier(c.id().getNamespace(), "textures/cloth/" + c.id().getPath() + ".png");
+				underwear.getA().texture = underwear.getB().texture = new ResourceLocation(c.id().getNamespace(), "textures/cloth/" + c.id().getPath() + ".png");
 				if(l.getLayer2() <= -1)
-					underwear.setRight(null);
+					underwear.setB(null);
 			});
 
 		});
 
 	}
 
-	public void init(List<Pair<SkinLayerValue, SkinLayerValue>> layers, BiConsumer<Pair<SkinLayerValue, SkinLayerValue>, Integer> indexBinder) {
-		features.clear();
-		addFeature(underwear.getLeft());
-		if(underwear.getRight() != null)
-			addFeature(underwear.getRight());
+	public void init(List<Tuple<SkinLayerValue, SkinLayerValue>> layers, BiConsumer<Tuple<SkinLayerValue, SkinLayerValue>, Integer> indexBinder) {
+		layers.clear();
+		addLayer(underwear.getA());
+		if(underwear.getB() != null)
+			addLayer(underwear.getB());
 		counter = 0;
 		this.indexToLayer.clear();
 		this.indexToLayerAlt.clear();
-		for(Pair<SkinLayerValue, SkinLayerValue> layer : layers) {
-			CharactersApi.bodyParts().getBodyLayer(layer.getLeft().layer).ifPresent(l -> {
+		for(Tuple<SkinLayerValue, SkinLayerValue> layer : layers) {
+			CharactersApi.bodyParts().getBodyLayer(layer.getA().layer).ifPresent(l -> {
 				var ind = addLayer(l);
-				setPart(layer.getLeft(), ind);
+				setPart(layer.getA(), ind);
 				indexBinder.accept(layer, ind);
-				if(l.splited() && layer.getRight() != null) {
-					setPart(layer.getRight(), ind);
+				if(l.splited() && layer.getB() != null) {
+					setPart(layer.getB(), ind);
 				}
 			});
 		}
 	}
 
-	public Identifier getTexture(AbstractClientPlayerEntity abstractClientPlayerEntity) {
+	public ResourceLocation getTextureLocation(AbstractClientPlayer abstractClientPlayerEntity) {
 		return CLEAR_TEXTURE;
 	}
 
 	public void removeLayer(int layerIndex) {
 		var pair = indexToLayer.get(layerIndex);
 		if(pair != null) {
-			features.remove(pair.getRight());
-			features.remove(pair.getLeft());
+			layers.remove(pair.getB());
+			layers.remove(pair.getA());
 			indexToLayer.remove(layerIndex);
 		}
 		pair = indexToLayerAlt.get(layerIndex);
 		if(pair != null) {
-			features.remove(pair.getRight());
-			features.remove(pair.getLeft());
+			layers.remove(pair.getB());
+			layers.remove(pair.getA());
 			indexToLayerAlt.remove(layerIndex);
 		}
 	}
@@ -86,24 +85,24 @@ public class LayeredPlayer extends LivingEntityRenderer<AbstractClientPlayerEnti
 	public int addLayer(BodyLayerInfo layer) {
 		var c = counter;
 		if(indexToLayer.containsKey(c)) {
-			features.remove(indexToLayer.get(c).getLeft());
-			features.remove(indexToLayer.get(c).getRight());
+			layers.remove(indexToLayer.get(c).getA());
+			layers.remove(indexToLayer.get(c).getB());
 
 		}
 		if(indexToLayerAlt.containsKey(c)) {
-			features.remove(indexToLayerAlt.get(c).getLeft());
-			features.remove(indexToLayerAlt.get(c).getRight());
+			layers.remove(indexToLayerAlt.get(c).getA());
+			layers.remove(indexToLayerAlt.get(c).getB());
 
 		}
 		counter++;
-		var pair = new Pair<>(new BodyPartLayer(this, layer, false, slim, (int) (layer.size() * 10000) + c), new BodyPartLayer(this, layer, true, slim, (int) (layer.size() * 10000) + c));
-		features.add(pair.getLeft());
-		features.add(pair.getRight());
+		var pair = new Tuple<>(new BodyPartLayer(this, layer, false, slim, (int) (layer.size() * 10000) + c), new BodyPartLayer(this, layer, true, slim, (int) (layer.size() * 10000) + c));
+		layers.add(pair.getA());
+		layers.add(pair.getB());
 		indexToLayer.put(c, pair);
 		if(layer.splited()) {
-			var pair1 = new Pair<>(new BodyPartLayer(this, layer, false, slim, (int) (layer.size() * 10000) + c), new BodyPartLayer(this, layer, true, slim, (int) (layer.size() * 10000) + c));
-			features.add(pair1.getLeft());
-			features.add(pair1.getRight());
+			var pair1 = new Tuple<>(new BodyPartLayer(this, layer, false, slim, (int) (layer.size() * 10000) + c), new BodyPartLayer(this, layer, true, slim, (int) (layer.size() * 10000) + c));
+			layers.add(pair1.getA());
+			layers.add(pair1.getB());
 			indexToLayerAlt.put(c, pair1);
 		}
 		return c;
@@ -115,21 +114,21 @@ public class LayeredPlayer extends LivingEntityRenderer<AbstractClientPlayerEnti
 			return CharactersApi.bodyParts().getBodyLayer(layer.layer).map(inf -> {
 				if(inf.splited()) {
 					if(!"right".equals(layer.side)) {
-						l.getRight().setPart(layer);
-						l.getLeft().setPart(layer);
+						l.getB().setPart(layer);
+						l.getA().setPart(layer);
 					}
 					if(!"left".equals(layer.side)) {
 						var l1 = indexToLayerAlt.get(index);
 						if(l1 != null) {
-							l1.getLeft().setPart(layer);
-							l1.getRight().setPart(layer);
+							l1.getA().setPart(layer);
+							l1.getB().setPart(layer);
 						} else
 							return false;
 					}
 					return true;
 				}
-				l.getRight().setPart(layer);
-				l.getLeft().setPart(layer);
+				l.getB().setPart(layer);
+				l.getA().setPart(layer);
 				return true;
 			}).orElse(false);
 		}
@@ -138,7 +137,7 @@ public class LayeredPlayer extends LivingEntityRenderer<AbstractClientPlayerEnti
 	}
 
 	@Override
-	protected boolean hasLabel(AbstractClientPlayerEntity livingEntity) {
+	protected boolean shouldShowName(AbstractClientPlayer livingEntity) {
 		return false;
 	}
 

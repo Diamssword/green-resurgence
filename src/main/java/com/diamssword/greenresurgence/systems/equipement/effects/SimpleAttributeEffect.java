@@ -5,21 +5,20 @@ import com.diamssword.greenresurgence.systems.equipement.IEquipmentEffect;
 import com.diamssword.greenresurgence.systems.equipement.IEquipmentUpgrade;
 import com.diamssword.greenresurgence.systems.equipement.UpgradeActionContext;
 import com.google.common.collect.Multimap;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-
 import java.util.UUID;
 import java.util.function.Function;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 public class SimpleAttributeEffect implements IEquipmentEffect {
 	private final String id;
-	public final EntityAttribute attribute;
+	public final Attribute attribute;
 	private final UUID modifierID;
-	private final EntityAttributeModifier.Operation operation;
+	private final AttributeModifier.Operation operation;
 	private final Function<Float, Float> levelBinder;
 	private boolean mainOnly = true;
 
-	public SimpleAttributeEffect(String id, EntityAttribute attribute, UUID modifierID, EntityAttributeModifier.Operation operation, Function<Float, Float> levelBinder) {
+	public SimpleAttributeEffect(String id, Attribute attribute, UUID modifierID, AttributeModifier.Operation operation, Function<Float, Float> levelBinder) {
 		this.id = id;
 		this.attribute = attribute;
 		this.modifierID = modifierID;
@@ -32,28 +31,28 @@ public class SimpleAttributeEffect implements IEquipmentEffect {
 		return this;
 	}
 
-	public static SimpleAttributeEffect addition(String id, EntityAttribute attribute, UUID modifierID, Function<Float, Float> levelBinder) {
-		return new SimpleAttributeEffect(id, attribute, modifierID, EntityAttributeModifier.Operation.ADDITION, levelBinder);
+	public static SimpleAttributeEffect addition(String id, Attribute attribute, UUID modifierID, Function<Float, Float> levelBinder) {
+		return new SimpleAttributeEffect(id, attribute, modifierID, AttributeModifier.Operation.ADDITION, levelBinder);
 	}
 
-	public static SimpleAttributeEffect addition(String id, EntityAttribute attribute, UUID modifierID) {
-		return new SimpleAttributeEffect(id, attribute, modifierID, EntityAttributeModifier.Operation.ADDITION, l -> l);
+	public static SimpleAttributeEffect addition(String id, Attribute attribute, UUID modifierID) {
+		return new SimpleAttributeEffect(id, attribute, modifierID, AttributeModifier.Operation.ADDITION, l -> l);
 	}
 
-	public static SimpleAttributeEffect multiplyBase(String id, EntityAttribute attribute, UUID modifierID, Function<Float, Float> levelBinder) {
-		return new SimpleAttributeEffect(id, attribute, modifierID, EntityAttributeModifier.Operation.MULTIPLY_BASE, levelBinder);
+	public static SimpleAttributeEffect multiplyBase(String id, Attribute attribute, UUID modifierID, Function<Float, Float> levelBinder) {
+		return new SimpleAttributeEffect(id, attribute, modifierID, AttributeModifier.Operation.MULTIPLY_BASE, levelBinder);
 	}
 
-	public static SimpleAttributeEffect multiplyBase(String id, EntityAttribute attribute, UUID modifierID) {
-		return new SimpleAttributeEffect(id, attribute, modifierID, EntityAttributeModifier.Operation.MULTIPLY_BASE, l -> l);
+	public static SimpleAttributeEffect multiplyBase(String id, Attribute attribute, UUID modifierID) {
+		return new SimpleAttributeEffect(id, attribute, modifierID, AttributeModifier.Operation.MULTIPLY_BASE, l -> l);
 	}
 
 	@Override
-	public void getAttributeModifiers(Multimap<EntityAttribute, EntityAttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
+	public void getAttributeModifiers(Multimap<Attribute, AttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
 		if(!mainOnly || slot == AdvEquipmentSlot.MAINHAND || slot == AdvEquipmentSlot.DISPLAY) {
 			var eff = ctx.getLevel(id);
 			if(eff.getLevel() != 0)
-				map.put(attribute, new EntityAttributeModifier(modifierID, "Weapon modifier", levelBinder.apply(eff.getLevel()), operation));
+				map.put(attribute, new AttributeModifier(modifierID, "Weapon modifier", levelBinder.apply(eff.getLevel()), operation));
 		}
 	}
 

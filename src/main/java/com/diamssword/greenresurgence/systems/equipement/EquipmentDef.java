@@ -3,13 +3,12 @@ package com.diamssword.greenresurgence.systems.equipement;
 import com.diamssword.greenresurgence.MItems;
 import com.diamssword.greenresurgence.items.equipment.EquipmentBlueprintItem;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
-import net.minecraft.item.Item;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
+import net.minecraft.world.item.Item;
 
 public class EquipmentDef implements IEquipmentDef {
 	public final String type;

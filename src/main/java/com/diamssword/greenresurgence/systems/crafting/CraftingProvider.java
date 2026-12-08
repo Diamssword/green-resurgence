@@ -9,10 +9,10 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -28,15 +28,15 @@ public class CraftingProvider {
 		return this;
 	}
 
-	public CraftingProvider setForFaction(PlayerEntity player, BlockPos pos) {
-		var ls = player.getWorld().getComponent(Components.BASE_LIST);
+	public CraftingProvider setForFaction(Player player, BlockPos pos) {
+		var ls = player.level().getComponent(Components.BASE_LIST);
 		ls.getAreaAt(pos).ifPresent(t -> {
 			setInventories(InventoryStorage.of(CustomPlayerInventory.getPlayerCombinedInventory(player), null), InventoryStorage.of(t.getStorage(), null));
 		});
 		return this;
 	}
 
-	public CraftingProvider setForPlayer(@Nullable PlayerEntity player) {
+	public CraftingProvider setForPlayer(@Nullable Player player) {
 		if(player != null)
 			setInventories(InventoryStorage.of(CustomPlayerInventory.getPlayerCombinedInventory(player), null));
 		else
@@ -46,7 +46,7 @@ public class CraftingProvider {
 
 	;
 
-	public CraftingProvider setForTerrain(FactionArea terrain, @Nullable PlayerEntity player) {
+	public CraftingProvider setForTerrain(FactionArea terrain, @Nullable Player player) {
 		if(player != null)
 			setInventories(InventoryStorage.of(CustomPlayerInventory.getPlayerCombinedInventory(player), null), InventoryStorage.of(terrain.getStorage(), null));
 		else
@@ -60,7 +60,7 @@ public class CraftingProvider {
 		return this;
 	}
 
-	public boolean craftRecipe(SimpleRecipe recipe, PlayerEntity player) {
+	public boolean craftRecipe(SimpleRecipe recipe, Player player) {
 		var ingrs = recipe.ingredients(player);
 		var complete = true;
 		try(Transaction t1 = Transaction.openOuter()) {
@@ -82,15 +82,15 @@ public class CraftingProvider {
 		if(complete) {
 			var res = recipe.result(player);
 			if(res.getType().isItem) {
-				if(!player.giveItemStack(res.asItem()))
-					player.dropItem(res.asItem(), true);
+				if(!player.addItem(res.asItem()))
+					player.drop(res.asItem(), true);
 			}
 			return true;
 		}
 		return false;
 	}
 
-	public CraftingResult getRecipeStatus(SimpleRecipe recipe, @Nullable PlayerEntity player) {
+	public CraftingResult getRecipeStatus(SimpleRecipe recipe, @Nullable Player player) {
 		Map<UniversalResource, Boolean> status = new HashMap<>();
 		var ingrs = recipe.ingredients(player);
 		var complete = true;

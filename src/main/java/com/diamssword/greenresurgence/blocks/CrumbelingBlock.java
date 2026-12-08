@@ -2,31 +2,31 @@ package com.diamssword.greenresurgence.blocks;
 
 import com.diamssword.greenresurgence.blockEntities.CrumbelingBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Util;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class CrumbelingBlock extends ModBlockEntity<CrumbelingBlockEntity> {
 
-	public CrumbelingBlock(Settings settings) {
+	public CrumbelingBlock(Properties settings) {
 		super(settings);
-		this.setTickerFactory((w, s) -> w.isClient ? null : CrumbelingBlockEntity::tick);
+		this.setTickerFactory((w, s) -> w.isClientSide ? null : CrumbelingBlockEntity::tick);
 	}
 
 	@Override
@@ -35,113 +35,113 @@ public class CrumbelingBlock extends ModBlockEntity<CrumbelingBlockEntity> {
 	}
 
 	@Override
-	public boolean isTransparent(BlockState state, BlockView world, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos) {
 		return true;
 	}
 
 	@Override
-	public boolean hasSidedTransparency(BlockState state) {
+	public boolean useShapeForLightOcclusion(BlockState state) {
 		return true;
 	}
 
 	@Override
-	public float getAmbientOcclusionLightLevel(BlockState state, BlockView world, BlockPos pos) {
+	public float getShadeBrightness(BlockState state, BlockGetter world, BlockPos pos) {
 		return 1f;
 	}
 
 	@Override
-	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 
 		CrumbelingBlockEntity et = getBlockEntity(pos, world);
 		if (et != null && et.getDisplayBlock() != null) {
-			return et.getDisplayBlock().getOutlineShape(world, pos, context);
+			return et.getDisplayBlock().getShape(world, pos, context);
 		}
 
-		return VoxelShapes.fullCube();
+		return Shapes.block();
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		if (player.isCreative() && !world.isClient) {
-			var item = player.getMainHandStack();
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (player.isCreative() && !world.isClientSide) {
+			var item = player.getMainHandItem();
 			if (item.getItem() instanceof BlockItem be) {
 				var block = be.getBlock();
 				if (block == this)
-					return ActionResult.FAIL;
+					return InteractionResult.FAIL;
 				var te = getBlockEntity(pos, world);
 				if (te.getRealBlock().getBlock() == block) {
-					var data = block.getStateManager().getProperties().stream().filter(v -> v.getValues().stream().findAny().get() instanceof Direction).findAny();
+					var data = block.getStateDefinition().getProperties().stream().filter(v -> v.getPossibleValues().stream().findAny().get() instanceof Direction).findAny();
 					if (data.isPresent()) {
 						var curr = te.getRealBlock();
 						BlockState blockState = cycle(curr, data.get(), false);
 						te.setRealBlock(blockState);
 					}
 				} else {
-					var ctx = new ItemPlacementContext(player, hand, item, hit);
-					getBlockEntity(pos, world).setRealBlock(block.getPlacementState(ctx));
+					var ctx = new BlockPlaceContext(player, hand, item, hit);
+					getBlockEntity(pos, world).setRealBlock(block.getStateForPlacement(ctx));
 				}
 
-				return ActionResult.CONSUME;
+				return InteractionResult.CONSUME;
 			}
 		}
-		return super.onUse(state, world, pos, player, hand, hit);
+		return super.use(state, world, pos, player, hand, hit);
 	}
 
 	private static <T extends Comparable<T>> BlockState cycle(BlockState state, Property<T> property, boolean inverse) {
-		return state.with(property, cycle(property.getValues(), state.get(property), inverse));
+		return state.setValue(property, cycle(property.getPossibleValues(), state.getValue(property), inverse));
 	}
 
 	private static <T> T cycle(Iterable<T> elements, @Nullable T current, boolean inverse) {
-		return inverse ? Util.previous(elements, current) : Util.next(elements, current);
+		return inverse ? Util.findPreviousInIterable(elements, current) : Util.findNextInIterable(elements, current);
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		CrumbelingBlockEntity et = getBlockEntity(pos, world);
 		if (et != null && et.getDisplayBlock() != null) {
-			return getBlockEntity(pos, world).getDisplayBlock().getCollisionShape(world, pos, context).offset(0, -0.01, 0);
+			return getBlockEntity(pos, world).getDisplayBlock().getCollisionShape(world, pos, context).move(0, -0.01, 0);
 		}
-		return VoxelShapes.fullCube();
+		return Shapes.block();
 	}
 
 	@Override
-	public VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
+	public VoxelShape getBlockSupportShape(BlockState state, BlockGetter world, BlockPos pos) {
 		CrumbelingBlockEntity et = getBlockEntity(pos, world);
 		if (et != null && et.getDisplayBlock() != null) {
-			return getBlockEntity(pos, world).getDisplayBlock().getSidesShape(world, pos);
+			return getBlockEntity(pos, world).getDisplayBlock().getBlockSupportShape(world, pos);
 		}
-		return VoxelShapes.fullCube();
+		return Shapes.block();
 	}
 
 	@Override
-	public VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getVisualShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		CrumbelingBlockEntity et = getBlockEntity(pos, world);
 		if (et != null) {
-			return et.getRealBlock().getCameraCollisionShape(world, pos, context);
+			return et.getRealBlock().getVisualShape(world, pos, context);
 		}
-		return VoxelShapes.fullCube();
+		return Shapes.block();
 	}
 
 	@Override
-	public void onProjectileHit(World world, BlockState state, BlockHitResult hit, ProjectileEntity projectile) {
+	public void onProjectileHit(Level world, BlockState state, BlockHitResult hit, Projectile projectile) {
 		this.changeTilt(world, hit.getBlockPos());
 	}
 
 	@Override
-	public void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
-		if (!world.isClient) {
+	public void entityInside(BlockState state, Level world, BlockPos pos, Entity entity) {
+		if (!world.isClientSide) {
 			if (isEntityAbove(state, world, pos, entity)) {
 				this.changeTilt(world, pos);
 			}
 		}
 	}
 
-	private static boolean isEntityAbove(BlockState state, World world, BlockPos pos, Entity entity) {
+	private static boolean isEntityAbove(BlockState state, Level world, BlockPos pos, Entity entity) {
 		var shape = state.getCollisionShape(world, pos);
-		return entity.isOnGround() && entity.getPos().y > shape.getMax(Direction.Axis.Y);
+		return entity.onGround() && entity.position().y > shape.max(Direction.Axis.Y);
 	}
 
-	private void changeTilt(World world, BlockPos pos) {
+	private void changeTilt(Level world, BlockPos pos) {
 		getBlockEntity(pos, world).triggerBlock();
 	}
 

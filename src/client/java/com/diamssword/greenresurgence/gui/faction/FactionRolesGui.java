@@ -9,11 +9,10 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.text.Text;
-
 import java.util.Comparator;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.network.chat.Component;
 
 public class FactionRolesGui extends BaseUIModelScreen<FlowLayout> {
 
@@ -27,7 +26,7 @@ public class FactionRolesGui extends BaseUIModelScreen<FlowLayout> {
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
@@ -48,16 +47,16 @@ public class FactionRolesGui extends BaseUIModelScreen<FlowLayout> {
 		for(var n : sorted) {
 			var l = Containers.horizontalFlow(Sizing.fixed(160), Sizing.fixed(30));
 			var l1 = Containers.verticalFlow(Sizing.fixed(12), Sizing.content());
-			l1.child(Components.button(Text.literal("\uD83D\uDF81"), b -> {
-			}).sizing(Sizing.fixed(12), Sizing.fixed(12)).tooltip(Text.translatable("gui.green_resurgence.faction_role_gui.priority_up")));
-			l1.child(Components.button(Text.literal("\uD83D\uDF83"), b -> {
-			}).sizing(Sizing.fixed(12), Sizing.fixed(12)).tooltip(Text.translatable("gui.green_resurgence.faction_role_gui.priority_down")));
+			l1.child(Components.button(Component.literal("\uD83D\uDF81"), b -> {
+			}).sizing(Sizing.fixed(12), Sizing.fixed(12)).tooltip(Component.translatable("gui.green_resurgence.faction_role_gui.priority_up")));
+			l1.child(Components.button(Component.literal("\uD83D\uDF83"), b -> {
+			}).sizing(Sizing.fixed(12), Sizing.fixed(12)).tooltip(Component.translatable("gui.green_resurgence.faction_role_gui.priority_down")));
 			l.child(l1);
 			l.gap(2).padding(Insets.horizontal(4));
-			l.child(Components.label(Text.literal(n)).horizontalTextAlignment(HorizontalAlignment.CENTER).horizontalSizing(Sizing.fixed(110)));
+			l.child(Components.label(Component.literal(n)).horizontalTextAlignment(HorizontalAlignment.CENTER).horizontalSizing(Sizing.fixed(110)));
 			l.surface(Surface.PANEL);
-			l.child(Components.button(Text.literal("\uD83D\uDD89"), (v) -> Channels.MAIN.clientHandle().send(new GuildPackets.PermEditRequest(n)))
-					.tooltip(Text.translatable("gui.green_resurgence.generic.modify")).sizing(Sizing.fixed(20)));
+			l.child(Components.button(Component.literal("\uD83D\uDD89"), (v) -> Channels.MAIN.clientHandle().send(new GuildPackets.PermEditRequest(n)))
+					.tooltip(Component.translatable("gui.green_resurgence.generic.modify")).sizing(Sizing.fixed(20)));
 			l.alignment(HorizontalAlignment.LEFT, VerticalAlignment.CENTER);
 			parent.child(l);
 		}

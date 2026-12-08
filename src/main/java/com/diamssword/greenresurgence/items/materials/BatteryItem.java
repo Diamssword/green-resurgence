@@ -1,20 +1,20 @@
 package com.diamssword.greenresurgence.items.materials;
 
 import com.diamssword.greenresurgence.items.helpers.ISimpleEnergyItemTiered;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 public class BatteryItem extends MaterialItem implements ISimpleEnergyItemTiered {
 	private final BatteryTiers type;
 	private final float scaler;
 
-	public BatteryItem(Settings settings, int tier, String id, String material, BatteryTiers type, float scaler) {
+	public BatteryItem(Properties settings, int tier, String id, String material, BatteryTiers type, float scaler) {
 		super(settings, tier, id, material);
 		this.type = type;
 		this.scaler = scaler;
 	}
 
 	@Override
-	public ItemStack getDefaultStack() {
+	public ItemStack getDefaultInstance() {
 		ItemStack stack = new ItemStack(this);
 		setStoredEnergy(stack, type.capacity(scaler));
 		return stack;
@@ -94,18 +94,18 @@ public class BatteryItem extends MaterialItem implements ISimpleEnergyItemTiered
 	}
 
 	@Override
-	public boolean isItemBarVisible(ItemStack stack) {
+	public boolean isBarVisible(ItemStack stack) {
 		return true;
 	}
 
 	@Override
-	public int getItemBarStep(ItemStack stack) {
+	public int getBarWidth(ItemStack stack) {
 
 		return (int) ((this.getStoredEnergy(stack) / (float) this.getEnergyCapacity(stack)) * 13);
 	}
 
 	@Override
-	public int getItemBarColor(ItemStack stack) {
+	public int getBarColor(ItemStack stack) {
 		return 0xff53ccea;
 	}
 }

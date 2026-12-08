@@ -6,17 +6,16 @@ import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.systems.equipement.*;
 import com.diamssword.greenresurgence.utils.Utils;
 import io.wispforest.owo.client.screens.SyncedProperty;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.slot.Slot;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public class EquipmentScreenHandler extends MultiInvScreenHandler {
 	public Runnable onClosed;
@@ -27,7 +26,7 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 
 	public static record EquipmentSync(String[] types, String[] subtypes) {}
 
-	public EquipmentScreenHandler(int syncId, PlayerInventory playerInventory) {
+	public EquipmentScreenHandler(int syncId, Inventory playerInventory) {
 		super(syncId, playerInventory);
 		equipmentProp = this.createProperty(EquipmentSync.class, new EquipmentSync(new String[0], new String[0]));
 		this.onReady(v -> {
@@ -49,12 +48,12 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 		this.equipmentListener = listener;
 	}
 
-	public EquipmentScreenHandler(int syncId, PlayerEntity player, IGridContainer toolContainer, SimpleInventory... upgrades) {
+	public EquipmentScreenHandler(int syncId, Player player, IGridContainer toolContainer, SimpleContainer... upgrades) {
 		super(syncId, player, toolContainer);
 		var tool = toolContainer.getInventory();
-		toolStacks = new ItemStack[tool.size()];
-		for(int i = 0; i < tool.size(); i++) {
-			toolStacks[i] = tool.getStack(i);
+		toolStacks = new ItemStack[tool.getContainerSize()];
+		for(int i = 0; i < tool.getContainerSize(); i++) {
+			toolStacks[i] = tool.getItem(i);
 		}
 
 
@@ -79,8 +78,8 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 	}
 
 	@Override
-	public void onClosed(PlayerEntity player) {
-		super.onClosed(player);
+	public void removed(Player player) {
+		super.removed(player);
 		if(onClosed != null)
 			onClosed.run();
 	}
@@ -102,7 +101,7 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 		return equipments;
 	}
 
-	protected void recreateSlots(SimpleInventory... inv) {
+	protected void recreateSlots(SimpleContainer... inv) {
 		var list = new ArrayList<IGridContainer>();
 		IEquipmentDef[] eq = getEquipments();
 
@@ -128,7 +127,7 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 	}
 
 	@Override
-	public ScreenHandlerType<? extends MultiInvScreenHandler> type() {
+	public MenuType<? extends MultiInvScreenHandler> type() {
 		return Containers.EQUIPMENT_TINKERER;
 	}
 
@@ -136,7 +135,7 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 		public final IEquipmentDef equipment;
 		private final String slot;
 
-		public UpgradeGrid(int upgradeInvIndex, String slot, IEquipmentDef equipment, Inventory inv, int width, int height) {
+		public UpgradeGrid(int upgradeInvIndex, String slot, IEquipmentDef equipment, Container inv, int width, int height) {
 			super(upgradeInvIndex + "_equipment_" + slot, inv, width, height);
 			this.equipment = equipment;
 			this.slot = slot;
@@ -151,12 +150,12 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 
 	public static class EquipmentSlot extends Slot {
 
-		public EquipmentSlot(Inventory inventory, int index, int x, int y) {
+		public EquipmentSlot(Container inventory, int index, int x, int y) {
 			super(inventory, index, x, y);
 		}
 
 		@Override
-		public boolean canInsert(ItemStack stack) {
+		public boolean mayPlace(ItemStack stack) {
 			if(stack.getItem() instanceof IEquipmentBlueprint bp) {
 				return !bp.getEquipmentType().equals(Equipments.TYPE_ARMOR);
 			} else if(stack.getItem() instanceof IEquipementItem bp) {
@@ -165,11 +164,11 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 			return false;
 		}
 
-		public int getMaxItemCount() {
+		public int getMaxStackSize() {
 			return 1;
 		}
 
-		public int getMaxItemCount(ItemStack stack) {
+		public int getMaxStackSize(ItemStack stack) {
 			return 1;
 		}
 	}
@@ -178,14 +177,14 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 		public final IEquipmentDef equipment;
 		public final String slot;
 
-		public UpgradeSlot(IEquipmentDef equipment, String slot, Inventory inventory, int index, int x, int y) {
+		public UpgradeSlot(IEquipmentDef equipment, String slot, Container inventory, int index, int x, int y) {
 			super(inventory, index, x, y);
 			this.equipment = equipment;
 			this.slot = slot;
 		}
 
 		@Override
-		public boolean canInsert(ItemStack stack) {
+		public boolean mayPlace(ItemStack stack) {
 			if(stack.getItem() instanceof IEquipmentUpgrade up) {
 
 				if(Utils.arrayContains(up.slots(equipment), slot)) {
@@ -196,11 +195,11 @@ public class EquipmentScreenHandler extends MultiInvScreenHandler {
 		}
 
 
-		public int getMaxItemCount() {
+		public int getMaxStackSize() {
 			return 1;
 		}
 
-		public int getMaxItemCount(ItemStack stack) {
+		public int getMaxStackSize(ItemStack stack) {
 			return 1;
 		}
 	}

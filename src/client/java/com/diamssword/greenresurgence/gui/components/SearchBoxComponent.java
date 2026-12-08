@@ -5,10 +5,9 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Size;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.client.gui.DrawContext;
-
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.gui.GuiGraphics;
 
 public class SearchBoxComponent extends TextBoxComponent {
 	private final Map<String, BaseParentComponent> list = new HashMap<>();
@@ -42,7 +41,7 @@ public class SearchBoxComponent extends TextBoxComponent {
 	public void onClickMenu(double mouseX, double mouseY) {
 		for (var c : filteredList.entrySet()) {
 			if (c.getValue().isInBoundingBox(mouseX, mouseY)) {
-				setText(c.getKey());
+				setValue(c.getKey());
 				selected = c.getKey();
 				updateContent();
 				setFocused(true);
@@ -122,13 +121,13 @@ public class SearchBoxComponent extends TextBoxComponent {
 	}
 
 	@Override
-	public void renderButton(DrawContext context, int mouseX, int mouseY, float delta) {
+	public void renderWidget(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		var ctx = OwoUIDrawContext.of(context);
 		ctx.drawGradientRect(
 				this.x(), this.y() + this.height, this.width(), totalHeight,
 				0xC0101010, 0xC0101010, 0xD0101010, 0xD0101010
 		);
-		super.renderButton(context, mouseX, mouseY, delta);
+		super.renderWidget(context, mouseX, mouseY, delta);
 
 
 		for (var comp : filteredList.values()) {

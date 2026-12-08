@@ -2,37 +2,37 @@ package com.diamssword.greenresurgence.entities;
 
 import com.diamssword.greenresurgence.MEntities;
 import com.diamssword.greenresurgence.genericBlocks.IChairable;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
 
 public class ChairEntity extends Entity {
     IChairable chair;
-    public ChairEntity(EntityType<? extends Entity> entityType, World world) {
+    public ChairEntity(EntityType<? extends Entity> entityType, Level world) {
         super(entityType, world);
     }
-    public ChairEntity(World world, BlockPos pos, IChairable chair) {
+    public ChairEntity(Level world, BlockPos pos, IChairable chair) {
         this(MEntities.CHAIR, world);
         this.chair=chair;
-        this.setPosition(pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5);
-        this.prevX = pos.getX()+0.5;
-        this.prevY = pos.getY()+0.5;
-        this.prevZ = pos.getZ()+0.5;
+        this.setPos(pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5);
+        this.xo = pos.getX()+0.5;
+        this.yo = pos.getY()+0.5;
+        this.zo = pos.getZ()+0.5;
     }
     @Override
     public void tick()
     {
         super.tick();
-        if(!hasPlayerRider() && !this.getWorld().isClient)
+        if(!hasExactlyOnePlayerPassenger() && !this.level().isClientSide)
         {
            this.discard();
         }
         if(this.chair==null)
         {
-            var st=this.getWorld().getBlockState(this.getBlockPos());
+            var st=this.level().getBlockState(this.blockPosition());
             if(st.getBlock() instanceof IChairable)
             {
                 this.chair= (IChairable) st.getBlock();
@@ -40,31 +40,31 @@ public class ChairEntity extends Entity {
         }
     }
     @Override
-    protected void initDataTracker() {
+    protected void defineSynchedData() {
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
+    protected void readAdditionalSaveData(CompoundTag nbt) {
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag nbt) {
     }
-    protected Entity.MoveEffect getMoveEffect() {
-        return MoveEffect.NONE;
+    protected Entity.MovementEmission getMovementEmission() {
+        return MovementEmission.NONE;
     }
-    public boolean collidesWith(Entity other) {
+    public boolean canCollideWith(Entity other) {
         return false;
     }
-    public boolean isCollidable() {
+    public boolean canBeCollidedWith() {
         return false;
     }
 
     public boolean isPushable() {
         return false;
     }
-    public double getMountedHeightOffset() {return chair !=null?chair.sittingHeight():0.0f;}
-    public boolean damage(DamageSource source, float amount) {
+    public double getPassengersRidingOffset() {return chair !=null?chair.sittingHeight():0.0f;}
+    public boolean hurt(DamageSource source, float amount) {
         return false;
     }
 

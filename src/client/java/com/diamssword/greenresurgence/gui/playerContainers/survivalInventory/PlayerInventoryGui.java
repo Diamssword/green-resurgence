@@ -6,15 +6,15 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class PlayerInventoryGui extends PlayerBasedGui<CustomPlayerInventory.VanillaPlayerInvMokup> {
 
 	private final DynamicPanels panels = new DynamicPanels();
 
-	public PlayerInventoryGui(CustomPlayerInventory.VanillaPlayerInvMokup handler, PlayerInventory inv, Text title) {
+	public PlayerInventoryGui(CustomPlayerInventory.VanillaPlayerInvMokup handler, Inventory inv, Component title) {
 		super(handler, "survival/player_stats", true);
 		openSubPanelOnLoad = true;
 	}
@@ -50,12 +50,12 @@ public class PlayerInventoryGui extends PlayerBasedGui<CustomPlayerInventory.Van
 	}
 
 	@Override
-	public void close() {
-		super.close();
+	public void onClose() {
+		super.onClose();
 		this.panels.onClose();
 	}
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 	}
 }

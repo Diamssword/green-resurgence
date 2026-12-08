@@ -11,103 +11,108 @@ import com.diamssword.characters.api.skin.BodyLayerCategory;
 import com.diamssword.characters.api.skin.BodyLayerImageGroup;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.PathAwareEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.util.Arm;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-public class NPCEntity extends PathAwareEntity implements IPlayerAppearanceProvider {
+public class NPCEntity extends PathfinderMob implements IPlayerAppearanceProvider {
 
-	private static final TrackedData<NbtCompound> CLOTH = DataTracker.registerData(NPCEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
-	private static final TrackedData<NbtCompound> APPEARANCE = DataTracker.registerData(NPCEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
+	private static final EntityDataAccessor<CompoundTag> CLOTH = SynchedEntityData.defineId(NPCEntity.class, EntityDataSerializers.COMPOUND_TAG);
+	private static final EntityDataAccessor<CompoundTag> APPEARANCE = SynchedEntityData.defineId(NPCEntity.class, EntityDataSerializers.COMPOUND_TAG);
 	private Map<LayerDef, ClothData> cloths = new HashMap<>();
-	private Identifier cachedSkin;
+	private ResourceLocation cachedSkin;
 
-	public NPCEntity(EntityType<? extends PathAwareEntity> entityType, World world) {
+	public NPCEntity(EntityType<? extends PathfinderMob> entityType, Level world) {
 		super(entityType, world);
 		generateSkin();
 		generateCloths();
-		calculateDimensions();
+		refreshDimensions();
 	}
 
 	@Override
-	public float getScaleFactor() {
+	public float getScale() {
 		return ApiSkinValues.HeightMToMCScale(1, this.getSkinDatas().size);
 	}
 
 	@Override
-	protected void initGoals() {
-		this.goalSelector.add(0, new SwimGoal(this));
-		this.goalSelector.add(1, new EscapeDangerGoal(this, 1.25));
-		this.goalSelector.add(4, new TemptGoal(this, 1.2, Ingredient.ofItems(Items.CARROT_ON_A_STICK), false));
-		this.goalSelector.add(6, new WanderAroundFarGoal(this, 1.0));
-		this.goalSelector.add(7, new LookAtEntityGoal(this, PlayerEntity.class, 6.0f));
-		this.goalSelector.add(8, new LookAroundGoal(this));
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(1, new PanicGoal(this, 1.25));
+		this.goalSelector.addGoal(4, new TemptGoal(this, 1.2, Ingredient.of(Items.CARROT_ON_A_STICK), false));
+		this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0));
+		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0f));
+		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 	}
 
 	@Override
-	protected void initDataTracker() {
-		super.initDataTracker();
-		this.dataTracker.startTracking(CLOTH, new NbtCompound());
-		this.dataTracker.startTracking(APPEARANCE, new NbtCompound());
+	protected void defineSynchedData() {
+		super.defineSynchedData();
+		this.entityData.define(CLOTH, new CompoundTag());
+		this.entityData.define(APPEARANCE, new CompoundTag());
 	}
 
 	@Nullable
 	@Environment(EnvType.CLIENT)
-	public Identifier getCachedSkin() {
+	public ResourceLocation getCachedSkin() {
 		return cachedSkin;
 	}
 
 	@Environment(EnvType.CLIENT)
-	public void setCachedSkin(Identifier cachedSkin) {
+	public void setCachedSkin(ResourceLocation cachedSkin) {
 		this.cachedSkin = cachedSkin;
 	}
 
 	@Override
-	public Iterable<ItemStack> getArmorItems() {
+	public Iterable<ItemStack> getArmorSlots() {
 		return List.of();
 	}
 
 	@Override
-	public ItemStack getEquippedStack(EquipmentSlot slot) {
+	public ItemStack getItemBySlot(EquipmentSlot slot) {
 		return ItemStack.EMPTY;
 	}
 
 	@Override
-	public void equipStack(EquipmentSlot slot, ItemStack stack) {
+	public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
 
 	}
 
 	@Override
-	public void writeCustomDataToNbt(NbtCompound nbt) {
-		super.writeCustomDataToNbt(nbt);
+	public void addAdditionalSaveData(CompoundTag nbt) {
+		super.addAdditionalSaveData(nbt);
 		var skin = this.getSkinDatas();
 		if(skin.layers.length > 0)
 			nbt.put("skin", skin.toNBT());
 		nbt.put("cloths", clothsToNBT(cloths));
 	}
 
-	private NbtCompound clothsToNBT(Map<LayerDef, ClothData> cloths) {
-		var tag = new NbtCompound();
+	private CompoundTag clothsToNBT(Map<LayerDef, ClothData> cloths) {
+		var tag = new CompoundTag();
 		cloths.forEach((k, v) -> {
-			var nb = new NbtCompound();
+			var nb = new CompoundTag();
 			if(v.texture() != null)
 				nb.putString("texture", v.texture().toString());
 			if(v.needColor())
@@ -117,15 +122,15 @@ public class NPCEntity extends PathAwareEntity implements IPlayerAppearanceProvi
 		return tag;
 	}
 
-	private Map<LayerDef, ClothData> clothsFromNBT(NbtCompound tag) {
+	private Map<LayerDef, ClothData> clothsFromNBT(CompoundTag tag) {
 		Map<LayerDef, ClothData> res = new HashMap<>();
-		tag.getKeys().forEach(k -> {
+		tag.getAllKeys().forEach(k -> {
 			CharactersApi.clothing().getLayer(k).ifPresent(l -> {
 				if(!l.id.equals("full")) {
 					var t = tag.getCompound(k);
 					if(t.contains("texture")) {
 						var bl = t.contains("color");
-						res.put(l, new ClothData(new Identifier(t.getString("texture")), bl, bl ? t.getInt("color") : -1));
+						res.put(l, new ClothData(new ResourceLocation(t.getString("texture")), bl, bl ? t.getInt("color") : -1));
 					}
 				}
 			});
@@ -135,39 +140,39 @@ public class NPCEntity extends PathAwareEntity implements IPlayerAppearanceProvi
 	}
 
 	@Override
-	public void readCustomDataFromNbt(NbtCompound nbt) {
-		super.readCustomDataFromNbt(nbt);
+	public void readAdditionalSaveData(CompoundTag nbt) {
+		super.readAdditionalSaveData(nbt);
 		if(nbt.contains("skin"))
 			this.setSkinData(nbt.getCompound("skin"));
 		if(nbt.contains("cloths")) {
 			this.cloths = clothsFromNBT(nbt.getCompound("cloths"));
 			this.syncCloths();
 		}
-		calculateDimensions();
+		refreshDimensions();
 
 	}
 
 	@Override
-	public Arm getMainArm() {
-		return Arm.RIGHT;
+	public HumanoidArm getMainArm() {
+		return HumanoidArm.RIGHT;
 	}
 
-	public static DefaultAttributeContainer.Builder createAttributes() {
-		return MobEntity.createMobAttributes()
-				.add(EntityAttributes.GENERIC_MAX_HEALTH, 10.0)
-				.add(EntityAttributes.GENERIC_FLYING_SPEED, 0.1F)
-				.add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.2F)
-				.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.23F)
-				.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5)
-				.add(EntityAttributes.GENERIC_FOLLOW_RANGE, 32);
+	public static AttributeSupplier.Builder createAttributes() {
+		return Mob.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, 10.0)
+				.add(Attributes.FLYING_SPEED, 0.1F)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 0.2F)
+				.add(Attributes.MOVEMENT_SPEED, 0.23F)
+				.add(Attributes.ATTACK_DAMAGE, 5)
+				.add(Attributes.FOLLOW_RANGE, 32);
 	}
 
-	public void setSkinData(NbtCompound nbt) {
-		this.dataTracker.set(APPEARANCE, nbt);
+	public void setSkinData(CompoundTag nbt) {
+		this.entityData.set(APPEARANCE, nbt);
 	}
 
 	public void syncCloths() {
-		this.dataTracker.set(CLOTH, clothsToNBT(this.cloths));
+		this.entityData.set(CLOTH, clothsToNBT(this.cloths));
 	}
 
 	public void generateSkin() {
@@ -241,13 +246,13 @@ public class NPCEntity extends PathAwareEntity implements IPlayerAppearanceProvi
 	}
 
 	@Override
-	public boolean isPersistent() {
+	public boolean isPersistenceRequired() {
 		return true;
 	}
 
 	@Override
 	public ApiSkinValues getSkinDatas() {
-		var app = this.dataTracker.get(APPEARANCE);
+		var app = this.entityData.get(APPEARANCE);
 		if(!app.isEmpty()) {
 			return new ApiSkinValues().fromNBT(app);
 		}
@@ -260,15 +265,15 @@ public class NPCEntity extends PathAwareEntity implements IPlayerAppearanceProvi
 	}
 
 	@Override
-	public void onTrackedDataSet(TrackedData<?> data) {
-		super.onTrackedDataSet(data);
+	public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+		super.onSyncedDataUpdated(data);
 		if(CLOTH.equals(data)) {
-			if(this.getWorld().isClient) {
-				this.cloths = clothsFromNBT(this.dataTracker.get(CLOTH));
+			if(this.level().isClientSide) {
+				this.cloths = clothsFromNBT(this.entityData.get(CLOTH));
 			}
 		} else if(APPEARANCE.equals(data))
-			if(this.getWorld().isClient) {
-				calculateDimensions();
+			if(this.level().isClientSide) {
+				refreshDimensions();
 			}
 	}
 }

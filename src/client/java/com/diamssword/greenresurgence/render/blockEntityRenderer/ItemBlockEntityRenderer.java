@@ -2,65 +2,61 @@ package com.diamssword.greenresurgence.render.blockEntityRenderer;
 
 import com.diamssword.greenresurgence.blockEntities.ItemBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.*;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.render.entity.ItemFrameEntityRenderer;
-import net.minecraft.client.render.model.ModelLoader;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Position;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.BlockRenderView;
-import net.minecraft.world.LightType;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import org.joml.Quaternionf;
 
 @Environment(EnvType.CLIENT)
 public class ItemBlockEntityRenderer implements BlockEntityRenderer<ItemBlockEntity> {
 
-    private final BlockRenderManager blockRenderManager;
+    private final BlockRenderDispatcher blockRenderManager;
 
-    public ItemBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
+    public ItemBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
 
-        this.blockRenderManager = ctx.getRenderManager();
+        this.blockRenderManager = ctx.getBlockRenderDispatcher();
     }
  
     @Override
-    public void render(ItemBlockEntity blockEntity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
+    public void render(ItemBlockEntity blockEntity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
 
 
         ItemStack st=blockEntity.getItem();
 
-        World world = blockEntity.getWorld();
+        Level world = blockEntity.getLevel();
 
-        matrices.push();
+        matrices.pushPose();
         matrices.translate(0.5,0.5,0.5);
         matrices.translate(blockEntity.getPosition().x/20,blockEntity.getPosition().y/20,blockEntity.getPosition().z/20);
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)blockEntity.getRotation().y));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float)blockEntity.getRotation().x));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float)blockEntity.getRotation().z));
+        matrices.mulPose(Axis.YP.rotationDegrees((float)blockEntity.getRotation().y));
+        matrices.mulPose(Axis.XP.rotationDegrees((float)blockEntity.getRotation().x));
+        matrices.mulPose(Axis.ZP.rotationDegrees((float)blockEntity.getRotation().z));
         matrices.scale((float) (0.2*blockEntity.getSize()), (float) (0.2*blockEntity.getSize()), (float) (0.2*blockEntity.getSize()));
-        int seed=blockEntity.getPos().getX()+blockEntity.getPos().getY()+blockEntity.getPos().getZ();
+        int seed=blockEntity.getBlockPos().getX()+blockEntity.getBlockPos().getY()+blockEntity.getBlockPos().getZ();
 
 
-        MinecraftClient.getInstance().getItemRenderer().renderItem(st, ModelTransformationMode.FIXED,blockEntity.isLightOffset()? getLight(blockEntity):light, OverlayTexture.DEFAULT_UV, matrices, vertexConsumers, world,seed);
+        Minecraft.getInstance().getItemRenderer().renderStatic(st, ItemDisplayContext.FIXED,blockEntity.isLightOffset()? getLight(blockEntity):light, OverlayTexture.NO_OVERLAY, matrices, vertexConsumers, world,seed);
 
-        matrices.pop();
+        matrices.popPose();
     }
 
     public final int getLight(ItemBlockEntity te) {
-        BlockPos blockPos = BlockPos.ofFloored(te.getPosition().multiply(0.05).add(te.getPos().getX(),te.getPos().getY(),te.getPos().getZ()));
-        return LightmapTextureManager.pack(te.getWorld().getLightLevel(LightType.BLOCK, blockPos), te.getWorld().getLightLevel(LightType.SKY, blockPos));
+        net.minecraft.world.phys.Vec3 offset = te.getPosition().scale(0.05).add(te.getBlockPos().getX(), te.getBlockPos().getY(), te.getBlockPos().getZ());
+        BlockPos blockPos = BlockPos.containing(offset);
+        return LightTexture.pack(te.getLevel().getBrightness(LightLayer.BLOCK, blockPos), te.getLevel().getBrightness(LightLayer.SKY, blockPos));
     }
 
 

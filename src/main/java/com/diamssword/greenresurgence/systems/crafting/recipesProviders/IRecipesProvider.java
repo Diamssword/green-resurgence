@@ -3,31 +3,30 @@ package com.diamssword.greenresurgence.systems.crafting.recipesProviders;
 import com.diamssword.greenresurgence.systems.crafting.SimpleRecipe;
 import com.diamssword.greenresurgence.systems.crafting.UniversalResource;
 import com.google.gson.JsonObject;
-import net.minecraft.block.Block;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.world.World;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 
 public interface IRecipesProvider {
 
-	public Map<String, SimpleRecipe> getRecipes(String id, World world, Consumer<Block> addBlockToWhitelist);
+	public Map<String, SimpleRecipe> getRecipes(String id, Level world, Consumer<Block> addBlockToWhitelist);
 
 	public void fromJson(JsonObject ob) throws Exception;
 
-	public void fromNbt(NbtCompound ob);
+	public void fromNbt(CompoundTag ob);
 
-	public NbtCompound toNbt();
+	public CompoundTag toNbt();
 
-	public static List<UniversalResource> unserializeIngredients(NbtCompound nbt) {
+	public static List<UniversalResource> unserializeIngredients(CompoundTag nbt) {
 		var ingredients = new ArrayList<UniversalResource>();
 		if(nbt.contains("ingredients")) {
-			var ls = nbt.getList("ingredients", NbtElement.COMPOUND_TYPE);
+			var ls = nbt.getList("ingredients", Tag.TAG_COMPOUND);
 			for(int i = 0; i < ls.size(); i++) {
 				ingredients.add(UniversalResource.fromNBT(ls.getCompound(i)));
 			}
@@ -35,8 +34,8 @@ public interface IRecipesProvider {
 		return ingredients;
 	}
 
-	public static NbtCompound serializeIngredients(SimpleRecipe recipe, NbtCompound tag) {
-		NbtList ingredients = new NbtList();
+	public static CompoundTag serializeIngredients(SimpleRecipe recipe, CompoundTag tag) {
+		ListTag ingredients = new ListTag();
 
 		recipe.ingredients(null).forEach(v -> ingredients.add(v.toNBT()));
 

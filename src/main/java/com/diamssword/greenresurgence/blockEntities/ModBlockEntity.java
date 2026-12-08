@@ -6,25 +6,25 @@ import com.diamssword.greenresurgence.blockEntities.ConnectorBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.DeployableLadderEntity;
 import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockWithEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityTicker;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.function.BiFunction;
 
-public abstract class ModBlockEntity<T extends BlockEntity> extends BlockWithEntity {
-    private BiFunction<World,BlockState,BlockEntityTicker<T>> tickerFactory;
+public abstract class ModBlockEntity<T extends BlockEntity> extends BaseEntityBlock {
+    private BiFunction<Level,BlockState,BlockEntityTicker<T>> tickerFactory;
     protected BlockEntityType<T> type;
-    public ModBlockEntity(Settings settings) {
+    public ModBlockEntity(Properties settings) {
         super(settings);
     }
 
@@ -53,17 +53,17 @@ public abstract class ModBlockEntity<T extends BlockEntity> extends BlockWithEnt
 
         return type;
     };
-    public Identifier getCustomBlockEntityName()
+    public ResourceLocation getCustomBlockEntityName()
     {
         return null;
     }
-    protected void setTickerFactory(BiFunction<World,BlockState,BlockEntityTicker<T>> tickerFactory )
+    protected void setTickerFactory(BiFunction<Level,BlockState,BlockEntityTicker<T>> tickerFactory )
     {
         this.tickerFactory=tickerFactory;
     }
     @Override
     @Nullable
-    public <T1 extends BlockEntity> BlockEntityTicker<T1> getTicker(World world, BlockState state, BlockEntityType<T1> type) {
+    public <T1 extends BlockEntity> BlockEntityTicker<T1> getTicker(Level world, BlockState state, BlockEntityType<T1> type) {
         if(tickerFactory !=null) {
             var ticker = tickerFactory.apply(world, state);
             if(ticker !=null)
@@ -73,7 +73,7 @@ public abstract class ModBlockEntity<T extends BlockEntity> extends BlockWithEnt
     }
     @Nullable
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         try {
             return createBlockEntity(type,pos,state);
         } catch (NoSuchMethodException | InvocationTargetException | InstantiationException | IllegalAccessException e) {
@@ -81,7 +81,7 @@ public abstract class ModBlockEntity<T extends BlockEntity> extends BlockWithEnt
         }
       //  return getEntityType().instantiate(pos,state);
     }
-    public T getBlockEntity(BlockPos pos, BlockView world)
+    public T getBlockEntity(BlockPos pos, BlockGetter world)
     {
         return (T) world.getBlockEntity(pos);
     }

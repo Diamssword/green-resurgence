@@ -4,40 +4,43 @@ import com.diamssword.greenresurgence.MBlocks;
 import com.diamssword.greenresurgence.MItems;
 import com.diamssword.greenresurgence.blockEntities.DeployableLadderEntity;
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
-import net.minecraft.block.*;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.DirectionProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class DeployableLadderBlock extends ModBlockEntity<DeployableLadderEntity> {
-    public static final DirectionProperty FACING=Properties.FACING;
-    public static final BooleanProperty MASTER=BooleanProperty.of("master");
-    public static final VoxelShape SHAPE_N= Block.createCuboidShape(0,0,5,5,16,11);
-    public static final VoxelShape SHAPE_S= Block.createCuboidShape(11,0,5,16,16,11);
-    public static final VoxelShape SHAPE_E= Block.createCuboidShape(5,0,0,11,16,5);
-    public static final VoxelShape SHAPE_W= Block.createCuboidShape(5,0,11,11,16,16);
-    public static final VoxelShape SHAPE_D= Block.createCuboidShape(5,0,5,11,16,11);
-    public DeployableLadderBlock(Settings settings) {
+    public static final DirectionProperty FACING=BlockStateProperties.FACING;
+    public static final BooleanProperty MASTER=BooleanProperty.create("master");
+    public static final VoxelShape SHAPE_N= Block.box(0,0,5,5,16,11);
+    public static final VoxelShape SHAPE_S= Block.box(11,0,5,16,16,11);
+    public static final VoxelShape SHAPE_E= Block.box(5,0,0,11,16,5);
+    public static final VoxelShape SHAPE_W= Block.box(5,0,11,11,16,16);
+    public static final VoxelShape SHAPE_D= Block.box(5,0,5,11,16,11);
+    public DeployableLadderBlock(Properties settings) {
         super(settings);
-        this.getDefaultState().with(FACING,Direction.NORTH).with(MASTER,false);
+        this.defaultBlockState().setValue(FACING,Direction.NORTH).setValue(MASTER,false);
         this.setTickerFactory((p,w)-> DeployableLadderEntity::tick);
     }
 
@@ -47,31 +50,31 @@ public class DeployableLadderBlock extends ModBlockEntity<DeployableLadderEntity
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-        if(player.isSneaking() && state.get(MASTER))
+    public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if(player.isShiftKeyDown() && state.getValue(MASTER))
         {
 
-            if(!world.isClient)
+            if(!world.isClientSide)
             {
                 var st1=getBlockEntity(pos,world).getOriginalState();
-                world.setBlockState(pos,st1);
+                world.setBlockAndUpdate(pos,st1);
 
-                if(!player.giveItemStack(new ItemStack(MItems.REMOVABLE_LADDER)))
-                    player.dropStack(new ItemStack(MItems.REMOVABLE_LADDER));
+                if(!player.addItem(new ItemStack(MItems.REMOVABLE_LADDER)))
+                    player.spawnAtLocation(new ItemStack(MItems.REMOVABLE_LADDER));
             }
-            BlockSoundGroup blockSoundGroup = MBlocks.DEPLOYABLE_LADDER.getDefaultState().getSoundGroup();
-            world.playSound(player, pos, blockSoundGroup.getPlaceSound(), SoundCategory.BLOCKS, (blockSoundGroup.getVolume() + 1.0F) / 2.0F, blockSoundGroup.getPitch() * 0.8F);
-            world.emitGameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Emitter.of(player,MBlocks.DEPLOYABLE_LADDER.getDefaultState()));
+            SoundType blockSoundGroup = MBlocks.DEPLOYABLE_LADDER.defaultBlockState().getSoundType();
+            world.playSound(player, pos, blockSoundGroup.getPlaceSound(), SoundSource.BLOCKS, (blockSoundGroup.getVolume() + 1.0F) / 2.0F, blockSoundGroup.getPitch() * 0.8F);
+            world.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player,MBlocks.DEPLOYABLE_LADDER.defaultBlockState()));
 
-            return ActionResult.CONSUME;
+            return InteractionResult.CONSUME;
         }
-        return super.onUse(state, world, pos, player, hand, hit);
+        return super.use(state, world, pos, player, hand, hit);
     }
 
     @Override
     @Deprecated
-    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        switch (state.get(FACING)) {
+    public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+        switch (state.getValue(FACING)) {
             case SOUTH -> {
                 return SHAPE_W;
             }
@@ -90,28 +93,28 @@ public class DeployableLadderBlock extends ModBlockEntity<DeployableLadderEntity
         }
     }
     @Override
-    public BlockState getPlacementState(ItemPlacementContext ctx) {
-        return this.getDefaultState().with(MASTER,false).with(FACING, ctx.getHorizontalPlayerFacing().getOpposite());
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        return this.defaultBlockState().setValue(MASTER,false).setValue(FACING, ctx.getHorizontalDirection().getOpposite());
     }
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return VoxelShapes.empty();
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+        return Shapes.empty();
     }
     @Override
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, MASTER);
     }
 
-    public BlockState rotate(BlockState state, BlockRotation rotation) {
-        return (BlockState)state.with(FACING, rotation.rotate(state.get(FACING)));
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return (BlockState)state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    public BlockState mirror(BlockState state, BlockMirror mirror) {
-        return state.rotate(mirror.getRotation(state.get(FACING)));
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
     @Deprecated
-    public BlockRenderType getRenderType(BlockState state) {
-        return BlockRenderType.MODEL;
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
     }
 }

@@ -1,9 +1,9 @@
 package com.diamssword.greenresurgence.network;
 
 import com.diamssword.characters.api.appearence.Cloth;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
 public class NotificationPackets {
 	public static float BASE_TIME = 4;
@@ -19,7 +19,7 @@ public class NotificationPackets {
 		None,
 	}
 
-	public record NotificationPacket(float time, Text title, Text desc, Size size, Renderer renderer, String renderId, NbtCompound additionalDatas) {
+	public record NotificationPacket(float time, Component title, Component desc, Size size, Renderer renderer, String renderId, CompoundTag additionalDatas) {
 	}
 
 
@@ -28,16 +28,16 @@ public class NotificationPackets {
 
 	}
 
-	public static void sendToast(PlayerEntity entity, NotificationPacket packet) {
+	public static void sendToast(Player entity, NotificationPacket packet) {
 		Channels.MAIN.serverHandle(entity).send(packet);
 	}
 
-	public static void sendMessage(PlayerEntity entity, Text message) {
-		sendToast(entity, new NotificationPacket(BASE_TIME, Text.translatable("gui.green_resurgence.notification.cloth.new"), message, Size.Normal, Renderer.Item, "stone", null));
+	public static void sendMessage(Player entity, Component message) {
+		sendToast(entity, new NotificationPacket(BASE_TIME, Component.translatable("gui.green_resurgence.notification.cloth.new"), message, Size.Normal, Renderer.Item, "stone", null));
 	}
 
-	public static void sendCloth(PlayerEntity entity, Cloth cloth) {
-		sendToast(entity, new NotificationPacket(BASE_TIME, Text.translatable("gui.green_resurgence.notification.cloth.new"), Text.literal(cloth.name()), Size.Normal, Renderer.Cloth, cloth.id().toString(), null));
+	public static void sendCloth(Player entity, Cloth cloth) {
+		sendToast(entity, new NotificationPacket(BASE_TIME, Component.translatable("gui.green_resurgence.notification.cloth.new"), Component.literal(cloth.name()), Size.Normal, Renderer.Cloth, cloth.id().toString(), null));
 	}
 
 

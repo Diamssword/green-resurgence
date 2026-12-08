@@ -1,42 +1,42 @@
 package com.diamssword.greenresurgence.genericBlocks;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.EnumProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class OmniSlabToggleBlock extends OmniSlabBlock {
-	public static final EnumProperty<Direction> TYPE = Properties.FACING;
-	public static final BooleanProperty TOGGLE = Properties.OPEN;
+	public static final EnumProperty<Direction> TYPE = BlockStateProperties.FACING;
+	public static final BooleanProperty TOGGLE = BlockStateProperties.OPEN;
 
-	public OmniSlabToggleBlock(Settings settings, boolean carpet, boolean passthrough) {
+	public OmniSlabToggleBlock(Properties settings, boolean carpet, boolean passthrough) {
 		super(settings, carpet, passthrough);
-		this.setDefaultState(this.getDefaultState().with(TOGGLE, false).with(WATERLOGGED, false));
+		this.registerDefaultState(this.defaultBlockState().setValue(TOGGLE, false).setValue(WATERLOGGED, false));
 	}
 
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(TOGGLE, TYPE, WATERLOGGED);
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		world.setBlockState(pos, state.with(TOGGLE, !state.get(TOGGLE)));
-		boolean b = state.get(TOGGLE);
-		world.playSound(player, pos, b ? SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE : SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN, SoundCategory.BLOCKS, 1.0F, world.getRandom().nextFloat() * 0.1F + 0.9F);
-		world.emitGameEvent(player, b ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-		return ActionResult.SUCCESS;
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		world.setBlockAndUpdate(pos, state.setValue(TOGGLE, !state.getValue(TOGGLE)));
+		boolean b = state.getValue(TOGGLE);
+		world.playSound(player, pos, b ? SoundEvents.WOODEN_TRAPDOOR_CLOSE : SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1.0F, world.getRandom().nextFloat() * 0.1F + 0.9F);
+		world.gameEvent(player, b ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+		return InteractionResult.SUCCESS;
 	}
 
 }

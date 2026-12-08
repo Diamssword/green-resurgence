@@ -1,39 +1,39 @@
 package com.diamssword.greenresurgence.genericBlocks;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class OmniBlockToggleable extends OmniBlock {
-	private static final BooleanProperty toggled = Properties.OPEN;
+	private static final BooleanProperty toggled = BlockStateProperties.OPEN;
 
-	public OmniBlockToggleable(Settings settings, GenericBlockSet.GenericBlockProp props) {
+	public OmniBlockToggleable(Properties settings, GenericBlockSet.GenericBlockProp props) {
 		super(settings, props);
-		this.setDefaultState(this.getDefaultState().with(toggled, false).with(WATERLOGGED, false));
+		this.registerDefaultState(this.defaultBlockState().setValue(toggled, false).setValue(WATERLOGGED, false));
 	}
 
-	protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(toggled, TYPE, WATERLOGGED);
 	}
 
 	@Override
-	public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		super.onUse(state, world, pos, player, hand, hit);
-		world.setBlockState(pos, state.with(toggled, !state.get(toggled)));
-		boolean b = state.get(toggled);
-		world.playSound(player, pos, b ? SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE : SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN, SoundCategory.BLOCKS, 1.0F, world.getRandom().nextFloat() * 0.1F + 0.9F);
-		world.emitGameEvent(player, b ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
-		return ActionResult.SUCCESS;
+	public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		super.use(state, world, pos, player, hand, hit);
+		world.setBlockAndUpdate(pos, state.setValue(toggled, !state.getValue(toggled)));
+		boolean b = state.getValue(toggled);
+		world.playSound(player, pos, b ? SoundEvents.WOODEN_TRAPDOOR_CLOSE : SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1.0F, world.getRandom().nextFloat() * 0.1F + 0.9F);
+		world.gameEvent(player, b ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+		return InteractionResult.SUCCESS;
 	}
 }

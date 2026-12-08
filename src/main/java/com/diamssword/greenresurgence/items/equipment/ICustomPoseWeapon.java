@@ -1,6 +1,6 @@
 package com.diamssword.greenresurgence.items.equipment;
 
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 public interface ICustomPoseWeapon {
 

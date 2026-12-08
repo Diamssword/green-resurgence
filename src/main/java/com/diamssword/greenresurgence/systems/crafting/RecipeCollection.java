@@ -1,16 +1,16 @@
 package com.diamssword.greenresurgence.systems.crafting;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 
 public class RecipeCollection {
 	private final Map<String, SimpleRecipe> recipes = new HashMap<>();
-	private final Identifier id;
+	private final ResourceLocation id;
 
-	public RecipeCollection(Identifier id) {
+	public RecipeCollection(ResourceLocation id) {
 		this.id = id;
 	}
 
@@ -18,7 +18,7 @@ public class RecipeCollection {
 		recipes.put(id, recipe.setID(this.id, id));
 	}
 
-	public Identifier getId() {
+	public ResourceLocation getId() {
 		return id;
 	}
 
@@ -37,7 +37,7 @@ public class RecipeCollection {
 		this.recipes.putAll(recipes);
 	}
 
-	public List<UniversalResource> getResults(PlayerEntity player) {
+	public List<UniversalResource> getResults(Player player) {
 		return recipes.values().stream().map(v -> v.result(player)).toList();
 	}
 
@@ -45,7 +45,7 @@ public class RecipeCollection {
 		return Optional.ofNullable(recipes.get(id));
 	}
 
-	public List<SimpleRecipe> getRecipes(@Nullable PlayerEntity player) {
+	public List<SimpleRecipe> getRecipes(@Nullable Player player) {
 		return new ArrayList<>(recipes.values());
 	}
 }

@@ -4,21 +4,20 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.systems.equipement.*;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Equipment;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Util;
-
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Equipable;
 
-import static net.minecraft.item.ItemStack.MODIFIER_FORMAT;
+import static net.minecraft.world.item.ItemStack.ATTRIBUTE_MODIFIER_FORMAT;
 
 public class ArmorEffectUpgrade implements IEquipmentEffect {
 
@@ -31,24 +30,24 @@ public class ArmorEffectUpgrade implements IEquipmentEffect {
 	});
 
 	@Override
-	public void getAttributeModifiers(Multimap<EntityAttribute, EntityAttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
+	public void getAttributeModifiers(Multimap<Attribute, AttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
 
-		if(ctx.getWeapon().getItem() instanceof Equipment eq) {
-			if(slot == AdvEquipmentSlot.fromVanilla(eq.getSlotType())) {
+		if(ctx.getWeapon().getItem() instanceof Equipable eq) {
+			if(slot == AdvEquipmentSlot.fromVanilla(eq.getEquipmentSlot())) {
 				var uuid = MODIFIERS.get(slot);
 				var eff = ctx.getLevel(EquipmentEffects.ARMOR);
 				if(eff.getLevel() != 0)
-					map.put(EntityAttributes.GENERIC_ARMOR, new EntityAttributeModifier(uuid, "Armor modifier", eff.getLevel() * getArmorPieceModifier(slot), EntityAttributeModifier.Operation.ADDITION));
+					map.put(Attributes.ARMOR, new AttributeModifier(uuid, "Armor modifier", eff.getLevel() * getArmorPieceModifier(slot), AttributeModifier.Operation.ADDITION));
 				if(eff.getLevel(ARMOR_TOUGHNESS) != 0)
-					map.put(EntityAttributes.GENERIC_ARMOR_TOUGHNESS, new EntityAttributeModifier(uuid, "Armor Toughness modifier", eff.getLevel(ARMOR_TOUGHNESS), EntityAttributeModifier.Operation.ADDITION));
+					map.put(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(uuid, "Armor Toughness modifier", eff.getLevel(ARMOR_TOUGHNESS), AttributeModifier.Operation.ADDITION));
 			}
 		} else if(ctx.context == UpgradeActionContext.ItemContext.UPGRADE && slot == AdvEquipmentSlot.DISPLAY) {
 			var uuid = MODIFIERS.get(AdvEquipmentSlot.FEET);
 			var eff = ctx.getLevel(EquipmentEffects.ARMOR);
 			if(eff.getLevel() != 0)
-				map.put(EntityAttributes.GENERIC_ARMOR, new EntityAttributeModifier(uuid, "Armor modifier", eff.getLevel() * getArmorPieceModifier(AdvEquipmentSlot.FEET), EntityAttributeModifier.Operation.ADDITION));
+				map.put(Attributes.ARMOR, new AttributeModifier(uuid, "Armor modifier", eff.getLevel() * getArmorPieceModifier(AdvEquipmentSlot.FEET), AttributeModifier.Operation.ADDITION));
 			if(eff.getLevel(ARMOR_TOUGHNESS) != 0)
-				map.put(EntityAttributes.GENERIC_ARMOR_TOUGHNESS, new EntityAttributeModifier(uuid, "Armor Toughness modifier", eff.getLevel(ARMOR_TOUGHNESS), EntityAttributeModifier.Operation.ADDITION));
+				map.put(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(uuid, "Armor Toughness modifier", eff.getLevel(ARMOR_TOUGHNESS), AttributeModifier.Operation.ADDITION));
 		}
 
 	}
@@ -68,9 +67,9 @@ public class ArmorEffectUpgrade implements IEquipmentEffect {
 	}
 
 	@Override
-	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Text> tooltip) {
-		if(ctx.getWeapon().getItem() instanceof Equipment eq) {
-			if(slot == AdvEquipmentSlot.fromVanilla(eq.getSlotType())) {
+	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Component> tooltip) {
+		if(ctx.getWeapon().getItem() instanceof Equipable eq) {
+			if(slot == AdvEquipmentSlot.fromVanilla(eq.getEquipmentSlot())) {
 				makeTooltip(ctx, slot, tooltip);
 			}
 		} else if(ctx.context == UpgradeActionContext.ItemContext.UPGRADE) {
@@ -79,56 +78,56 @@ public class ArmorEffectUpgrade implements IEquipmentEffect {
 		}
 	}
 
-	private void makeTooltip(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Text> tooltip) {
+	private void makeTooltip(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Component> tooltip) {
 
-		Multimap<EntityAttribute, EntityAttributeModifier> map = ArrayListMultimap.create();
+		Multimap<Attribute, AttributeModifier> map = ArrayListMultimap.create();
 		getAttributeModifiers(map, slot, ctx);
 		if(!map.isEmpty()) {
 
-			for(Map.Entry<EntityAttribute, EntityAttributeModifier> entry : map.entries()) {
-				EntityAttributeModifier entityAttributeModifier = (EntityAttributeModifier) entry.getValue();
-				double d = entityAttributeModifier.getValue();
+			for(Map.Entry<Attribute, AttributeModifier> entry : map.entries()) {
+				AttributeModifier entityAttributeModifier = (AttributeModifier) entry.getValue();
+				double d = entityAttributeModifier.getAmount();
 				double e;
-				PlayerEntity player = GreenResurgence.clientHelper.getPlayer();
+				Player player = GreenResurgence.clientHelper.getPlayer();
 				var bl = false;
 				if(player != null && ctx.context != UpgradeActionContext.ItemContext.UPGRADE) {
-					if(entry.getKey() == EntityAttributes.GENERIC_ATTACK_DAMAGE) {
-						d += player.getAttributeBaseValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+					if(entry.getKey() == Attributes.ATTACK_DAMAGE) {
+						d += player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
 						bl = true;
-					} else if(entry.getKey() == EntityAttributes.GENERIC_ATTACK_SPEED) {
-						d += player.getAttributeBaseValue(EntityAttributes.GENERIC_ATTACK_SPEED);
+					} else if(entry.getKey() == Attributes.ATTACK_SPEED) {
+						d += player.getAttributeBaseValue(Attributes.ATTACK_SPEED);
 						bl = true;
 					}
 					if(bl)
-						tooltip.add(Text.translatable("attribute.modifier.equals." + entityAttributeModifier.getOperation().getId(), MODIFIER_FORMAT.format(d), Text.translatable((entry.getKey()).getTranslationKey())).formatted(Formatting.DARK_GREEN));
+						tooltip.add(Component.translatable("attribute.modifier.equals." + entityAttributeModifier.getOperation().toValue(), ATTRIBUTE_MODIFIER_FORMAT.format(d), Component.translatable((entry.getKey()).getDescriptionId())).withStyle(ChatFormatting.DARK_GREEN));
 				}
 				if(!bl) {
-					if(entityAttributeModifier.getOperation() == EntityAttributeModifier.Operation.MULTIPLY_BASE
-							|| entityAttributeModifier.getOperation() == EntityAttributeModifier.Operation.MULTIPLY_TOTAL) {
+					if(entityAttributeModifier.getOperation() == AttributeModifier.Operation.MULTIPLY_BASE
+							|| entityAttributeModifier.getOperation() == AttributeModifier.Operation.MULTIPLY_TOTAL) {
 						e = d * 100.0;
-					} else if(entry.getKey().equals(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE)) {
+					} else if(entry.getKey().equals(Attributes.KNOCKBACK_RESISTANCE)) {
 						e = d * 10.0;
 					} else {
 						e = d;
 					}
 					if(d > 0.0) {
 						tooltip.add(
-								Text.translatable(
-												"attribute.modifier.plus." + entityAttributeModifier.getOperation().getId(),
-												MODIFIER_FORMAT.format(e),
-												Text.translatable(((EntityAttribute) entry.getKey()).getTranslationKey())
+								Component.translatable(
+												"attribute.modifier.plus." + entityAttributeModifier.getOperation().toValue(),
+												ATTRIBUTE_MODIFIER_FORMAT.format(e),
+												Component.translatable(((Attribute) entry.getKey()).getDescriptionId())
 										)
-										.formatted(Formatting.BLUE)
+										.withStyle(ChatFormatting.BLUE)
 						);
 					} else if(d < 0.0) {
 						e *= -1.0;
 						tooltip.add(
-								Text.translatable(
-												"attribute.modifier.take." + entityAttributeModifier.getOperation().getId(),
-												MODIFIER_FORMAT.format(e),
-												Text.translatable(((EntityAttribute) entry.getKey()).getTranslationKey())
+								Component.translatable(
+												"attribute.modifier.take." + entityAttributeModifier.getOperation().toValue(),
+												ATTRIBUTE_MODIFIER_FORMAT.format(e),
+												Component.translatable(((Attribute) entry.getKey()).getDescriptionId())
 										)
-										.formatted(Formatting.RED)
+										.withStyle(ChatFormatting.RED)
 						);
 					}
 				}

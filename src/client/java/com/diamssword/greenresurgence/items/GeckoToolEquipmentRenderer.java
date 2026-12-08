@@ -4,23 +4,28 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.items.equipment.upgrades.EquipmentSkinItem;
 import com.diamssword.greenresurgence.systems.equipement.EquipmentSkins;
 import com.diamssword.greenresurgence.systems.equipement.IEquipementItem;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.*;
-import net.minecraft.client.render.item.BuiltinModelItemRenderer;
-import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.BakedModelManager;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.client.util.ModelIdentifier;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Equipment;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Arm;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.RotationAxis;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelManager;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.GeckoLibException;
 import software.bernie.geckolib.animatable.client.RenderProvider;
@@ -40,27 +45,27 @@ import java.util.Optional;
 
 public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> extends GeoItemRenderer<T> {
 	private static final ItemGeoModel<GeoAnimatable> FALLBACKMODEL = new ItemGeoModel<>(GreenResurgence.asRessource("default"), true);
-	public static Identifier BP_BG = GreenResurgence.asRessource("equipments/blueprint_background");
+	public static ResourceLocation BP_BG = GreenResurgence.asRessource("equipments/blueprint_background");
 
 	public GeckoToolEquipmentRenderer(boolean emissive) {
 		super(new ItemGeoModel<>(GreenResurgence.asRessource("default")));
 		if(emissive)
 			addRenderLayer(new AutoGlowingGeoLayer<>(this) { //GECKO RenderLayer for glowing layers is utterly broken. This one work. Only god might know why. Not me tho.
 				@Override
-				protected RenderLayer getRenderType(T animatable) {
-					Identifier path = AutoGlowingTexture.appendToPath(getTextureResource(animatable), "_glowmask");
-					return RenderLayer.of("eyes",
-							VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL,
-							VertexFormat.DrawMode.QUADS,
+				protected RenderType getRenderType(T animatable) {
+					ResourceLocation path = AutoGlowingTexture.appendToPath(getTextureResource(animatable), "_glowmask");
+					return RenderType.create("eyes",
+							DefaultVertexFormat.NEW_ENTITY,
+							VertexFormat.Mode.QUADS,
 							256,
 							false,
 							true,
-							RenderLayer.MultiPhaseParameters.builder()
-									.program(RenderLayer.EYES_PROGRAM)
-									.texture(new RenderPhase.Texture(path, false, false))
-									.transparency(RenderLayer.TRANSLUCENT_TRANSPARENCY)
-									.writeMaskState(RenderLayer.COLOR_MASK)
-									.build(false)
+							RenderType.CompositeState.builder()
+									.setShaderState(RenderType.RENDERTYPE_EYES_SHADER)
+									.setTextureState(new RenderStateShard.TextureStateShard(path, false, false))
+									.setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
+									.setWriteMaskState(RenderType.COLOR_WRITE)
+									.createCompositeState(false)
 					);
 				}
 			});
@@ -72,7 +77,7 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 			private GeckoToolEquipmentRenderer<?> renderer;
 
 			@Override
-			public BuiltinModelItemRenderer getCustomRenderer() {
+			public BlockEntityWithoutLevelRenderer getCustomRenderer() {
 				if(this.renderer == null)
 					this.renderer = new GeckoToolEquipmentRenderer<>(emissive);
 				return this.renderer;
@@ -80,20 +85,20 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 		};
 	}
 
-	private void renderVanillaModel(MatrixStack poseStack, Identifier model, ItemStack stack, ModelTransformationMode transformType, VertexConsumerProvider bufferSource, int packedLight, int packedOverlay, float scale) {
+	private void renderVanillaModel(PoseStack poseStack, ResourceLocation model, ItemStack stack, ItemDisplayContext transformType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float scale) {
 
-		poseStack.push();
+		poseStack.pushPose();
 		poseStack.translate(0.5f, 0.51f, 0.5f);
 		poseStack.scale(scale, scale, 1);
 
-		MinecraftClient client = MinecraftClient.getInstance();
+		Minecraft client = Minecraft.getInstance();
 		ItemRenderer itemRenderer = client.getItemRenderer();
-		BakedModelManager modelManager = client.getBakedModelManager();
-		BakedModel bk = modelManager.getModel(new ModelIdentifier(model, "inventory"));
+		ModelManager modelManager = client.getModelManager();
+		BakedModel bk = modelManager.getModel(new ModelResourceLocation(model, "inventory"));
 		var l = false;
-		if(MinecraftClient.getInstance().player != null)
-			l = MinecraftClient.getInstance().player.getMainArm() == Arm.LEFT;
-		itemRenderer.renderItem(
+		if(Minecraft.getInstance().player != null)
+			l = Minecraft.getInstance().player.getMainArm() == HumanoidArm.LEFT;
+		itemRenderer.render(
 				stack,
 				transformType,
 				l, // left-handed
@@ -103,19 +108,19 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 				packedOverlay,
 				bk
 		);
-		poseStack.pop();
+		poseStack.popPose();
 
 	}
 
 	@Override
-	public void actuallyRender(MatrixStack poseStack, T animatable, BakedGeoModel model, RenderLayer renderType, VertexConsumerProvider bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+	public void actuallyRender(PoseStack poseStack, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
 		super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
 
 	}
 
 	@Override
-	public void render(ItemStack stack, ModelTransformationMode transformType, MatrixStack poseStack,
-	                   VertexConsumerProvider bufferSource, int packedLight, int packedOverlay) {
+	public void renderByItem(ItemStack stack, ItemDisplayContext transformType, PoseStack poseStack,
+	                   MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
 		Optional<EquipmentSkins.ItemSkinModelDef> model;
 		if(stack.getItem() instanceof IEquipementItem tool) {
 			var skin = tool.getEquipment(stack).getSkin();
@@ -123,31 +128,31 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 
 			model.ifPresent(m -> isArmor = m.isArmor);
 			model.ifPresentOrElse(itemSkinModelDef -> renderSkin(poseStack, itemSkinModelDef, stack, transformType, bufferSource, packedLight, packedOverlay, 1),
-					() -> renderVanillaModel(poseStack, new Identifier("minecraft:barrier"), stack, transformType, bufferSource, packedLight, packedOverlay, 1));
+					() -> renderVanillaModel(poseStack, new ResourceLocation("minecraft:barrier"), stack, transformType, bufferSource, packedLight, packedOverlay, 1));
 		} else if(stack.getItem() instanceof EquipmentSkinItem sk) {
-			poseStack.push();
-			if(transformType == ModelTransformationMode.GROUND) {
-				poseStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
+			poseStack.pushPose();
+			if(transformType == ItemDisplayContext.GROUND) {
+				poseStack.mulPose(Axis.XP.rotationDegrees(-90));
 				poseStack.translate(-0, -1, 0);
 			}
 			renderVanillaModel(poseStack, BP_BG, stack, transformType, bufferSource, packedLight, packedOverlay, 1f);
-			if(!transformType.isFirstPerson()) {
+			if(!transformType.firstPerson()) {
 				var skname = sk.getSkin(stack);
 				if(!skname.isEmpty()) {
-					var pair = EquipmentSkins.getPair(skname, MinecraftClient.getInstance().world.getTime());
-					pair.ifPresent(p -> bpArmorItem = p.getLeft());
-					model = pair.map(Pair::getRight);
+					var pair = EquipmentSkins.getPair(skname, Minecraft.getInstance().level.getGameTime());
+					pair.ifPresent(p -> bpArmorItem = p.getA());
+					model = pair.map(Tuple::getB);
 					model.ifPresent(m -> isArmor = m.isArmor);
 					if(model.isPresent() && !model.get().isGecko) {
-						poseStack.push();
+						poseStack.pushPose();
 						poseStack.translate(0f, 0f, 0.1f);
-						if(transformType != ModelTransformationMode.GUI) {
-							poseStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90));
+						if(transformType != ItemDisplayContext.GUI) {
+							poseStack.mulPose(Axis.XP.rotationDegrees(-90));
 							poseStack.scale(0.5f, 0.5f, 0.5f);
 							poseStack.translate(0.5f, -2f, 0.9f);
 						}
-						renderSkin(poseStack, model.get(), stack, transformType == ModelTransformationMode.GUI ? ModelTransformationMode.GUI : ModelTransformationMode.FIXED, bufferSource, packedLight, packedOverlay, 0.7f);
-						poseStack.pop();
+						renderSkin(poseStack, model.get(), stack, transformType == ItemDisplayContext.GUI ? ItemDisplayContext.GUI : ItemDisplayContext.FIXED, bufferSource, packedLight, packedOverlay, 0.7f);
+						poseStack.popPose();
 					} else {
 						isBP = true;
 						model.ifPresent(itemSkinModelDef -> renderSkin(poseStack, itemSkinModelDef, stack, transformType, bufferSource, packedLight, packedOverlay, 0.7f));
@@ -155,7 +160,7 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 
 				}
 			}
-			poseStack.pop();
+			poseStack.popPose();
 		}
 
 
@@ -186,11 +191,11 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 	}
 
 	@Override
-	public void reRender(BakedGeoModel model, MatrixStack poseStack, VertexConsumerProvider bufferSource, T animatable, RenderLayer renderType, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+	public void reRender(BakedGeoModel model, PoseStack poseStack, MultiBufferSource bufferSource, T animatable, RenderType renderType, VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
 		super.reRender(model, poseStack, bufferSource, animatable, renderType, buffer, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
 	}
 
-	private void renderSkin(MatrixStack poseStack, EquipmentSkins.ItemSkinModelDef model, ItemStack stack, ModelTransformationMode transformType, VertexConsumerProvider bufferSource, int packedLight, int packedOverlay, float scale) {
+	private void renderSkin(PoseStack poseStack, EquipmentSkins.ItemSkinModelDef model, ItemStack stack, ItemDisplayContext transformType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float scale) {
 		if(model.isGecko) {
 			this.model = (DefaultedGeoModel<T>) maps.get(model);
 			if(this.model == null) {
@@ -202,11 +207,11 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 			}
 			if(model.texture != null)
 				this.model.withAltTexture(model.texture);
-			MinecraftClient client = MinecraftClient.getInstance();
-			BakedModelManager modelManager = client.getBakedModelManager();
-			vanillaBaked = modelManager.getModel(new ModelIdentifier(model.getVanillaPath(), "inventory"));
+			Minecraft client = Minecraft.getInstance();
+			ModelManager modelManager = client.getModelManager();
+			vanillaBaked = modelManager.getModel(new ModelResourceLocation(model.getVanillaPath(), "inventory"));
 
-			super.render(stack, transformType, poseStack, bufferSource, packedLight, packedOverlay);
+			super.renderByItem(stack, transformType, poseStack, bufferSource, packedLight, packedOverlay);
 
 		} else {
 			renderVanillaModel(poseStack, model.model, stack, transformType, bufferSource, packedLight, packedOverlay, scale);
@@ -214,51 +219,51 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 	}
 
 	@Override
-	public void preRender(MatrixStack poseStack, T animatable, BakedGeoModel model, VertexConsumerProvider bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+	public void preRender(PoseStack poseStack, T animatable, BakedGeoModel model, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
 		super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
 		if(isReRender)
 			return;
 		if(vanillaBaked != null) {
 			var l = false;
-			if(MinecraftClient.getInstance().player != null)
-				l = MinecraftClient.getInstance().player.getMainArm() == Arm.LEFT;
-			vanillaBaked.getTransformation().getTransformation(this.renderPerspective).apply(l, poseStack);
+			if(Minecraft.getInstance().player != null)
+				l = Minecraft.getInstance().player.getMainArm() == HumanoidArm.LEFT;
+			vanillaBaked.getTransforms().getTransform(this.renderPerspective).apply(l, poseStack);
 		}
 		if(isArmor) {
-			Equipment mod = null;
-			if(isBP && bpArmorItem instanceof Equipment m) {
+			Equipable mod = null;
+			if(isBP && bpArmorItem instanceof Equipable m) {
 				mod = m;
-			} else if(animatable instanceof Equipment m) {
+			} else if(animatable instanceof Equipable m) {
 				mod = m;
 			}
 			poseStack.translate(0, 0, 1);
-			if(this.renderPerspective == ModelTransformationMode.HEAD)
+			if(this.renderPerspective == ItemDisplayContext.HEAD)
 				applyBoneVisibilityBySlot(EquipmentSlot.OFFHAND);
 			else if(mod != null) {
 				poseStack.translate(0, 0, -1);
-				if(mod.getSlotType() == EquipmentSlot.CHEST) {
+				if(mod.getEquipmentSlot() == EquipmentSlot.CHEST) {
 					poseStack.scale(0.7f, 0.7f, 0.7f);
 					poseStack.translate(0, -1, 0);
-				} else if(mod.getSlotType() == EquipmentSlot.HEAD) {
+				} else if(mod.getEquipmentSlot() == EquipmentSlot.HEAD) {
 					poseStack.scale(0.8f, 0.8f, 0.8f);
-					poseStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(140));
+					poseStack.mulPose(Axis.YP.rotationDegrees(140));
 					poseStack.translate(0, -1.85, 0);
-				} else if(mod.getSlotType() == EquipmentSlot.FEET)
+				} else if(mod.getEquipmentSlot() == EquipmentSlot.FEET)
 					poseStack.translate(0, -0.3, 0);
-				else if(mod.getSlotType() == EquipmentSlot.LEGS) {
+				else if(mod.getEquipmentSlot() == EquipmentSlot.LEGS) {
 					poseStack.scale(0.7f, 0.7f, 0.7f);
 					poseStack.translate(0, -0.15, 0);
 				}
 
-				applyBoneVisibilityBySlot(mod.getSlotType());
+				applyBoneVisibilityBySlot(mod.getEquipmentSlot());
 			}
 
 		}
 		if(isBP) {
-			if(this.renderPerspective == ModelTransformationMode.GUI)
+			if(this.renderPerspective == ItemDisplayContext.GUI)
 				poseStack.translate(0, 0, 0.1f);
 			else {
-				poseStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-90));
+				poseStack.mulPose(Axis.YP.rotationDegrees(-90));
 				poseStack.scale(0.5f, 0.5f, 0.5f);
 			}
 		}
@@ -345,17 +350,17 @@ public final class GeckoToolEquipmentRenderer<T extends Item & GeoAnimatable> ex
 
 	public static class ItemGeoModel<T extends GeoAnimatable> extends DefaultedGeoModel<T> {
 
-		public ItemGeoModel(Identifier assetSubpath) {this(assetSubpath, false);}
+		public ItemGeoModel(ResourceLocation assetSubpath) {this(assetSubpath, false);}
 
 		private final boolean defaut;
 
-		protected ItemGeoModel(Identifier assetSubpath, boolean defaut) {
+		protected ItemGeoModel(ResourceLocation assetSubpath, boolean defaut) {
 			super(assetSubpath);
 			this.defaut = defaut;
 		}
 
 		@Override
-		public BakedGeoModel getBakedModel(Identifier location) {
+		public BakedGeoModel getBakedModel(ResourceLocation location) {
 			try {
 				return super.getBakedModel(location);
 			} catch(GeckoLibException ex) {

@@ -6,51 +6,56 @@ import com.diamssword.greenresurgence.containers.IOptionalInventory;
 import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.entities.ISPawnableVehicle;
 import com.jamieswhiteshirt.reachentityattributes.ReachEntityAttributes;
-import net.minecraft.advancement.criterion.Criteria;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.damage.DamageTypes;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventories;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.StackReference;
-import net.minecraft.item.ItemStack;
-import net.minecraft.loot.LootTable;
-import net.minecraft.loot.context.LootContextParameterSet;
-import net.minecraft.loot.context.LootContextParameters;
-import net.minecraft.loot.context.LootContextTypes;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.tag.DamageTypeTags;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.*;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class VehicleWithInventory extends AnimalEntity implements Inventory, NamedScreenHandlerFactory, IOptionalInventory, ISPawnableVehicle {
+public abstract class VehicleWithInventory extends Animal implements Container, MenuProvider, IOptionalInventory, ISPawnableVehicle {
 
 	@org.jetbrains.annotations.Nullable
-	private Identifier lootTableId;
+	private ResourceLocation lootTableId;
 	private long lootTableSeed;
 
-	protected VehicleWithInventory(EntityType<? extends AnimalEntity> entityType, World world) {
+	protected VehicleWithInventory(EntityType<? extends Animal> entityType, Level world) {
 		super(entityType, world);
 	}
 
-	public abstract DefaultedList<ItemStack> getInventory();
+	public abstract NonNullList<ItemStack> getInventory();
 
 	public abstract void resetInventory();
 
@@ -68,7 +73,7 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 
 	public abstract void setHasChest(boolean hasChest);
 
-	public void setInventoryLootTableId(@Nullable Identifier lootTableId) {
+	public void setInventoryLootTableId(@Nullable ResourceLocation lootTableId) {
 		this.lootTableId = lootTableId;
 	}
 
@@ -77,39 +82,39 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 	}
 
 	public void removeChest() {
-		ItemScatterer.spawn(this.getWorld(), this, this);
+		Containers.dropContents(this.level(), this, this);
 		this.clearInventory();
 		this.setHasChest(false);
 
 	}
 
-	public ActionResult interactWithItem(PlayerEntity player, ItemStack stack, Hand hand) {
+	public InteractionResult interactWithItem(Player player, ItemStack stack, InteractionHand hand) {
 		if(stack.getItem() == MItems.VEHICLE_TOOLKIT) {
-			stack.useOnEntity(player, this, hand);
-			return ActionResult.SUCCESS;
+			stack.interactLivingEntity(player, this, hand);
+			return InteractionResult.SUCCESS;
 		}
 
-		return ActionResult.PASS;
+		return InteractionResult.PASS;
 	}
 
 	@Override
-	public ActionResult interactMob(PlayerEntity player, Hand hand) {
-		var res = interactWithItem(player, player.getStackInHand(hand), hand);
-		if(res != ActionResult.PASS)
+	public InteractionResult mobInteract(Player player, InteractionHand hand) {
+		var res = interactWithItem(player, player.getItemInHand(hand), hand);
+		if(res != InteractionResult.PASS)
 			return res;
-		else if(this.canAddPassenger(player) && !player.shouldCancelInteraction()) {
+		else if(this.canAddPassenger(player) && !player.isSecondaryUseActive()) {
 			player.startRiding(this);
-			player.swingHand(hand);
-			return ActionResult.CONSUME;
+			player.swing(hand);
+			return InteractionResult.CONSUME;
 		} else if(hasChest()) {
-			player.openHandledScreen(this);
-			this.emitGameEvent(GameEvent.CONTAINER_OPEN, player);
-			player.swingHand(hand);
-			return !player.getWorld().isClient ? ActionResult.CONSUME : ActionResult.SUCCESS;
+			player.openMenu(this);
+			this.gameEvent(GameEvent.CONTAINER_OPEN, player);
+			player.swing(hand);
+			return !player.level().isClientSide ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
 
 		}
 
-		return ActionResult.PASS;
+		return InteractionResult.PASS;
 	}
 
 	@Override
@@ -118,32 +123,32 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 	}
 
 	@Override
-	public ItemStack getPickBlockStack() {
+	public ItemStack getPickResult() {
 		return this.getVehicleItemStack();
 	}
 
 	@Override
-	protected void dropLoot(DamageSource damageSource, boolean causedByPlayer) {
-		this.dropStack(this.getVehicleItemStack());
+	protected void dropFromLootTable(DamageSource damageSource, boolean causedByPlayer) {
+		this.spawnAtLocation(this.getVehicleItemStack());
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource source) {
-		return SoundEvents.ENTITY_PLAYER_ATTACK_CRIT;
+		return SoundEvents.PLAYER_ATTACK_CRIT;
 	}
 
 	@Nullable
-	Identifier getInventoryLootTableId() {
+	ResourceLocation getInventoryLootTableId() {
 		return this.lootTableId;
 	}
 
 	@Override
-	public void onClose(PlayerEntity player) {
-		this.getWorld().emitGameEvent(GameEvent.CONTAINER_CLOSE, this.getPos(), GameEvent.Emitter.of(player));
+	public void stopOpen(Player player) {
+		this.level().gameEvent(GameEvent.CONTAINER_CLOSE, this.position(), GameEvent.Context.of(player));
 	}
 
 	@Override
-	public boolean hasInventory(PlayerEntity player) {
+	public boolean hasInventory(Player player) {
 		return this.hasChest();
 	}
 
@@ -159,7 +164,7 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 
 	@org.jetbrains.annotations.Nullable
 	@Override
-	public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+	public AbstractContainerMenu createMenu(int syncId, Inventory playerInventory, Player player) {
 		if(!this.hasChest())
 			return null;
 		if(this.getInventoryLootTableId() != null && player.isSpectator()) {
@@ -170,30 +175,30 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 		}
 	}
 
-	protected ScreenHandler getScreenHandler(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
+	protected AbstractContainerMenu getScreenHandler(int syncId, Inventory playerInventory, Player player) {
 		if(player.isCreative()) {
-			var cont = ScreenHandlerType.GENERIC_9X1;
-			int rows = (int) Math.max(1, Math.floor((double) this.size() / 9));
+			var cont = MenuType.GENERIC_9x1;
+			int rows = (int) Math.max(1, Math.floor((double) this.getContainerSize() / 9));
 			if(rows == 2)
-				cont = ScreenHandlerType.GENERIC_9X2;
+				cont = MenuType.GENERIC_9x2;
 			else if(rows == 3)
-				cont = ScreenHandlerType.GENERIC_9X3;
+				cont = MenuType.GENERIC_9x3;
 			else if(rows == 4)
-				cont = ScreenHandlerType.GENERIC_9X4;
+				cont = MenuType.GENERIC_9x4;
 			else if(rows == 5)
-				cont = ScreenHandlerType.GENERIC_9X5;
+				cont = MenuType.GENERIC_9x5;
 			else if(rows > 6) {
-				cont = ScreenHandlerType.GENERIC_9X6;
+				cont = MenuType.GENERIC_9x6;
 				rows = 6;
 			}
-			return new GenericContainerScreenHandler(cont, syncId, playerInventory, this, rows);
+			return new ChestMenu(cont, syncId, playerInventory, this, rows);
 		}
 		return new GenericContainer(syncId, player, getInventoryGrid("container"));
 	}
 
 	public abstract IGridContainer getInventoryGrid(String name);
 
-	public void writeInventoryToNbt(NbtCompound nbt) {
+	public void writeInventoryToNbt(CompoundTag nbt) {
 
 		if(this.getInventoryLootTableId() != null) {
 			nbt.putString("LootTable", this.getInventoryLootTableId().toString());
@@ -201,44 +206,44 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 				nbt.putLong("LootTableSeed", this.getInventoryLootTableSeed());
 			}
 		} else {
-			Inventories.writeNbt(nbt, this.getInventory());
+			ContainerHelper.saveAllItems(nbt, this.getInventory());
 		}
 
 	}
 
-	public void readInventoryFromNbt(NbtCompound nbt) {
+	public void readInventoryFromNbt(CompoundTag nbt) {
 		this.resetInventory();
 		if(nbt.contains("LootTable", 8)) {
-			this.setInventoryLootTableId(new Identifier(nbt.getString("LootTable")));
+			this.setInventoryLootTableId(new ResourceLocation(nbt.getString("LootTable")));
 			this.setLootTableSeed(nbt.getLong("LootTableSeed"));
 		} else {
-			Inventories.readNbt(nbt, this.getInventory());
+			ContainerHelper.loadAllItems(nbt, this.getInventory());
 		}
 
 	}
 
 
-	public void generateInventoryLoot(@Nullable PlayerEntity player) {
-		MinecraftServer minecraftServer = this.getWorld().getServer();
+	public void generateInventoryLoot(@Nullable Player player) {
+		MinecraftServer minecraftServer = this.level().getServer();
 		if(this.getInventoryLootTableId() != null && minecraftServer != null) {
-			LootTable lootTable = minecraftServer.getLootManager().getLootTable(this.getInventoryLootTableId());
+			LootTable lootTable = minecraftServer.getLootData().getLootTable(this.getInventoryLootTableId());
 			if(player != null) {
-				Criteria.PLAYER_GENERATES_CONTAINER_LOOT.trigger((ServerPlayerEntity) player, this.getInventoryLootTableId());
+				CriteriaTriggers.GENERATE_LOOT.trigger((ServerPlayer) player, this.getInventoryLootTableId());
 			}
 
-			this.setInventoryLootTableId((Identifier) null);
-			LootContextParameterSet.Builder builder = (new LootContextParameterSet.Builder((ServerWorld) this.getWorld())).add(LootContextParameters.ORIGIN, this.getPos());
+			this.setInventoryLootTableId((ResourceLocation) null);
+			LootParams.Builder builder = (new LootParams.Builder((ServerLevel) this.level())).withParameter(LootContextParams.ORIGIN, this.position());
 			if(player != null) {
-				builder.luck(player.getLuck()).add(LootContextParameters.THIS_ENTITY, player);
+				builder.withLuck(player.getLuck()).withParameter(LootContextParams.THIS_ENTITY, player);
 			}
 
-			lootTable.supplyInventory(this, builder.build(LootContextTypes.CHEST), this.getInventoryLootTableSeed());
+			lootTable.fill(this, builder.create(LootContextParamSets.CHEST), this.getInventoryLootTableSeed());
 		}
 
 	}
 
 	public void clearInventory() {
-		this.generateInventoryLoot((PlayerEntity) null);
+		this.generateInventoryLoot((Player) null);
 		this.getInventory().clear();
 	}
 
@@ -253,7 +258,7 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 	}
 
 	public ItemStack removeInventoryStack(int slot) {
-		this.generateInventoryLoot((PlayerEntity) null);
+		this.generateInventoryLoot((Player) null);
 		ItemStack itemStack = (ItemStack) this.getInventory().get(slot);
 		if(itemStack.isEmpty()) {
 			return ItemStack.EMPTY;
@@ -264,26 +269,26 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 	}
 
 	public ItemStack getInventoryStack(int slot) {
-		this.generateInventoryLoot((PlayerEntity) null);
+		this.generateInventoryLoot((Player) null);
 		return (ItemStack) this.getInventory().get(slot);
 	}
 
 	public ItemStack removeInventoryStack(int slot, int amount) {
-		this.generateInventoryLoot((PlayerEntity) null);
-		return Inventories.splitStack(this.getInventory(), slot, amount);
+		this.generateInventoryLoot((Player) null);
+		return ContainerHelper.removeItem(this.getInventory(), slot, amount);
 	}
 
 	public void setInventoryStack(int slot, ItemStack stack) {
-		this.generateInventoryLoot((PlayerEntity) null);
+		this.generateInventoryLoot((Player) null);
 		this.getInventory().set(slot, stack);
-		if(!stack.isEmpty() && stack.getCount() > this.getMaxCountPerStack()) {
-			stack.setCount(this.getMaxCountPerStack());
+		if(!stack.isEmpty() && stack.getCount() > this.getMaxStackSize()) {
+			stack.setCount(this.getMaxStackSize());
 		}
 
 	}
 
-	public StackReference getInventoryStackReference(final int slot) {
-		return slot >= 0 && slot < this.size() ? new StackReference() {
+	public SlotAccess getInventoryStackReference(final int slot) {
+		return slot >= 0 && slot < this.getContainerSize() ? new SlotAccess() {
 			public ItemStack get() {
 				return VehicleWithInventory.this.getInventoryStack(slot);
 			}
@@ -292,63 +297,63 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 				VehicleWithInventory.this.setInventoryStack(slot, stack);
 				return true;
 			}
-		} : StackReference.EMPTY;
+		} : SlotAccess.NULL;
 	}
 
 	@Override
-	public boolean canPlayerUse(PlayerEntity player) {
+	public boolean stillValid(Player player) {
 		return this.canPlayerAccess(player);
 	}
 
 	@Override
-	public void clear() {
+	public void clearContent() {
 		this.clearInventory();
 	}
 
 	@Override
-	public int size() {
+	public int getContainerSize() {
 		return this.hasChest() ? getInventory().size() : 0;
 	}
 
 	@Override
 	public void remove(Entity.RemovalReason reason) {
-		if(!this.getWorld().isClient && reason.shouldDestroy()) {
-			ItemScatterer.spawn(this.getWorld(), this, this);
+		if(!this.level().isClientSide && reason.shouldDestroy()) {
+			Containers.dropContents(this.level(), this, this);
 		}
 		super.remove(reason);
 	}
 
 	@Override
-	public void openInventory(PlayerEntity player) {
-		player.openHandledScreen(this);
+	public void openCustomInventoryScreen(Player player) {
+		player.openMenu(this);
 
 	}
 
-	public boolean canPlayerAccess(PlayerEntity player) {
+	public boolean canPlayerAccess(Player player) {
 
-		return !this.isRemoved() && this.getPos().isInRange(player.getPos(), ReachEntityAttributes.getReachDistance(player, 8.0));
+		return !this.isRemoved() && this.position().closerThan(player.position(), ReachEntityAttributes.getReachDistance(player, 8.0));
 	}
 
 
 	@Override
-	public int getXpToDrop() {
+	public int getExperienceReward() {
 		return 0;
 	}
 
 	@Override
 	public boolean isInvulnerableTo(DamageSource damageSource) {
 
-		return this.isRemoved() || this.isInvulnerable() && !damageSource.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY) && !damageSource.isSourceCreativePlayer() || damageSource.isIn(DamageTypeTags.IS_FIRE) || damageSource.isIn(DamageTypeTags.IS_DROWNING) || damageSource.isIn(DamageTypeTags.IS_FREEZING) || damageSource.isOf(DamageTypes.WITHER) || damageSource.isOf(DamageTypes.MAGIC) || damageSource.isOf(DamageTypes.CACTUS);
+		return this.isRemoved() || this.isInvulnerable() && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !damageSource.isCreativePlayer() || damageSource.is(DamageTypeTags.IS_FIRE) || damageSource.is(DamageTypeTags.IS_DROWNING) || damageSource.is(DamageTypeTags.IS_FREEZING) || damageSource.is(DamageTypes.WITHER) || damageSource.is(DamageTypes.MAGIC) || damageSource.is(DamageTypes.CACTUS);
 	}
 
 	@Override
-	public PassiveEntity createChild(ServerWorld world, PassiveEntity entity) {
+	public AgeableMob getBreedOffspring(ServerLevel world, AgeableMob entity) {
 		return null;
 	}
 
 	@Override
-	public void writeCustomDataToNbt(NbtCompound nbt) {
-		super.writeCustomDataToNbt(nbt);
+	public void addAdditionalSaveData(CompoundTag nbt) {
+		super.addAdditionalSaveData(nbt);
 		writeStackData(nbt);
 		if(this.hasChest()) {
 			this.writeInventoryToNbt(nbt);
@@ -356,7 +361,7 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 	}
 
 	@Override
-	public void writeStackData(NbtCompound nbt) {
+	public void writeStackData(CompoundTag nbt) {
 		if(this.canHaveChest())
 			nbt.putBoolean("Chested", this.hasChest());
 		if(this.canBeDyed())
@@ -365,7 +370,7 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 	}
 
 	@Override
-	public void readStackData(NbtCompound nbt) {
+	public void readStackData(CompoundTag nbt) {
 		if(this.canHaveChest())
 			this.setHasChest(nbt.getBoolean("Chested"));
 		if(this.canBeDyed())
@@ -373,8 +378,8 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 	}
 
 	@Override
-	public void readCustomDataFromNbt(NbtCompound nbt) {
-		super.readCustomDataFromNbt(nbt);
+	public void readAdditionalSaveData(CompoundTag nbt) {
+		super.readAdditionalSaveData(nbt);
 		this.readStackData(nbt);
 		if(this.hasChest()) {
 			this.readInventoryFromNbt(nbt);
@@ -382,27 +387,27 @@ public abstract class VehicleWithInventory extends AnimalEntity implements Inven
 	}
 
 	@Override
-	public ItemStack getStack(int slot) {
+	public ItemStack getItem(int slot) {
 		return this.getInventoryStack(slot);
 	}
 
 	@Override
-	public ItemStack removeStack(int slot, int amount) {
+	public ItemStack removeItem(int slot, int amount) {
 		return this.removeInventoryStack(slot, amount);
 	}
 
 	@Override
-	public ItemStack removeStack(int slot) {
+	public ItemStack removeItemNoUpdate(int slot) {
 		return this.removeInventoryStack(slot);
 	}
 
 	@Override
-	public void setStack(int slot, ItemStack stack) {
+	public void setItem(int slot, ItemStack stack) {
 		this.setInventoryStack(slot, stack);
 	}
 
 	@Override
-	public StackReference getStackReference(int mappedIndex) {
+	public SlotAccess getSlot(int mappedIndex) {
 		return this.getInventoryStackReference(mappedIndex);
 	}
 

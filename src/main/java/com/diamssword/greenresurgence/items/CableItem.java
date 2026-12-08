@@ -6,30 +6,16 @@ import com.diamssword.greenresurgence.blockEntities.ConnectorBlockEntity;
 import com.diamssword.greenresurgence.blocks.ConnectorBlock;
 import com.diamssword.greenresurgence.structure.JigsawHelper;
 import io.wispforest.owo.nbt.NbtKey;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.structure.*;
-import net.minecraft.structure.pool.StructurePool;
-import net.minecraft.text.Text;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.*;
-import net.minecraft.util.math.BlockBox;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.World;
-import net.minecraft.world.gen.StructureAccessor;
-import net.minecraft.world.gen.chunk.ChunkGenerator;
-import net.minecraft.world.gen.structure.Structure;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -38,46 +24,46 @@ import java.util.Optional;
 
 public class CableItem extends Item {
 
-    public CableItem(Settings properties) {
+    public CableItem(Properties properties) {
         super(properties);
     }
     @Override
-    public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-        if(stack.hasNbt() )
+    public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
+        if(stack.hasTag() )
         {
-            if(stack.getNbt().contains("connector"))
+            if(stack.getTag().contains("connector"))
             {
-                BlockPos p=BlockPos.fromLong(stack.getNbt().getLong("connector"));
-                tooltip.add(Text.of("Liée à "+p.getX()+" "+p.getY()+" "+p.getZ()));
+                BlockPos p=BlockPos.of(stack.getTag().getLong("connector"));
+                tooltip.add(Component.nullToEmpty("Liée à "+p.getX()+" "+p.getY()+" "+p.getZ()));
             }
         }
     }
     @Override
-    public ActionResult useOnBlock(ItemUsageContext context) {
-        BlockState st=context.getWorld().getBlockState(context.getBlockPos());
+    public InteractionResult useOn(UseOnContext context) {
+        BlockState st=context.getLevel().getBlockState(context.getClickedPos());
         if(st.getBlock() instanceof ConnectorBlock)
         {
-            if(context.getWorld().isClient)
-                return ActionResult.SUCCESS;
-            if(context.getStack().hasNbt() && context.getStack().getNbt().contains("connector"))
+            if(context.getLevel().isClientSide)
+                return InteractionResult.SUCCESS;
+            if(context.getItemInHand().hasTag() && context.getItemInHand().getTag().contains("connector"))
             {
 
-                ConnectorBlockEntity te=  ((ConnectorBlock) st.getBlock()).getBlockEntity(context.getBlockPos(), context.getWorld());
-                BlockPos p=BlockPos.fromLong(context.getStack().getNbt().getLong("connector"));
+                ConnectorBlockEntity te=  ((ConnectorBlock) st.getBlock()).getBlockEntity(context.getClickedPos(), context.getLevel());
+                BlockPos p=BlockPos.of(context.getItemInHand().getTag().getLong("connector"));
                 te.addConnection(p);
-                BlockState st1=context.getWorld().getBlockState(p);
+                BlockState st1=context.getLevel().getBlockState(p);
                 if(st1.getBlock() instanceof ConnectorBlock)
                 {
-                    ((ConnectorBlock) st1.getBlock()).getBlockEntity(p,context.getWorld()).addConnection(context.getBlockPos());
+                    ((ConnectorBlock) st1.getBlock()).getBlockEntity(p,context.getLevel()).addConnection(context.getClickedPos());
                 }
-                context.getStack().getNbt().remove("connector");
+                context.getItemInHand().getTag().remove("connector");
             }
             else
             {
-                context.getStack().getOrCreateNbt().putLong("connector",context.getBlockPos().asLong());
+                context.getItemInHand().getOrCreateTag().putLong("connector",context.getClickedPos().asLong());
             }
         }
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
 }

@@ -1,35 +1,35 @@
 package com.diamssword.greenresurgence.systems.faction.perimeter.components;
 
 import com.google.common.collect.Lists;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.InventoryChangedListener;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerListener;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
-public class FormattedInventory implements Inventory {
-	public final Inventory parent;
+public class FormattedInventory implements Container {
+	public final Container parent;
 	private final List<ItemStack> items = new ArrayList<>();
 	@Nullable
-	private List<InventoryChangedListener> listeners;
+	private List<ContainerListener> listeners;
 
-	public FormattedInventory(Inventory parent) {
+	public FormattedInventory(Container parent) {
 		this.parent = parent;
 		refresh();
 	}
 
 	void refresh() {
 		items.clear();
-		for(int i = 0; i < parent.size(); i++) {
-			var d = parent.getStack(i);
+		for(int i = 0; i < parent.getContainerSize(); i++) {
+			var d = parent.getItem(i);
 			if(!d.isEmpty()) {
-				var d3 = items.stream().filter(v -> ItemStack.canCombine(v, d)).findAny();
+				var d3 = items.stream().filter(v -> ItemStack.isSameItemSameTags(v, d)).findAny();
 				if(d3.isPresent()) {
 					d3.get().setCount(d3.get().getCount() + d.getCount());
 
@@ -40,10 +40,10 @@ public class FormattedInventory implements Inventory {
 		items.sort(Comparator.comparingInt(ItemStack::getCount).reversed());
 		if(items.isEmpty())
 			items.add(ItemStack.EMPTY);
-		this.markDirty();
+		this.setChanged();
 	}
 
-	public void addListener(InventoryChangedListener listener) {
+	public void addListener(ContainerListener listener) {
 		if(this.listeners == null) {
 			this.listeners = Lists.newArrayList();
 		}
@@ -51,7 +51,7 @@ public class FormattedInventory implements Inventory {
 		this.listeners.add(listener);
 	}
 
-	public void removeListener(InventoryChangedListener listener) {
+	public void removeListener(ContainerListener listener) {
 		if(this.listeners != null) {
 			this.listeners.remove(listener);
 		}
@@ -59,7 +59,7 @@ public class FormattedInventory implements Inventory {
 	}
 
 	@Override
-	public int size() {
+	public int getContainerSize() {
 		return items.size();
 	}
 
@@ -69,27 +69,27 @@ public class FormattedInventory implements Inventory {
 	}
 
 	@Override
-	public ItemStack getStack(int slot) {
+	public ItemStack getItem(int slot) {
 		return getDisplayInSlot(slot);
 	}
 
 	private int findStackInParent(ItemStack stack) {
-		for(int i = 0; i < parent.size(); i++) {
-			if(ItemStack.canCombine(parent.getStack(i), stack))
+		for(int i = 0; i < parent.getContainerSize(); i++) {
+			if(ItemStack.isSameItemSameTags(parent.getItem(i), stack))
 				return i;
 		}
 		return -1;
 	}
 
 	@Override
-	public ItemStack removeStack(int slot, int amount) {
+	public ItemStack removeItem(int slot, int amount) {
 		var stack = getDisplayInSlot(slot);
 		var s1 = findStackInParent(stack);
 		if(s1 > -1) {
-			var re = parent.removeStack(s1, amount);
+			var re = parent.removeItem(s1, amount);
 			if(re.getCount() < amount) {
 				s1 = findStackInParent(stack);
-				var re1 = parent.removeStack(s1, amount - re.getCount());
+				var re1 = parent.removeItem(s1, amount - re.getCount());
 				re.setCount(re.getCount() + re1.getCount());
 			}
 			return re;
@@ -99,17 +99,17 @@ public class FormattedInventory implements Inventory {
 	}
 
 	@Override
-	public ItemStack removeStack(int slot) {
-		return this.removeStack(slot, getDisplayInSlot(slot).getMaxCount());
+	public ItemStack removeItemNoUpdate(int slot) {
+		return this.removeItem(slot, getDisplayInSlot(slot).getMaxStackSize());
 	}
 
 	public boolean canInsert(ItemStack stack) {
-		for(int i = 0; i < parent.size(); i++) {
-			var st1 = parent.getStack(i);
+		for(int i = 0; i < parent.getContainerSize(); i++) {
+			var st1 = parent.getItem(i);
 			if(st1.isEmpty())
 				return true;
-			if(ItemStack.canCombine(st1, stack))
-				if(st1.getCount() < st1.getMaxCount())
+			if(ItemStack.isSameItemSameTags(st1, stack))
+				if(st1.getCount() < st1.getMaxStackSize())
 					//  if(st1.getCount()+stack.getCount()<=st1.getMaxCount())
 					return true;
 		}
@@ -122,16 +122,16 @@ public class FormattedInventory implements Inventory {
 	 */
 	public int inserStack(ItemStack stack) {
 		var ret = stack.getCount();
-		for(int i = 0; i < parent.size(); i++) {
-			var st1 = parent.getStack(i);
-			if(ItemStack.canCombine(st1, stack)) {
-				var ins = Math.min(st1.getMaxCount() - st1.getCount(), stack.getCount());
+		for(int i = 0; i < parent.getContainerSize(); i++) {
+			var st1 = parent.getItem(i);
+			if(ItemStack.isSameItemSameTags(st1, stack)) {
+				var ins = Math.min(st1.getMaxStackSize() - st1.getCount(), stack.getCount());
 				if(ins > 0) {
 					if(ret < ins)
 						ins = ret;
 					ret -= ins;
-					st1.increment(ins);
-					parent.setStack(i, st1);
+					st1.grow(ins);
+					parent.setItem(i, st1);
 					if(ret == 0) {
 						refresh();
 						return 0;
@@ -139,12 +139,12 @@ public class FormattedInventory implements Inventory {
 				}
 			}
 		}
-		for(int i = 0; i < parent.size(); i++) {
-			var st1 = parent.getStack(i);
+		for(int i = 0; i < parent.getContainerSize(); i++) {
+			var st1 = parent.getItem(i);
 			if(st1.isEmpty()) {
 				var s1 = stack.copy();
 				s1.setCount(ret);
-				parent.setStack(i, s1);
+				parent.setItem(i, s1);
 				refresh();
 				return 0;
 			}
@@ -153,7 +153,7 @@ public class FormattedInventory implements Inventory {
 	}
 
 	public ItemStack getDisplayStack(ItemStack stack) {
-		var d = this.items.stream().filter(v -> ItemStack.canCombine(stack, v)).findAny();
+		var d = this.items.stream().filter(v -> ItemStack.isSameItemSameTags(stack, v)).findAny();
 		return d.orElse(ItemStack.EMPTY);
 	}
 
@@ -164,31 +164,31 @@ public class FormattedInventory implements Inventory {
 	}
 
 	@Override
-	public void setStack(int slot, ItemStack stack) {
+	public void setItem(int slot, ItemStack stack) {
 		if(stack.isEmpty()) {
 			var s1 = findStackInParent(getDisplayInSlot(slot));
 			if(s1 > -1) {
-				parent.setStack(s1, stack);
+				parent.setItem(s1, stack);
 				refresh();
 			}
 			return;
 		}
-		for(int i = 0; i < parent.size(); i++) {
-			var i1 = parent.getStack(i);
-			if(ItemStack.canCombine(i1, stack)) {
-				var ins = Math.min(i1.getMaxCount() - i1.getCount(), stack.getCount());
-				stack.decrement(ins);
-				i1.increment(ins);
-				parent.setStack(i, i1);
+		for(int i = 0; i < parent.getContainerSize(); i++) {
+			var i1 = parent.getItem(i);
+			if(ItemStack.isSameItemSameTags(i1, stack)) {
+				var ins = Math.min(i1.getMaxStackSize() - i1.getCount(), stack.getCount());
+				stack.shrink(ins);
+				i1.grow(ins);
+				parent.setItem(i, i1);
 				if(stack.isEmpty())
 					break;
 			}
 
 		}
 		if(!stack.isEmpty())
-			for(int i = 0; i < parent.size(); i++) {
-				if(parent.getStack(i).isEmpty()) {
-					parent.setStack(i, stack);
+			for(int i = 0; i < parent.getContainerSize(); i++) {
+				if(parent.getItem(i).isEmpty()) {
+					parent.setItem(i, stack);
 					break;
 				}
 			}
@@ -196,25 +196,25 @@ public class FormattedInventory implements Inventory {
 	}
 
 	@Override
-	public void markDirty() {
+	public void setChanged() {
 		if(this.listeners != null) {
-			for(InventoryChangedListener inventoryChangedListener : this.listeners) {
-				inventoryChangedListener.onInventoryChanged(this);
+			for(ContainerListener inventoryChangedListener : this.listeners) {
+				inventoryChangedListener.containerChanged(this);
 			}
 		}
 	}
 
-	public int getMaxCountPerStack() {
+	public int getMaxStackSize() {
 		return Integer.MAX_VALUE;
 	}
 
 	@Override
-	public boolean canPlayerUse(PlayerEntity player) {
+	public boolean stillValid(Player player) {
 		return true;
 	}
 
 	@Override
-	public void clear() {
+	public void clearContent() {
 
 	}
 
@@ -227,71 +227,71 @@ public class FormattedInventory implements Inventory {
 		}
 
 		@Override
-		public ItemStack getStack() {
-			return inv.getDisplayInSlot(this.getIndex());
+		public ItemStack getItem() {
+			return inv.getDisplayInSlot(this.getContainerSlot());
 		}
 
 		@Override
-		public void setStackNoCallbacks(ItemStack stack) {
-			if(inv.items.size() <= this.getIndex())
+		public void set(ItemStack stack) {
+			if(inv.items.size() <= this.getContainerSlot())
 				inv.items.add(stack);
 			else
-				inv.items.set(this.getIndex(), stack);
+				inv.items.set(this.getContainerSlot(), stack);
 //            super.setStackNoCallbacks(stack);
 		}
 
 		@Override
-		public void setStack(ItemStack stack) {
-			inv.setStack(this.getIndex(), stack);
+		public void setByPlayer(ItemStack stack) {
+			inv.setItem(this.getContainerSlot(), stack);
 		}
 
-		public ItemStack takeStack(int amount) {
-			return inv.removeStack(this.getIndex(), amount);
+		public ItemStack remove(int amount) {
+			return inv.removeItem(this.getContainerSlot(), amount);
 		}
 
 		public ItemStack getRealStack() {
-			return this.inventory.getStack(this.getIndex());
+			return this.container.getItem(this.getContainerSlot());
 		}
 
 		@Override
-		public void onTakeItem(PlayerEntity player, ItemStack stack) {
+		public void onTake(Player player, ItemStack stack) {
 
 		}
 
 		@Override
-		public int getMaxItemCount(ItemStack stack) {
-			return stack.getMaxCount();
+		public int getMaxStackSize(ItemStack stack) {
+			return stack.getMaxStackSize();
 		}
 
 		@Override
-		public boolean canInsert(ItemStack stack) {
+		public boolean mayPlace(ItemStack stack) {
 			return inv.canInsert(stack);
 		}
 
 		@Override
-		public ItemStack insertStack(ItemStack stack, int count) {
+		public ItemStack safeInsert(ItemStack stack, int count) {
 			var stack1 = stack.copy();
 			stack1.setCount(count);
-			if(!stack.isEmpty() && this.canInsert(stack)) {
+			if(!stack.isEmpty() && this.mayPlace(stack)) {
 				var r = inv.inserStack(stack1);
 				stack.setCount(stack.getCount() - (count - r));
 			}
 			return stack;
 		}
 
-		public Optional<ItemStack> tryTakeStackRange(int min, int max, PlayerEntity player) {
-			if(!this.canTakeItems(player)) {
+		public Optional<ItemStack> tryRemove(int min, int max, Player player) {
+			if(!this.mayPickup(player)) {
 				return Optional.empty();
-			} else if(!this.canTakePartial(player) && max < this.getStack().getCount()) {
+			} else if(!this.allowModification(player) && max < this.getItem().getCount()) {
 				return Optional.empty();
 			} else {
-				min = Math.min(min, Math.min(getStack().getMaxCount(), max));
-				ItemStack itemStack = this.takeStack(min);
+				min = Math.min(min, Math.min(getItem().getMaxStackSize(), max));
+				ItemStack itemStack = this.remove(min);
 				if(itemStack.isEmpty()) {
 					return Optional.empty();
 				} else {
-					if(this.getStack().isEmpty()) {
-						this.setStack(ItemStack.EMPTY);
+					if(this.getItem().isEmpty()) {
+						this.setByPlayer(ItemStack.EMPTY);
 					}
 
 					return Optional.of(itemStack);

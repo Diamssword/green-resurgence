@@ -4,100 +4,105 @@ import com.diamssword.greenresurgence.items.helpers.IStructureProvider;
 import com.diamssword.greenresurgence.structure.JigsawHelper;
 import com.diamssword.greenresurgence.structure.StructureInfos;
 import com.diamssword.greenresurgence.structure.StructureProcessor;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.structure.*;
-import net.minecraft.structure.pool.StructurePool;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockBox;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
-import net.minecraft.world.gen.StructureAccessor;
-import net.minecraft.world.gen.chunk.ChunkGenerator;
-import net.minecraft.world.gen.structure.Structure;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 
 public class UniversalPlacerItem extends Item implements IStructureProvider {
-	public UniversalPlacerItem(Settings properties) {
+	public UniversalPlacerItem(Properties properties) {
 		super(properties);
 	}
 
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-		if(stack.hasNbt()) {
-			if(stack.getNbt().contains("pos")) {
-				BlockPos p = BlockPos.fromLong(stack.getNbt().getLong("pos"));
-				tooltip.add(Text.literal("Placement à:").append(Text.of(p.getX() + " " + p.getY() + " " + p.getZ())));
+	public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
+		if(stack.hasTag()) {
+			if(stack.getTag().contains("pos")) {
+				BlockPos p = BlockPos.of(stack.getTag().getLong("pos"));
+				tooltip.add(Component.literal("Placement à:").append(Component.nullToEmpty(p.getX() + " " + p.getY() + " " + p.getZ())));
 			}
-			if(stack.getNbt().contains("dir")) {
+			if(stack.getTag().contains("dir")) {
 
-				tooltip.add(Text.literal("Orientation:").append(Text.of(Direction.byId(stack.getNbt().getInt("dir")).toString())));
+				tooltip.add(Component.literal("Orientation:").append(Component.nullToEmpty(Direction.from3DDataValue(stack.getTag().getInt("dir")).toString())));
 			}
 		}
-		tooltip.add(Text.literal("Clique droit sur un bloc pour choisir le placement et la direction.").formatted(Formatting.GRAY));
-		tooltip.add(Text.literal("Clique droit à nouveau au même endroit pour placer").formatted(Formatting.GRAY));
-		tooltip.add(Text.literal("Sneak au moment du placement pour ne remplacer QUE l'air").formatted(Formatting.GRAY));
+		tooltip.add(Component.literal("Clique droit sur un bloc pour choisir le placement et la direction.").withStyle(ChatFormatting.GRAY));
+		tooltip.add(Component.literal("Clique droit à nouveau au même endroit pour placer").withStyle(ChatFormatting.GRAY));
+		tooltip.add(Component.literal("Sneak au moment du placement pour ne remplacer QUE l'air").withStyle(ChatFormatting.GRAY));
 	}
 
 	@Override
-	public ActionResult useOnBlock(ItemUsageContext context) {
-		if(context.getWorld().isClient || context.getPlayer() == null) return ActionResult.PASS;
-		BlockPos pos1 = context.getBlockPos().add(0, 1, 0);
+	public InteractionResult useOn(UseOnContext context) {
+		if(context.getLevel().isClientSide || context.getPlayer() == null) return InteractionResult.PASS;
+		BlockPos pos1 = context.getClickedPos().offset(0, 1, 0);
 
-		NbtCompound tag = context.getStack().getOrCreateNbt();
+		CompoundTag tag = context.getItemInHand().getOrCreateTag();
 		if(tag.contains("pos")) {
-			BlockPos pos = BlockPos.fromLong(tag.getLong("pos"));
-			var dir = Direction.byId(tag.getInt("dir"));
-			if(pos.equals(context.getBlockPos())) {
-				boolean res = loadStructure((ServerPlayerEntity) context.getPlayer(), (ServerWorld) context.getWorld(), this.getStructureName(context.getStack(), context.getWorld()), pos1, dir, context.getStack());
+			BlockPos pos = BlockPos.of(tag.getLong("pos"));
+			var dir = Direction.from3DDataValue(tag.getInt("dir"));
+			if(pos.equals(context.getClickedPos())) {
+				boolean res = loadStructure((ServerPlayer) context.getPlayer(), (ServerLevel) context.getLevel(), this.getStructureName(context.getItemInHand(), context.getLevel()), pos1, dir, context.getItemInHand());
 				tag.remove("pos");
 				tag.remove("dir");
 				if(!res) {
-					context.getPlayer().sendMessage(Text.of("Impossible de charger " + this.getStructureName(context.getStack(), context.getWorld())), true);
+					context.getPlayer().displayClientMessage(Component.nullToEmpty("Impossible de charger " + this.getStructureName(context.getItemInHand(), context.getLevel())), true);
 				}
-				return res ? ActionResult.SUCCESS : ActionResult.FAIL;
+				return res ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 			} else {
-				tag.putLong("pos", context.getBlockPos().asLong());
-				tag.putInt("dir", context.getHorizontalPlayerFacing().getId());
-				return ActionResult.SUCCESS;
+				tag.putLong("pos", context.getClickedPos().asLong());
+				tag.putInt("dir", context.getHorizontalDirection().get3DDataValue());
+				return InteractionResult.SUCCESS;
 			}
 		} else {
-			tag.putLong("pos", context.getBlockPos().asLong());
-			tag.putInt("dir", context.getHorizontalPlayerFacing().getId());
-			return ActionResult.SUCCESS;
+			tag.putLong("pos", context.getClickedPos().asLong());
+			tag.putInt("dir", context.getHorizontalDirection().get3DDataValue());
+			return InteractionResult.SUCCESS;
 		}
 
 	}
 
-	public boolean loadStructure(ServerPlayerEntity playerEntity, ServerWorld serverLevel, Identifier structureName, BlockPos blockPos, Direction facing, ItemStack st) {
+	public boolean loadStructure(ServerPlayer playerEntity, ServerLevel serverLevel, ResourceLocation structureName, BlockPos blockPos, Direction facing, ItemStack st) {
 		if(structureName != null) {
 			try {
 				StructureType type = strutctureType(st, serverLevel);
 				if(type == StructureType.jigsaw)
 					return loadJigSaw(playerEntity, serverLevel, blockPos, facing, structureName);
 				else {
-					StructureTemplateManager structureManager = serverLevel.getStructureTemplateManager();
+					StructureTemplateManager structureManager = serverLevel.getStructureManager();
 					Optional<StructureTemplate> structure2;
-					structure2 = structureManager.getTemplate(structureName);
+					structure2 = structureManager.get(structureName);
 					return structure2.filter(structureTemplate -> this.place(playerEntity, serverLevel, structureTemplate, blockPos, facing, false, type == StructureType.centered)).isPresent();
 				}
 			} catch(Exception e) {
@@ -108,26 +113,26 @@ public class UniversalPlacerItem extends Item implements IStructureProvider {
 		return false;
 	}
 
-	public boolean loadJigSaw(ServerPlayerEntity playerEntity, ServerWorld world, BlockPos pos, Direction dir, Identifier structure) {
+	public boolean loadJigSaw(ServerPlayer playerEntity, ServerLevel world, BlockPos pos, Direction dir, ResourceLocation structure) {
 		//BlockPos blockPos = pos.offset(dir);
-		BlockPos blockPos = pos.offset(Direction.UP);
-		Registry<StructurePool> registry = world.getRegistryManager().get(RegistryKeys.TEMPLATE_POOL);
-		RegistryKey<StructurePool> ent = RegistryKey.of(RegistryKeys.TEMPLATE_POOL, structure);
-		RegistryEntry.Reference<StructurePool> registryEntry = registry.entryOf(ent);
-		ChunkGenerator chunkGenerator = world.getChunkManager().getChunkGenerator();
-		StructureTemplateManager structureTemplateManager = world.getStructureTemplateManager();
-		StructureAccessor structureAccessor = world.getStructureAccessor();
-		Random random = world.getRandom();
-		Structure.Context context = new Structure.Context(world.getRegistryManager(), chunkGenerator, chunkGenerator.getBiomeSource(), world.getChunkManager().getNoiseConfig(), structureTemplateManager, world.getSeed(), new ChunkPos(pos), world, biome -> true);
-		Optional<Structure.StructurePosition> optional = JigsawHelper.generate(context, registryEntry, Optional.of(StructureInfos.PLACER_ENTRY), 32, blockPos, false, Optional.empty(), 128, StructureInfos.getRotation(dir));
+		BlockPos blockPos = pos.relative(Direction.UP);
+		Registry<StructureTemplatePool> registry = world.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+		ResourceKey<StructureTemplatePool> ent = ResourceKey.create(Registries.TEMPLATE_POOL, structure);
+		Holder.Reference<StructureTemplatePool> registryEntry = registry.getHolderOrThrow(ent);
+		ChunkGenerator chunkGenerator = world.getChunkSource().getGenerator();
+		StructureTemplateManager structureTemplateManager = world.getStructureManager();
+		StructureManager structureAccessor = world.structureManager();
+		RandomSource random = world.getRandom();
+		Structure.GenerationContext context = new Structure.GenerationContext(world.registryAccess(), chunkGenerator, chunkGenerator.getBiomeSource(), world.getChunkSource().randomState(), structureTemplateManager, world.getSeed(), new ChunkPos(pos), world, biome -> true);
+		Optional<Structure.GenerationStub> optional = JigsawHelper.generate(context, registryEntry, Optional.of(StructureInfos.PLACER_ENTRY), 32, blockPos, false, Optional.empty(), 128, StructureInfos.getRotation(dir));
 		StructureProcessor.setPlayerPlacement(playerEntity);
 		if(optional.isEmpty())
 			optional = JigsawHelper.generate(context, registryEntry, Optional.empty(), 32, blockPos, true, Optional.empty(), 128, StructureInfos.getRotation(dir));
 		if(optional.isPresent()) {
-			StructurePiecesCollector structurePiecesCollector = optional.get().generate();
-			for(StructurePiece structurePiece : structurePiecesCollector.toList().pieces()) {
-				if(!(structurePiece instanceof PoolStructurePiece poolStructurePiece)) continue;
-				poolStructurePiece.generate(world, structureAccessor, chunkGenerator, random, BlockBox.infinite(), pos, false);
+			StructurePiecesBuilder structurePiecesCollector = optional.get().getPiecesBuilder();
+			for(StructurePiece structurePiece : structurePiecesCollector.build().pieces()) {
+				if(!(structurePiece instanceof PoolElementStructurePiece poolStructurePiece)) continue;
+				poolStructurePiece.place(world, structureAccessor, chunkGenerator, random, BoundingBox.infinite(), pos, false);
 			}
 			StructureProcessor.clearPlayerPlacement();
 			return true;
@@ -136,53 +141,53 @@ public class UniversalPlacerItem extends Item implements IStructureProvider {
 		return false;
 	}
 
-	public boolean place(ServerPlayerEntity playerEntity, ServerWorld serverLevel, StructureTemplate structure, BlockPos blockPos, Direction facing, boolean mirror, boolean centered) {
+	public boolean place(ServerPlayer playerEntity, ServerLevel serverLevel, StructureTemplate structure, BlockPos blockPos, Direction facing, boolean mirror, boolean centered) {
 		StructureProcessor.setPlayerPlacement(playerEntity);
-		StructurePlacementData structurePlacementData = new StructurePlacementData().setMirror(BlockMirror.values()[mirror ? 1 : 0]).setRotation(StructureInfos.getRotation(facing));
+		StructurePlaceSettings structurePlacementData = new StructurePlaceSettings().setMirror(Mirror.values()[mirror ? 1 : 0]).setRotation(StructureInfos.getRotation(facing));
 		int[] off = StructureInfos.getOffsetSide(facing, centered);
-		BlockPos p1 = blockPos.add(off[0] * (structure.getSize().getX() / 2), 0, off[1] * (structure.getSize().getZ() / 2));
-		structure.place(serverLevel, p1, p1, structurePlacementData, serverLevel.getRandom(), 2);
+		BlockPos p1 = blockPos.offset(off[0] * (structure.getSize().getX() / 2), 0, off[1] * (structure.getSize().getZ() / 2));
+		structure.placeInWorld(serverLevel, p1, p1, structurePlacementData, serverLevel.getRandom(), 2);
 		StructureProcessor.clearPlayerPlacement();
 		return true;
 
 	}
 
 	@Override
-	public BlockPos getPosition(ItemStack stack, World w) {
-		NbtCompound tag = stack.getOrCreateNbt();
+	public BlockPos getPosition(ItemStack stack, Level w) {
+		CompoundTag tag = stack.getOrCreateTag();
 		if(tag.contains("pos")) {
-			return BlockPos.fromLong(tag.getLong("pos"));
+			return BlockPos.of(tag.getLong("pos"));
 		}
 		return null;
 	}
 
 	@Override
-	public Direction getDirection(ItemStack stack, World w) {
-		NbtCompound tag = stack.getOrCreateNbt();
+	public Direction getDirection(ItemStack stack, Level w) {
+		CompoundTag tag = stack.getOrCreateTag();
 		if(tag.contains("dir")) {
-			return Direction.byId(tag.getInt("dir"));
+			return Direction.from3DDataValue(tag.getInt("dir"));
 		}
 		return Direction.NORTH;
 	}
 
 	@Override
-	public Text getName(ItemStack st) {
-		Identifier id = this.getStructureName(st, null);
-		return Text.translatable(this.getTranslationKey()).append(Text.of("(" + id.toString() + ")"));
+	public Component getName(ItemStack st) {
+		ResourceLocation id = this.getStructureName(st, null);
+		return Component.translatable(this.getDescriptionId()).append(Component.nullToEmpty("(" + id.toString() + ")"));
 	}
 
 	@Override
-	public Identifier getStructureName(ItemStack stack, World w) {
-		NbtCompound tag = stack.getOrCreateNbt();
+	public ResourceLocation getStructureName(ItemStack stack, Level w) {
+		CompoundTag tag = stack.getOrCreateTag();
 		if(tag.contains("structure")) {
-			return Optional.ofNullable(Identifier.tryParse(tag.getString("structure"))).orElse(new Identifier("empty"));
+			return Optional.ofNullable(ResourceLocation.tryParse(tag.getString("structure"))).orElse(new ResourceLocation("empty"));
 		}
-		return new Identifier("empty");
+		return new ResourceLocation("empty");
 	}
 
 	@Override
-	public StructureType strutctureType(ItemStack stack, World w) {
-		NbtCompound tag = stack.getOrCreateNbt();
+	public StructureType strutctureType(ItemStack stack, Level w) {
+		CompoundTag tag = stack.getOrCreateTag();
 		if(tag.contains("type")) {
 			return StructureType.getById(tag.getInt("type"));
 		}

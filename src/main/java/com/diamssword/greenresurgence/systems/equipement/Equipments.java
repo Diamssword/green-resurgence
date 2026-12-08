@@ -4,15 +4,15 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.items.ModularArmorItem;
 import com.diamssword.greenresurgence.items.equipment.*;
 import com.diamssword.greenresurgence.systems.equipement.utils.EquipmentEnergyStorage;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.Item;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.util.Identifier;
 import team.reborn.energy.api.EnergyStorage;
 
 import java.util.*;
 import java.util.function.BiFunction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
 
 public class Equipments {
 	public static Map<String, Map<String, IEquipmentDef>> equipments = new HashMap<>();
@@ -93,9 +93,9 @@ public class Equipments {
 		equipments.forEach((k, v) -> {
 			v.forEach((k1, v1) -> {
 				if(v1.getBlueprintItem() != null)
-					Registry.register(Registries.ITEM, new Identifier(GreenResurgence.ID, "equipments/bp_" + k + "_" + k1), v1.getBlueprintItem());
+					Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(GreenResurgence.ID, "equipments/bp_" + k + "_" + k1), v1.getBlueprintItem());
 				if(v1.getEquipmentItem() != null)
-					Registry.register(Registries.ITEM, new Identifier(GreenResurgence.ID, "equipments/" + k + "_" + k1), v1.getEquipmentItem());
+					Registry.register(BuiltInRegistries.ITEM, new ResourceLocation(GreenResurgence.ID, "equipments/" + k + "_" + k1), v1.getEquipmentItem());
 				if(v1.getEquipmentItem() instanceof EquipmentToolElectric) {
 					EnergyStorage.ITEM.registerForItems((a, c) -> EquipmentEnergyStorage.createEquipmentStorage(c, a), v1.getEquipmentItem());
 				}
@@ -108,7 +108,7 @@ public class Equipments {
 		bases.put(EquipmentEffects.BASE_DAMAGE_MOD, new EffectLevel(1f));
 		equipments.putIfAbsent(type, new HashMap<>());
 
-		var equ = new EquipmentDef(type, piece.getName(), AdvEquipmentSlot.fromVanilla(piece.getEquipmentSlot()), (t, s) -> new ModularArmorItem(t, s, piece, bases), requiredSlots, extraSlots);
+		var equ = new EquipmentDef(type, piece.getName(), AdvEquipmentSlot.fromVanilla(piece.getSlot()), (t, s) -> new ModularArmorItem(t, s, piece, bases), requiredSlots, extraSlots);
 		equ.setDamageChance(P_FRAME, 2f);
 		//equ.setDamageChance(P_HANDLE, 2f).setDamageChance(P_BINDING, 2f);
 		equipments.get(type).put(piece.getName(), equ);

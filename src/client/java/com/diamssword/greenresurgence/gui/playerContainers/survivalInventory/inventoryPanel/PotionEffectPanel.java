@@ -11,11 +11,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -23,6 +18,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 
 public class PotionEffectPanel extends InstancedSubPanel {
 
@@ -67,30 +67,30 @@ public class PotionEffectPanel extends InstancedSubPanel {
 		public void mount(double mouseX, double mouseY, SubScreenLayout scr, BiConsumer<SubScreenLayout, HoloPanelConfig> recreateFn, HoloPanelConfig config, boolean hasParent) {
 			var g = SubPanelSettings.basePanel(scr, recreateFn, config, hasParent);
 			g.setColumns(3);
-			var b = Components.button(Text.translatable("gui.green_resurgence.subpanels.potionEffects.left." + leftSided), (d -> {
+			var b = Components.button(Component.translatable("gui.green_resurgence.subpanels.potionEffects.left." + leftSided), (d -> {
 				leftSided = !leftSided;
 				save();
-				d.setMessage(Text.translatable("gui.green_resurgence.subpanels.potionEffects.left." + leftSided));
+				d.setMessage(Component.translatable("gui.green_resurgence.subpanels.potionEffects.left." + leftSided));
 			})).renderer(HoloPanels.button());
 			g.child(b);
-			var b2 = Components.button(Text.translatable("gui.green_resurgence.subpanels.potionEffects.small." + small), (d -> {
+			var b2 = Components.button(Component.translatable("gui.green_resurgence.subpanels.potionEffects.small." + small), (d -> {
 				small = !small;
 				save();
-				d.setMessage(Text.translatable("gui.green_resurgence.subpanels.potionEffects.small." + small));
+				d.setMessage(Component.translatable("gui.green_resurgence.subpanels.potionEffects.small." + small));
 			})).renderer(HoloPanels.button());
 			g.child(b2);
-			var b1 = Components.button(Text.translatable("gui.green_resurgence.subpanels.potionEffects.mode." + mode), (d -> {
+			var b1 = Components.button(Component.translatable("gui.green_resurgence.subpanels.potionEffects.mode." + mode), (d -> {
 				mode++;
 				if(mode > 2)
 					mode = 0;
 				save();
-				d.setMessage(Text.translatable("gui.green_resurgence.subpanels.potionEffects.mode." + mode));
+				d.setMessage(Component.translatable("gui.green_resurgence.subpanels.potionEffects.mode." + mode));
 			})).renderer(HoloPanels.button());
 			g.child(b1);
 		}
 
 		@Override
-		public NbtCompound encode(NbtCompound encode) {
+		public CompoundTag encode(CompoundTag encode) {
 			encode.putInt("mode", mode);
 			encode.putBoolean("left", leftSided);
 			encode.putBoolean("small", small);
@@ -102,8 +102,8 @@ public class PotionEffectPanel extends InstancedSubPanel {
 		Settings settings = new Settings();
 		private FreeRowGridLayout gridBonus;
 		private FreeRowGridLayout gridMalus;
-		private final Map<StatusEffect, EffectComponentHolo> activeBonus = new HashMap<>();
-		private final Map<StatusEffect, EffectComponentHolo> activeMalus = new HashMap<>();
+		private final Map<MobEffect, EffectComponentHolo> activeBonus = new HashMap<>();
+		private final Map<MobEffect, EffectComponentHolo> activeMalus = new HashMap<>();
 
 		private boolean displayOnly = false;
 
@@ -160,18 +160,18 @@ public class PotionEffectPanel extends InstancedSubPanel {
 		}
 
 		private void drawStatusEffect() {
-			var player = MinecraftClient.getInstance().player;
+			var player = Minecraft.getInstance().player;
 			if(gridBonus != null && gridMalus != null && player != null) {
-				Collection<StatusEffectInstance> collection = player.getStatusEffects();
+				Collection<MobEffectInstance> collection = player.getActiveEffects();
 				if(settings.mode < 2)
-					drawEffects(collection.stream().filter(v -> v.getEffectType().isBeneficial()).collect(Collectors.toList()), gridBonus, activeBonus);
+					drawEffects(collection.stream().filter(v -> v.getEffect().isBeneficial()).collect(Collectors.toList()), gridBonus, activeBonus);
 				if(settings.mode != 1)
-					drawEffects(collection.stream().filter(v -> !v.getEffectType().isBeneficial()).collect(Collectors.toList()), gridMalus, activeMalus);
+					drawEffects(collection.stream().filter(v -> !v.getEffect().isBeneficial()).collect(Collectors.toList()), gridMalus, activeMalus);
 			}
 		}
 
-		private void drawEffects(Collection<StatusEffectInstance> effects, FreeRowGridLayout grid, Map<StatusEffect, EffectComponentHolo> tracker) {
-			var d1 = effects.stream().map(StatusEffectInstance::getEffectType).toList();
+		private void drawEffects(Collection<MobEffectInstance> effects, FreeRowGridLayout grid, Map<MobEffect, EffectComponentHolo> tracker) {
+			var d1 = effects.stream().map(MobEffectInstance::getEffect).toList();
 			var it = tracker.entrySet().iterator();
 			while(it.hasNext()) {
 				var a = it.next();
@@ -181,13 +181,13 @@ public class PotionEffectPanel extends InstancedSubPanel {
 				}
 			}
 			for(var eff : effects) {
-				var t = tracker.get(eff.getEffectType());
-				if(!displayOnly || eff.shouldShowIcon()) {
+				var t = tracker.get(eff.getEffect());
+				if(!displayOnly || eff.showIcon()) {
 					if(t == null) {
 						var d = new EffectComponentHolo(eff);
 						d.sizing(Sizing.fixed(settings.small ? 10 : 22));
 						d.margins(Insets.of(1));
-						tracker.put(eff.getEffectType(), d);
+						tracker.put(eff.getEffect(), d);
 						grid.child(d);
 					} else if(!displayOnly) {
 						t.refreshEffect(eff);

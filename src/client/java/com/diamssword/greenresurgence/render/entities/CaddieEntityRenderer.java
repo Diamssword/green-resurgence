@@ -2,9 +2,9 @@ package com.diamssword.greenresurgence.render.entities;
 
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.entities.vehicles.CaddieEntity;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.molang.MolangParser;
@@ -13,7 +13,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 public class CaddieEntityRenderer extends GeoEntityRenderer<CaddieEntity> {
 
-	public CaddieEntityRenderer(EntityRendererFactory.Context ctx) {
+	public CaddieEntityRenderer(EntityRendererProvider.Context ctx) {
 		super(ctx, new CaddieModele());
 	}
 
@@ -23,8 +23,8 @@ public class CaddieEntityRenderer extends GeoEntityRenderer<CaddieEntity> {
 		}
 
 		@Override
-		public RenderLayer getRenderType(CaddieEntity animatable, Identifier texture) {
-			return RenderLayer.getEntityCutoutNoCull(getTextureResource(animatable));
+		public RenderType getRenderType(CaddieEntity animatable, ResourceLocation texture) {
+			return RenderType.entityCutoutNoCull(getTextureResource(animatable));
 		}
 
 		@Override

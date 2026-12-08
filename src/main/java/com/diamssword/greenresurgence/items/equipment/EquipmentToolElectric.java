@@ -8,18 +8,6 @@ import com.diamssword.greenresurgence.items.materials.BatteryTiers;
 import com.diamssword.greenresurgence.systems.equipement.EffectLevel;
 import com.diamssword.greenresurgence.systems.equipement.ElectricStackBasedEquipment;
 import com.diamssword.greenresurgence.systems.equipement.IUpgradableEquipment;
-import net.minecraft.client.item.TooltipData;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.ClickType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Pair;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.world.World;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -29,6 +17,18 @@ import software.bernie.geckolib.core.object.PlayState;
 
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class EquipmentToolElectric extends EquipmentTool implements ISimpleEnergyItemTiered, ISecondaryDurabilityBar {
 	public static final RawAnimation POWERED_ANIM = RawAnimation.begin().thenLoop("powered");
@@ -46,37 +46,37 @@ public class EquipmentToolElectric extends EquipmentTool implements ISimpleEnerg
 	}
 
 	@Override
-	public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
+	public void inventoryTick(ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
 		super.inventoryTick(stack, world, entity, slot, selected);
-		if(world instanceof ServerWorld sw) {
+		if(world instanceof ServerLevel sw) {
 			GeoItem.getOrAssignId(stack, sw);
-			if(isActivated(stack) && world.getTime() % 80 == 0) {
+			if(isActivated(stack) && world.getGameTime() % 80 == 0) {
 				var v = Math.max(this.getStoredEnergy(stack) - (BatteryTiers.BATTERY.recommendedDischargeRate() * 80L), 0);
 				this.setStoredEnergy(stack, v);
 				if(v <= 0)
-					stack.getNbt().putBoolean("activated", false);
+					stack.getTag().putBoolean("activated", false);
 			}
 		}
 
 	}
 
 	public boolean isActivated(ItemStack stack) {
-		return stack.hasNbt() && stack.getNbt().getBoolean("activated");
+		return stack.hasTag() && stack.getTag().getBoolean("activated");
 	}
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
 
-		var st = user.getStackInHand(hand);
+		var st = user.getItemInHand(hand);
 		if(this.getStoredEnergy(st) > 0) {
-			var comp = st.getOrCreateNbt();
-			world.playSound(null, user.getX(), user.getY(), user.getZ(), MSounds.BUTTON_CLICK, SoundCategory.PLAYERS, 1, 0.5f + world.random.nextFloat());
+			var comp = st.getOrCreateTag();
+			world.playSound(null, user.getX(), user.getY(), user.getZ(), MSounds.BUTTON_CLICK, SoundSource.PLAYERS, 1, 0.5f + world.random.nextFloat());
 			comp.putBoolean("activated", !comp.getBoolean("activated"));
-			st.setNbt(comp);
-			user.getItemCooldownManager().set(this, 20);
-			return TypedActionResult.consume(st);
+			st.setTag(comp);
+			user.getCooldowns().addCooldown(this, 20);
+			return InteractionResultHolder.consume(st);
 		}
-		return TypedActionResult.fail(st);
+		return InteractionResultHolder.fail(st);
 	}
 
 
@@ -99,17 +99,17 @@ public class EquipmentToolElectric extends EquipmentTool implements ISimpleEnerg
 	}
 
 	@Override
-	public boolean onStackClicked(ItemStack stack, Slot slot, ClickType clickType, PlayerEntity player) {
-		return this.getBattery(stack).map(v -> v.getLeft().getBatteryStorage().onStackClicked(v.getRight(), slot, clickType, player)).orElse(super.onStackClicked(stack, slot, clickType, player));
+	public boolean overrideStackedOnOther(ItemStack stack, Slot slot, ClickAction clickType, Player player) {
+		return this.getBattery(stack).map(v -> v.getA().getBatteryStorage().onStackClicked(v.getB(), slot, clickType, player)).orElse(super.overrideStackedOnOther(stack, slot, clickType, player));
 	}
 
 	@Override
-	public Optional<TooltipData> getTooltipData(ItemStack stack) {
-		return this.getBattery(stack).map(v -> v.getLeft().getBatteryStorage().getTooltipData(v.getRight()));
+	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+		return this.getBattery(stack).map(v -> v.getA().getBatteryStorage().getTooltipData(v.getB()));
 	}
 
 	@Override
-	public boolean allowNbtUpdateAnimation(PlayerEntity player, Hand hand, ItemStack oldStack, ItemStack newStack) {
+	public boolean allowNbtUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
 		return false;
 	}
 
@@ -123,28 +123,28 @@ public class EquipmentToolElectric extends EquipmentTool implements ISimpleEnerg
 		return (ElectricStackBasedEquipment) getEquipment(stack);
 	}
 
-	protected Optional<Pair<ISimpleBatteryHolder, ItemStack>> getBattery(ItemStack stack) {
+	protected Optional<Tuple<ISimpleBatteryHolder, ItemStack>> getBattery(ItemStack stack) {
 		return getEquipmentStack(stack).getBattery();
 	}
 
 	@Override
 	public long getEnergyCapacity(ItemStack stack) {
-		return getBattery(stack).map((pair) -> pair.getLeft().getEnergyCapacity(pair.getRight())).orElse(0L);
+		return getBattery(stack).map((pair) -> pair.getA().getEnergyCapacity(pair.getB())).orElse(0L);
 	}
 
 	@Override
 	public long getEnergyMaxInput(ItemStack stack) {
-		return getBattery(stack).map((pair) -> pair.getLeft().getEnergyMaxInput(pair.getRight())).orElse(0L);
+		return getBattery(stack).map((pair) -> pair.getA().getEnergyMaxInput(pair.getB())).orElse(0L);
 	}
 
 	@Override
 	public long getEnergyMaxOutput(ItemStack stack) {
-		return getBattery(stack).map((pair) -> pair.getLeft().getEnergyMaxOutput(pair.getRight())).orElse(0L);
+		return getBattery(stack).map((pair) -> pair.getA().getEnergyMaxOutput(pair.getB())).orElse(0L);
 	}
 
 	@Override
 	public BatteryTiers getBatteryTier(ItemStack stack) {
-		return getBattery(stack).map((pair) -> pair.getLeft().getBatteryTier(pair.getRight())).orElse(BatteryTiers.BATTERY);
+		return getBattery(stack).map((pair) -> pair.getA().getBatteryTier(pair.getB())).orElse(BatteryTiers.BATTERY);
 	}
 
 	/**
@@ -154,12 +154,12 @@ public class EquipmentToolElectric extends EquipmentTool implements ISimpleEnerg
 	 **/
 	@Override
 	public long getStoredEnergy(ItemStack stack) {
-		return getBattery(stack).map((pair) -> pair.getLeft().getStoredEnergy(pair.getRight())).orElse(0L);
+		return getBattery(stack).map((pair) -> pair.getA().getStoredEnergy(pair.getB())).orElse(0L);
 	}
 
 	@Override
 	public void setStoredEnergy(ItemStack stack, long newAmount) {
-		getBattery(stack).ifPresent((pair) -> pair.getLeft().setStoredEnergy(pair.getRight(), newAmount));
+		getBattery(stack).ifPresent((pair) -> pair.getA().setStoredEnergy(pair.getB(), newAmount));
 	}
 
 	@Override

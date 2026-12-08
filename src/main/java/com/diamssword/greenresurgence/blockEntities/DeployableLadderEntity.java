@@ -4,21 +4,21 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.MBlocks;
 import com.diamssword.greenresurgence.blocks.DeployableLadderBlock;
 import com.diamssword.greenresurgence.items.DeployableLadder;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtHelper;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.Nullable;
 
 public class DeployableLadderEntity extends BlockEntity {
@@ -34,19 +34,19 @@ public class DeployableLadderEntity extends BlockEntity {
 
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
+	public void saveAdditional(CompoundTag nbt) {
 		if(originalState != null) {
-			nbt.put("original", NbtHelper.fromBlockState(originalState));
+			nbt.put("original", NbtUtils.writeBlockState(originalState));
 		}
 		nbt.putLong("placedAt", placedAt);
-		super.writeNbt(nbt);
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
 		if(nbt.contains("original"))
-			this.originalState = NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), nbt.getCompound("original"));
+			this.originalState = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), nbt.getCompound("original"));
 		if(nbt.contains("placedAt"))
 			placedAt = nbt.getLong("placedAt");
 
@@ -58,46 +58,46 @@ public class DeployableLadderEntity extends BlockEntity {
 
 	public void setOriginalState(BlockState originalState) {
 		this.originalState = originalState;
-		this.markDirty();
+		this.setChanged();
 	}
 
 	@Nullable
 	@Override
-	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return BlockEntityUpdateS2CPacket.create(this);
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
 	@Override
-	public NbtCompound toInitialChunkDataNbt() {
-		return createNbt();
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
 	}
 
-	public static void tick(World world, BlockPos pos, BlockState state, DeployableLadderEntity deployableLadderEntity) {
-		if(!world.isClient && world.getTime() % 4 == 0) {
-			var p1 = pos.down();
+	public static void tick(Level world, BlockPos pos, BlockState state, DeployableLadderEntity deployableLadderEntity) {
+		if(!world.isClientSide && world.getGameTime() % 4 == 0) {
+			var p1 = pos.below();
 			var state1 = world.getBlockState(p1);
-			var state2 = world.getBlockState(pos.up());
-			if(!state.get(DeployableLadderBlock.MASTER) && state2.getBlock() != MBlocks.DEPLOYABLE_LADDER) {
+			var state2 = world.getBlockState(pos.above());
+			if(!state.getValue(DeployableLadderBlock.MASTER) && state2.getBlock() != MBlocks.DEPLOYABLE_LADDER) {
 				if(!deployableLadderEntity.shouldRemove)
 					deployableLadderEntity.shouldRemove = true;
 				else {
 					var st = deployableLadderEntity.originalState;
 					if(st == null)
-						st = Blocks.AIR.getDefaultState();
-					world.setBlockState(pos, st);
-					BlockSoundGroup blockSoundGroup = MBlocks.DEPLOYABLE_LADDER.getDefaultState().getSoundGroup();
-					world.playSound(null, pos, blockSoundGroup.getBreakSound(), SoundCategory.BLOCKS, (blockSoundGroup.getVolume() + 1.0F) / 4.0F, blockSoundGroup.getPitch() * 0.8F);
-					world.emitGameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Emitter.of(MBlocks.DEPLOYABLE_LADDER.getDefaultState()));
+						st = Blocks.AIR.defaultBlockState();
+					world.setBlockAndUpdate(pos, st);
+					SoundType blockSoundGroup = MBlocks.DEPLOYABLE_LADDER.defaultBlockState().getSoundType();
+					world.playSound(null, pos, blockSoundGroup.getBreakSound(), SoundSource.BLOCKS, (blockSoundGroup.getVolume() + 1.0F) / 4.0F, blockSoundGroup.getPitch() * 0.8F);
+					world.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(MBlocks.DEPLOYABLE_LADDER.defaultBlockState()));
 				}
-			} else if(state1.getBlock() != MBlocks.DEPLOYABLE_LADDER && DeployableLadder.canBeReplaced(world, p1, state1) && !world.isWater(p1) && p1.getY() > -63 && !state1.hasBlockEntity()) {
-				world.setBlockState(p1, MBlocks.DEPLOYABLE_LADDER.getDefaultState().with(DeployableLadderBlock.FACING, state.get(DeployableLadderBlock.FACING)).with(DeployableLadderBlock.MASTER, false));
+			} else if(state1.getBlock() != MBlocks.DEPLOYABLE_LADDER && DeployableLadder.canBeReplaced(world, p1, state1) && !world.isWaterAt(p1) && p1.getY() > -63 && !state1.hasBlockEntity()) {
+				world.setBlockAndUpdate(p1, MBlocks.DEPLOYABLE_LADDER.defaultBlockState().setValue(DeployableLadderBlock.FACING, state.getValue(DeployableLadderBlock.FACING)).setValue(DeployableLadderBlock.MASTER, false));
 				MBlocks.DEPLOYABLE_LADDER.getBlockEntity(p1, world).setOriginalState(state1);
-				BlockSoundGroup blockSoundGroup = MBlocks.DEPLOYABLE_LADDER.getDefaultState().getSoundGroup();
-				world.playSound(null, pos, blockSoundGroup.getPlaceSound(), SoundCategory.BLOCKS, (blockSoundGroup.getVolume() + 1.0F) / 4.0F, blockSoundGroup.getPitch() * 0.8F);
-				world.emitGameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Emitter.of(MBlocks.DEPLOYABLE_LADDER.getDefaultState()));
+				SoundType blockSoundGroup = MBlocks.DEPLOYABLE_LADDER.defaultBlockState().getSoundType();
+				world.playSound(null, pos, blockSoundGroup.getPlaceSound(), SoundSource.BLOCKS, (blockSoundGroup.getVolume() + 1.0F) / 4.0F, blockSoundGroup.getPitch() * 0.8F);
+				world.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(MBlocks.DEPLOYABLE_LADDER.defaultBlockState()));
 			}
-			if(state.get(DeployableLadderBlock.MASTER) && System.currentTimeMillis() > deployableLadderEntity.placedAt + DeployableLadderEntity.DEPLOYABLE_EXPIRE) {
-				world.setBlockState(pos, state.with(DeployableLadderBlock.MASTER, false));
+			if(state.getValue(DeployableLadderBlock.MASTER) && System.currentTimeMillis() > deployableLadderEntity.placedAt + DeployableLadderEntity.DEPLOYABLE_EXPIRE) {
+				world.setBlockAndUpdate(pos, state.setValue(DeployableLadderBlock.MASTER, false));
 			}
 		}
 	}

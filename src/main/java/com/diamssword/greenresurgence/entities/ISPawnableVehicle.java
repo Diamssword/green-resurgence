@@ -1,21 +1,21 @@
 package com.diamssword.greenresurgence.entities;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public interface ISPawnableVehicle {
-	public void writeStackData(NbtCompound nbt);
+	public void writeStackData(CompoundTag nbt);
 
-	public void readStackData(NbtCompound nbt);
+	public void readStackData(CompoundTag nbt);
 
 	public Item asItem();
 
 	public default ItemStack getVehicleItemStack() {
-		var nbt = new NbtCompound();
+		var nbt = new CompoundTag();
 		this.writeStackData(nbt);
 		var st = new ItemStack(this.asItem());
-		st.setNbt(nbt);
+		st.setTag(nbt);
 		return st;
 	}
 }

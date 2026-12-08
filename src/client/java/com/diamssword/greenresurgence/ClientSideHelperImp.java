@@ -2,10 +2,10 @@ package com.diamssword.greenresurgence;
 
 import com.diamssword.greenresurgence.structure.StructureInfos;
 import com.diamssword.greenresurgence.utils.ClientSideHelper;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public class ClientSideHelperImp extends ClientSideHelper {
@@ -20,13 +20,13 @@ public class ClientSideHelperImp extends ClientSideHelper {
 	}
 
 	@Override
-	public PlayerEntity getPlayer() {
-		return MinecraftClient.getInstance().player;
+	public Player getPlayer() {
+		return Minecraft.getInstance().player;
 	}
 
 	@Override
-	public @Nullable World getMainWorld() {
-		return MinecraftClient.getInstance().world;
+	public @Nullable Level getMainWorld() {
+		return Minecraft.getInstance().level;
 	}
 
 	@Override

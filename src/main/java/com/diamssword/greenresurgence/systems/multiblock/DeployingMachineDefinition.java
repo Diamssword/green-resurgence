@@ -1,18 +1,17 @@
 package com.diamssword.greenresurgence.systems.multiblock;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * Local coordinate are defined in relation to the 'main' block (the position at wich the machine is placed) and based on direction North
@@ -31,17 +30,17 @@ public abstract class DeployingMachineDefinition {
 		this.id = id;
 	}
 
-	public abstract void onBlockDeployed(World world, BlockPos pos, BlockState state, NbtCompound extraDatas);
+	public abstract void onBlockDeployed(Level world, BlockPos pos, BlockState state, CompoundTag extraDatas);
 
 	public DeployingMachineDefinition add(int index, BlockState state, BlockPos from, BlockPos to, int animationTime) {
 		BiFunction<DeployingMachineInstance, Direction, BlockState> fac = (a, b) -> state;
 		for(Property<?> p : state.getProperties()) {
-			if(p.getType() == Direction.class) {
-				fac = (a, b) -> state.with((Property<Direction>) p, b);
+			if(p.getValueClass() == Direction.class) {
+				fac = (a, b) -> state.setValue((Property<Direction>) p, b);
 				break;
-			} else if(p.getType() == Direction.Axis.class) {
+			} else if(p.getValueClass() == Direction.Axis.class) {
 
-				fac = (a, b) -> state.with((Property<Direction.Axis>) p, b.getAxis());
+				fac = (a, b) -> state.setValue((Property<Direction.Axis>) p, b.getAxis());
 				break;
 			}
 		}
@@ -51,7 +50,7 @@ public abstract class DeployingMachineDefinition {
 
 	public DeployingMachineDefinition add(int index, Block block, BlockPos from, BlockPos to, int animationTime) {
 
-		return add(index, block.getDefaultState(), from, to, animationTime);
+		return add(index, block.defaultBlockState(), from, to, animationTime);
 	}
 
 	public int getMaxStep() {
@@ -79,7 +78,7 @@ public abstract class DeployingMachineDefinition {
 		this.forceSpace = forceSpace;
 	}
 
-	public abstract void onMachineDeconstructed(World world, BlockPos worldPos, NbtCompound extraDatas);
+	public abstract void onMachineDeconstructed(Level world, BlockPos worldPos, CompoundTag extraDatas);
 
 	public record BlockAnimation(BlockPos from, BlockPos to, int tickLength) {
 	}

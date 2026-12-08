@@ -7,37 +7,37 @@ import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.entities.ILightAndSoundMount;
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.character.PosesManager;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.InventoryChangedListener;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.tag.EntityTypeTags;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerListener;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.constant.DefaultAnimations;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -45,39 +45,39 @@ import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, InventoryChangedListener, ILightAndSoundMount {
-	private static final TrackedData<Boolean> CHEST = DataTracker.registerData(BikeEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-	private static final TrackedData<Boolean> LIGHT = DataTracker.registerData(BikeEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-	private static final TrackedData<Integer> COLOR = DataTracker.registerData(BikeEntity.class, TrackedDataHandlerRegistry.INTEGER);
+public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, ContainerListener, ILightAndSoundMount {
+	private static final EntityDataAccessor<Boolean> CHEST = SynchedEntityData.defineId(BikeEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> LIGHT = SynchedEntityData.defineId(BikeEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(BikeEntity.class, EntityDataSerializers.INT);
 	private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
-	private DefaultedList<ItemStack> inventory = DefaultedList.ofSize(4 * 3, ItemStack.EMPTY);
+	private NonNullList<ItemStack> inventory = NonNullList.withSize(4 * 3, ItemStack.EMPTY);
 	private int timeUntilMyRegen;
 	private int lastSoundTick;
 
-	public BikeEntity(EntityType<? extends BikeEntity> type, World level) {
+	public BikeEntity(EntityType<? extends BikeEntity> type, Level level) {
 		super(type, level);
 		//this.ignoreCameraFrustum = true;
 	}
 
-	public BikeEntity(EntityType<? extends BikeEntity> type, World level, double x, double y, double z) {
+	public BikeEntity(EntityType<? extends BikeEntity> type, Level level, double x, double y, double z) {
 		this(type, level);
-		this.setPosition(x, y, z);
-		this.prevX = x;
-		this.prevY = y;
-		this.prevZ = z;
+		this.setPos(x, y, z);
+		this.xo = x;
+		this.yo = y;
+		this.zo = z;
 	}
 
 	@Override
-	protected void initDataTracker() {
-		super.initDataTracker();
-		this.dataTracker.startTracking(CHEST, false);
-		this.dataTracker.startTracking(LIGHT, false);
-		this.dataTracker.startTracking(COLOR, 0);
+	protected void defineSynchedData() {
+		super.defineSynchedData();
+		this.entityData.define(CHEST, false);
+		this.entityData.define(LIGHT, false);
+		this.entityData.define(COLOR, 0);
 
 	}
 
 	public boolean hasChest() {
-		return this.dataTracker.get(CHEST);
+		return this.entityData.get(CHEST);
 	}
 
 	@Override
@@ -86,32 +86,32 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 	}
 
 	public void setHasChest(boolean hasChest) {
-		this.dataTracker.set(CHEST, hasChest);
+		this.entityData.set(CHEST, hasChest);
 		if(hasChest) {
 			var p = passengers.get(1);
 			if(p != null)
-				p.dismountVehicle();
+				p.removeVehicle();
 		}
 	}
 
 	@Override
 	public int getColor() {
-		return this.dataTracker.get(COLOR);
+		return this.entityData.get(COLOR);
 	}
 
 	@Override
 	public void setColor(int color) {
-		this.dataTracker.set(COLOR, Math.max(0, Math.min(15, color)));
+		this.entityData.set(COLOR, Math.max(0, Math.min(15, color)));
 	}
 
 
 	@Override
-	protected void mobTick() {
-		super.mobTick();
-		if(!this.getWorld().isClient) {
+	protected void customServerAiStep() {
+		super.customServerAiStep();
+		if(!this.level().isClientSide) {
 			if(this.hasControllingPassenger()) {
 				var ent = this.getControllingPassenger();
-				if(ent instanceof PlayerEntity pl) {
+				if(ent instanceof Player pl) {
 					var comp = pl.getComponent(Components.PLAYER_DATA);
 					comp.addCustomPose(PosesManager.RIDING_BIKE);
 				}
@@ -125,76 +125,76 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 	}
 
 	@Override
-	public void onDamaged(DamageSource damageSource) {
-		super.onDamaged(damageSource);
+	public void handleDamageEvent(DamageSource damageSource) {
+		super.handleDamageEvent(damageSource);
 		this.timeUntilMyRegen = 200;
 	}
 
 	@Override
-	protected void tickControlled(PlayerEntity controllingPlayer, Vec3d movementInput) {
-		super.tickControlled(controllingPlayer, movementInput);
-		if(this.getWorld().isClient) {
+	protected void tickRidden(Player controllingPlayer, Vec3 movementInput) {
+		super.tickRidden(controllingPlayer, movementInput);
+		if(this.level().isClientSide) {
 			float turnSpeed = 4f; // higher = faster turning
-			float newYaw = MathHelper.lerpAngleDegrees(0.1f * turnSpeed, this.getYaw(), controllingPlayer.getYaw());
-			setYaw(newYaw);
+			float newYaw = Mth.rotLerp(0.1f * turnSpeed, this.getYRot(), controllingPlayer.getYRot());
+			setYRot(newYaw);
 
-			setRotation(getYaw(), getPitch());
+			setRot(getYRot(), getXRot());
 
-			this.bodyYaw = this.getYaw();
-			this.headYaw = this.bodyYaw;
+			this.yBodyRot = this.getYRot();
+			this.yHeadRot = this.yBodyRot;
 
 		}
 	}
 
-	public static DefaultAttributeContainer.Builder createAttributes() {
-		return MobEntity.createMobAttributes()
-				.add(EntityAttributes.GENERIC_MAX_HEALTH, 6.0)
-				.add(EntityAttributes.GENERIC_FLYING_SPEED, 0.1F)
-				.add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 1F)
-				.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.1F)
-				.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 0)
-				.add(EntityAttributes.GENERIC_FOLLOW_RANGE, 0.0);
+	public static AttributeSupplier.Builder createAttributes() {
+		return Mob.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, 6.0)
+				.add(Attributes.FLYING_SPEED, 0.1F)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 1F)
+				.add(Attributes.MOVEMENT_SPEED, 0.1F)
+				.add(Attributes.ATTACK_DAMAGE, 0)
+				.add(Attributes.FOLLOW_RANGE, 0.0);
 	}
 
 	@Override
-	public boolean shouldSpawnSprintingParticles() {
-		return this.getVelocity().length() > 0.2f && !this.isTouchingWater() && !this.isSpectator() && !this.isInSneakingPose() && !this.isInLava() && this.isAlive();
+	public boolean canSpawnSprintParticle() {
+		return this.getDeltaMovement().length() > 0.2f && !this.isInWater() && !this.isSpectator() && !this.isCrouching() && !this.isInLava() && this.isAlive();
 	}
 
 	@Override
-	public double getMountedHeightOffset() {
+	public double getPassengersRidingOffset() {
 		return 0.75;
 	}
 
 	@Override
-	protected void spawnSprintingParticles() {
-		BlockPos blockPos = this.getLandingPos();
-		BlockState blockState = this.getWorld().getBlockState(blockPos);
-		if(blockState.getRenderType() != BlockRenderType.INVISIBLE) {
-			Vec3d vec3d = this.getVelocity();
-			BlockPos blockPos2 = this.getBlockPos();
+	protected void spawnSprintParticle() {
+		BlockPos blockPos = this.getOnPosLegacy();
+		BlockState blockState = this.level().getBlockState(blockPos);
+		if(blockState.getRenderShape() != RenderShape.INVISIBLE) {
+			Vec3 vec3d = this.getDeltaMovement();
+			BlockPos blockPos2 = this.blockPosition();
 			double d = this.getX() + (this.random.nextDouble() - 0.5) * 0.2;
 			double e = this.getZ() + (this.random.nextDouble() - 0.5) * 0.2;
 			if(blockPos2.getX() != blockPos.getX()) {
-				d = MathHelper.clamp(d, (double) blockPos.getX(), blockPos.getX() + 1.0);
+				d = Mth.clamp(d, (double) blockPos.getX(), blockPos.getX() + 1.0);
 			}
 
 			if(blockPos2.getZ() != blockPos.getZ()) {
-				e = MathHelper.clamp(e, (double) blockPos.getZ(), blockPos.getZ() + 1.0);
+				e = Mth.clamp(e, (double) blockPos.getZ(), blockPos.getZ() + 1.0);
 			}
 
-			this.getWorld().addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, blockState), d, this.getY() + 0.1, e, vec3d.x * -4.0, 1.5, vec3d.z * -4.0);
+			this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, blockState), d, this.getY() + 0.1, e, vec3d.x * -4.0, 1.5, vec3d.z * -4.0);
 		}
 	}
 
 	@Override
-	protected int computeFallDamage(float fallDistance, float damageMultiplier) {
-		if(this.getType().isIn(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
+	protected int calculateFallDamage(float fallDistance, float damageMultiplier) {
+		if(this.getType().is(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
 			return 0;
 		} else {
-			StatusEffectInstance statusEffectInstance = this.getStatusEffect(StatusEffects.JUMP_BOOST);
+			MobEffectInstance statusEffectInstance = this.getEffect(MobEffects.JUMP);
 			float f = statusEffectInstance == null ? 0.0F : statusEffectInstance.getAmplifier() + 1;
-			return MathHelper.ceil((fallDistance - 10.0F - f) * (damageMultiplier / 5f));
+			return Mth.ceil((fallDistance - 10.0F - f) * (damageMultiplier / 5f));
 		}
 	}
 
@@ -205,25 +205,25 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 		this.lastSoundTick++;
 		if(this.lastSoundTick > 5)
 			this.lastSoundTick = 0;
-		BlockSoundGroup blockSoundGroup = block.getSoundGroup();
+		SoundType blockSoundGroup = block.getSoundType();
 		this.playSound(blockSoundGroup.getHitSound(), blockSoundGroup.getVolume() * 0.1F, blockSoundGroup.getPitch());
 	}
 
 	// Apply player-controlled movement
 	@Override
-	public void travel(Vec3d pos) {
+	public void travel(Vec3 pos) {
 		if(this.isAlive()) {
-			if(this.hasPassengers()) {
+			if(this.isVehicle()) {
 				LivingEntity passenger = getControllingPassenger();
 				if(passenger != null) {
-					float x = passenger.sidewaysSpeed * 0.25F;
-					float z = passenger.forwardSpeed;
+					float x = passenger.xxa * 0.25F;
+					float z = passenger.zza;
 
 					if(z <= 0)
 						z *= 0.25f;
-					this.setMovementSpeed(0.3f);
+					this.setSpeed(0.3f);
 
-					super.travel(new Vec3d(x, pos.y, z));
+					super.travel(new Vec3(x, pos.y, z));
 
 				} else
 					super.travel(pos);
@@ -233,18 +233,18 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 	}
 
 	@Override
-	protected void updatePassengerPosition(Entity passenger, PositionUpdater positionUpdater) {
-		float deltaYaw = MathHelper.wrapDegrees(this.getYaw() - this.prevYaw);
-		super.updatePassengerPosition(passenger, positionUpdater);
-		if(passenger.getWorld().isClient && getIndexOfPassenger(passenger).orElse(0) == 1 && passenger instanceof PlayerEntity ps) {
-			float vehicleYaw = getYaw();
+	protected void positionRider(Entity passenger, MoveFunction positionUpdater) {
+		float deltaYaw = Mth.wrapDegrees(this.getYRot() - this.yRotO);
+		super.positionRider(passenger, positionUpdater);
+		if(passenger.level().isClientSide && getIndexOfPassenger(passenger).orElse(0) == 1 && passenger instanceof Player ps) {
+			float vehicleYaw = getYRot();
 
 			// Maximum amount the player can look away from the vehicle.
 			float maxHeadOffset = 75.0f;
 
-			float playerYaw = passenger.getYaw();
+			float playerYaw = passenger.getYRot();
 
-			float offset = MathHelper.wrapDegrees(
+			float offset = Mth.wrapDegrees(
 					playerYaw - vehicleYaw
 			);
 
@@ -253,22 +253,22 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 			} else if(offset < -maxHeadOffset) {
 				playerYaw = vehicleYaw - maxHeadOffset;
 			}
-			ps.setYaw(playerYaw);
+			ps.setYRot(playerYaw);
 			// Body is always the vehicle.
-			ps.bodyYaw = vehicleYaw;
-			ps.prevBodyYaw = vehicleYaw;
+			ps.yBodyRot = vehicleYaw;
+			ps.yBodyRotO = vehicleYaw;
 		}
 
 	}
 
 	@Override
-	protected Vec3d getPassengerOffset(int passengerIndex) {
+	protected Vec3 getPassengerOffset(int passengerIndex) {
 
-		return passengerIndex == 0 ? new Vec3d(0, 0.75, 0) : new Vec3d(-0.65, 0.75, 0);
+		return passengerIndex == 0 ? new Vec3(0, 0.75, 0) : new Vec3(-0.65, 0.75, 0);
 	}
 
 	@Override
-	public int getPassengerIndexForInteraction(PlayerEntity player, double zHitPos) {
+	public int getPassengerIndexForInteraction(Player player, double zHitPos) {
 		if(hasChest())
 			return 0;
 		if(hasControllingPassenger())
@@ -282,21 +282,21 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 	}
 
 	@Override
-	public boolean isLogicalSideForUpdatingMovement() {
-		return super.isLogicalSideForUpdatingMovement();
+	public boolean isControlledByLocalInstance() {
+		return super.isControlledByLocalInstance();
 	}
 
 	public float bikeRodDir() {
 		if(!this.hasControllingPassenger()) return 0;
-		if(this.prevYaw == this.getYaw())
+		if(this.yRotO == this.getYRot())
 			return 0;
-		return this.prevYaw - this.getYaw();
+		return this.yRotO - this.getYRot();
 	}
 
 	public boolean isMoving() {
 		if(!this.hasControllingPassenger()) return false;
-		Vec3d delta = this.getPos().subtract(this.prevX, this.prevY, this.prevZ);
-		return delta.horizontalLength() > 0.05f;
+		Vec3 delta = this.position().subtract(this.xo, this.yo, this.zo);
+		return delta.horizontalDistance() > 0.05f;
 	}
 
 	@Override
@@ -322,37 +322,37 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 
 
 	@Override
-	public void writeStackData(NbtCompound nbt) {
+	public void writeStackData(CompoundTag nbt) {
 		super.writeStackData(nbt);
 		nbt.putBoolean("Light", this.isLightOn(this, null));
 
 	}
 
 	@Override
-	public void readStackData(NbtCompound nbt) {
+	public void readStackData(CompoundTag nbt) {
 		super.readStackData(nbt);
 		this.setHasLight(nbt.getBoolean("Light"));
 	}
 
 	@Override
-	public void onInventoryChanged(Inventory sender) {
+	public void containerChanged(Container sender) {
 
 	}
 
 
 	@Override
-	public void markDirty() {
+	public void setChanged() {
 
 	}
 
 	@Override
-	public DefaultedList<ItemStack> getInventory() {
+	public NonNullList<ItemStack> getInventory() {
 		return this.inventory;
 	}
 
 	@Override
 	public void resetInventory() {
-		this.inventory = DefaultedList.ofSize(this.size(), ItemStack.EMPTY);
+		this.inventory = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
 	}
 
 	@Override
@@ -368,11 +368,11 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 
 	@Override
 	public boolean isLightOn(@org.jetbrains.annotations.Nullable Entity owner, @org.jetbrains.annotations.Nullable ItemStack stack) {
-		return this.dataTracker.get(LIGHT);
+		return this.entityData.get(LIGHT);
 	}
 
 	public void setHasLight(boolean light) {
-		this.dataTracker.set(LIGHT, light);
+		this.entityData.set(LIGHT, light);
 	}
 
 	@Override
@@ -381,7 +381,7 @@ public class BikeEntity extends MultiPassengerVehicle implements GeoEntity, Inve
 	}
 
 	@Override
-	public Vec2f lightOffset() {
-		return new Vec2f(1, 0.4f);
+	public Vec2 lightOffset() {
+		return new Vec2(1, 0.4f);
 	}
 }

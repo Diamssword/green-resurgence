@@ -3,9 +3,8 @@ package com.diamssword.greenresurgence.items.equipment;
 import com.diamssword.greenresurgence.systems.character.PosesManager;
 import com.diamssword.greenresurgence.systems.equipement.EffectLevel;
 import com.diamssword.greenresurgence.systems.equipement.EquipmentSkins;
-import net.minecraft.item.ItemStack;
-
 import java.util.Map;
+import net.minecraft.world.item.ItemStack;
 
 public class EquipmentTwoHanded extends EquipmentTool implements ICustomPoseWeapon {
 

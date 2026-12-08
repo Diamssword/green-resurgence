@@ -9,17 +9,17 @@ import com.diamssword.greenresurgence.systems.faction.perimeter.FactionList;
 import com.diamssword.greenresurgence.systems.faction.perimeter.components.*;
 import com.diamssword.greenresurgence.systems.faction.worldSnapshot.ChunkSnapshot;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class BaseInteractions {
 
@@ -38,67 +38,67 @@ public class BaseInteractions {
 		PlaceBlockCallback.EVENT.register(BaseInteractions::placeBlock);
 	}
 
-	private static void onTickInZone(ServerPlayerEntity serverPlayerEntity, FactionGuild factionGuild) {
+	private static void onTickInZone(ServerPlayer serverPlayerEntity, FactionGuild factionGuild) {
 		var dt = serverPlayerEntity.getComponent(Components.PLAYER_DATA);
 		dt.healthManager.addContaminationMitigated(-0.1f);
 	}
 
-	public static boolean canBreak(World world, BlockPos pos, BlockState state) {
+	public static boolean canBreak(Level world, BlockPos pos, BlockState state) {
 
 		return allowedListSynced.canBreakBlock(world, pos, state) || allowedListRecipe.canBreakBlock(world, pos, state);
 	}
 
-	public static boolean canPlace(World world, BlockPos pos, BlockState state) {
+	public static boolean canPlace(Level world, BlockPos pos, BlockState state) {
 
 		return allowedListSynced.canPlaceBlock(world, pos, state) || allowedListRecipe.canPlaceBlock(world, pos, state);
 	}
 
-	private static ActionResult placeBlock(ItemPlacementContext ctx, BlockState state) {
-		if(ctx.getPlayer() != null && ctx.getPlayer() instanceof ServerPlayerEntity pl) {
-			if(pl.interactionManager.getGameMode().equals(GameMode.SURVIVAL)) {
-				FactionList list = ctx.getWorld().getComponent(Components.BASE_LIST);
-				if(list.isAllowedAt(ctx.getBlockPos(), new FactionMember(pl), Perms.PLACE)) {
-					if(canPlace(ctx.getWorld(), ctx.getBlockPos(), state)) {
-						ChunkSnapshot.getSnapshotFor(ctx.getWorld(), ctx.getBlockPos()).putBlockIfAbsent(ctx.getBlockPos(), ctx.getWorld().getBlockState(ctx.getBlockPos()), true);
+	private static InteractionResult placeBlock(BlockPlaceContext ctx, BlockState state) {
+		if(ctx.getPlayer() != null && ctx.getPlayer() instanceof ServerPlayer pl) {
+			if(pl.gameMode.getGameModeForPlayer().equals(GameType.SURVIVAL)) {
+				FactionList list = ctx.getLevel().getComponent(Components.BASE_LIST);
+				if(list.isAllowedAt(ctx.getClickedPos(), new FactionMember(pl), Perms.PLACE)) {
+					if(canPlace(ctx.getLevel(), ctx.getClickedPos(), state)) {
+						ChunkSnapshot.getSnapshotFor(ctx.getLevel(), ctx.getClickedPos()).putBlockIfAbsent(ctx.getClickedPos(), ctx.getLevel().getBlockState(ctx.getClickedPos()), true);
 						var sp = SpecialPlacement.REGISTRY.get(state.getBlock());
 						if(sp != null) {
-							var terr = list.getAreaAt(ctx.getBlockPos());
+							var terr = list.getAreaAt(ctx.getClickedPos());
 							if(terr.isPresent())
-								return sp.onPlacement(ctx.getPlayer(), terr.get(), ctx.getBlockPos()) ? ActionResult.PASS : ActionResult.FAIL;
+								return sp.onPlacement(ctx.getPlayer(), terr.get(), ctx.getClickedPos()) ? InteractionResult.PASS : InteractionResult.FAIL;
 						}
-						return ActionResult.PASS;
+						return InteractionResult.PASS;
 					} else
-						return ActionResult.FAIL;
+						return InteractionResult.FAIL;
 				} else
-					return ActionResult.FAIL;
+					return InteractionResult.FAIL;
 			}
 		}
-		return ActionResult.PASS;
+		return InteractionResult.PASS;
 	}
 
-	public static void onEnter(ServerPlayerEntity player, FactionGuild base) {
-		player.sendMessage(Text.translatable("message.green_resurgence.guild.zone.enter", base.getName()), true);
+	public static void onEnter(ServerPlayer player, FactionGuild base) {
+		player.displayClientMessage(Component.translatable("message.green_resurgence.guild.zone.enter", base.getName()), true);
 		if(base.needSurvival(new FactionMember(player))) {
-			if(player.interactionManager.getGameMode().equals(GameMode.ADVENTURE))
-				player.changeGameMode(GameMode.SURVIVAL);
+			if(player.gameMode.getGameModeForPlayer().equals(GameType.ADVENTURE))
+				player.setGameMode(GameType.SURVIVAL);
 			Channels.MAIN.serverHandle(player).send(CurrentZonePacket.from(base, player));
 		}
 		CurrentZonePacket.sendCreativeDebugZone(player);
 	}
 
-	public static boolean shouldOverlayBlock(World world, BlockPos pos, BlockState state) {
+	public static boolean shouldOverlayBlock(Level world, BlockPos pos, BlockState state) {
 		return canBreak(world, pos, state);
 	}
 
-	public static void onLeave(ServerPlayerEntity player, FactionGuild base) {
-		player.sendMessage(Text.translatable("message.green_resurgence.guild.zone.leave", base.getName()), true);
-		if(player.interactionManager.getGameMode().equals(GameMode.SURVIVAL))
-			player.changeGameMode(GameMode.ADVENTURE);
+	public static void onLeave(ServerPlayer player, FactionGuild base) {
+		player.displayClientMessage(Component.translatable("message.green_resurgence.guild.zone.leave", base.getName()), true);
+		if(player.gameMode.getGameModeForPlayer().equals(GameType.SURVIVAL))
+			player.setGameMode(GameType.ADVENTURE);
 	}
 
-	public static ActionResult destroyBlock(PlayerEntity player, World w, Hand hand, BlockPos pos, Direction dir) {
-		if(player instanceof ServerPlayerEntity pl) {
-			if(pl.interactionManager.getGameMode().equals(GameMode.SURVIVAL)) {
+	public static InteractionResult destroyBlock(Player player, Level w, InteractionHand hand, BlockPos pos, Direction dir) {
+		if(player instanceof ServerPlayer pl) {
+			if(pl.gameMode.getGameModeForPlayer().equals(GameType.SURVIVAL)) {
 
 				FactionList list = w.getComponent(Components.BASE_LIST);
 				if(list.isAllowedAt(pos, new FactionMember(pl), Perms.BREAK)) {
@@ -110,30 +110,30 @@ public class BaseInteractions {
 						if(sp != null) {
 							var terr = list.getAreaAt(pos);
 							if(terr.isPresent())
-								return sp.onBreak(player, terr.get(), pos) ? ActionResult.PASS : ActionResult.FAIL;
+								return sp.onBreak(player, terr.get(), pos) ? InteractionResult.PASS : InteractionResult.FAIL;
 						}
-						return ActionResult.PASS;
+						return InteractionResult.PASS;
 					}
 				}
-				return ActionResult.FAIL;
+				return InteractionResult.FAIL;
 			}
-		} else if(w.isClient && !player.isCreative()) {
+		} else if(w.isClientSide && !player.isCreative()) {
 			if(CurrentZonePacket.currentZone != null)
 				for(FactionZone box : CurrentZonePacket.currentZone.zones) {
-					if(box.getBounds().contains(pos) && canBreak(w, pos, w.getBlockState(pos)))
-						return ActionResult.PASS;
+					if(box.getBounds().isInside(pos) && canBreak(w, pos, w.getBlockState(pos)))
+						return InteractionResult.PASS;
 				}
-			return ActionResult.FAIL;
+			return InteractionResult.FAIL;
 		}
-		return ActionResult.PASS;
+		return InteractionResult.PASS;
 	}
 
-	public static boolean canUseItemAt(PlayerEntity player, BlockPos pos, Hand hand) {
-		var st = player.getStackInHand(hand);
-		return allowedListSynced.canUseItem(player.getWorld(), pos, st) || allowedListRecipe.canUseItem(player.getWorld(), pos, st);
+	public static boolean canUseItemAt(Player player, BlockPos pos, InteractionHand hand) {
+		var st = player.getItemInHand(hand);
+		return allowedListSynced.canUseItem(player.level(), pos, st) || allowedListRecipe.canUseItem(player.level(), pos, st);
 	}
 
-	public static boolean canUseItem(PlayerEntity player, Hand hand) {
-		return canUseItemAt(player, player.getBlockPos(), hand);
+	public static boolean canUseItem(Player player, InteractionHand hand) {
+		return canUseItemAt(player, player.blockPosition(), hand);
 	}
 }

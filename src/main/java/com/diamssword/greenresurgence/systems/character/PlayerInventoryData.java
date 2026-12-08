@@ -16,15 +16,15 @@ import dev.onyxstudios.cca.api.v3.component.ComponentV3;
 import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
 import dev.onyxstudios.cca.api.v3.component.tick.ClientTickingComponent;
 import dev.onyxstudios.cca.api.v3.component.tick.ServerTickingComponent;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -32,30 +32,30 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 
 	private TimedCraftingProvider crafterProvider = new TimedCraftingProvider();
 	private final CustomPlayerInventory inventory = new CustomPlayerInventory();
-	public final PlayerEntity player;
+	public final Player player;
 	private String holoStyleId = "default";
 	private HoloStyle holoStyle = HoloStyles.DEFAULT;
 	private HoloPanelConfig[] panels = new HoloPanelConfig[0];
-	private DefaultedList<ItemStack> bags = DefaultedList.ofSize(3, ItemStack.EMPTY);
+	private NonNullList<ItemStack> bags = NonNullList.withSize(3, ItemStack.EMPTY);
 
-	public PlayerInventoryData(PlayerEntity e) {
+	public PlayerInventoryData(Player e) {
 		this.player = e;
-		inventory.fromNBT(new NbtCompound(), player);
-		if(!e.getWorld().isClient) {
+		inventory.fromNBT(new CompoundTag(), player);
+		if(!e.level().isClientSide) {
 			crafterProvider.onNewRecipeQueued(() -> player.syncComponent(Components.PLAYER_INVENTORY));
 		}
 	}
 
 	public void setHoloStyle(HoloStyle style) {
 		this.holoStyle = style;
-		if(!player.getWorld().isClient) {
+		if(!player.level().isClientSide) {
 			this.holoStyleId = "Custom";
 			Components.PLAYER_INVENTORY.sync(player);
 		}
 	}
 
 	@Override
-	public boolean shouldSyncWith(ServerPlayerEntity player) {
+	public boolean shouldSyncWith(ServerPlayer player) {
 		return true;
 	}
 
@@ -93,11 +93,11 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 	public void syncHoloPanels(HoloPanelConfig[] panels) {
 		this.panels = panels;
 		if(GreenResurgence.clientHelper.isClient()) {
-			var ls = new NbtList();
+			var ls = new ListTag();
 			for(HoloPanelConfig panel : this.panels) {
 				ls.add(panel.toNBT());
 			}
-			var c = new NbtCompound();
+			var c = new CompoundTag();
 			c.put("ls", ls);
 			Channels.MAIN.clientHandle().send(new InventoryPackets.SyncHoloPanels(c));
 		}
@@ -115,7 +115,7 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 		inventory.updateItems();
 		var bl = false;
 		for(int i = 0; i < 3; i++) {
-			var i1 = inventory.getBags().getStack(i);
+			var i1 = inventory.getBags().getItem(i);
 			if(bags.get(i).getItem() != i1.getItem()) {
 				bags.set(i, i1.copy());
 				bl = true;
@@ -139,40 +139,40 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 
 	@Contract(mutates = "param1")
 	@Override
-	public void writeSyncPacket(PacketByteBuf buf, ServerPlayerEntity recipient) {
-		NbtCompound tag = new NbtCompound();
+	public void writeSyncPacket(FriendlyByteBuf buf, ServerPlayer recipient) {
+		CompoundTag tag = new CompoundTag();
 
 		if(recipient == player) {
-			NbtList pendingCrafts = new NbtList();
+			ListTag pendingCrafts = new ListTag();
 			this.crafterProvider.getPendingCrafts().forEach(c -> {
-				pendingCrafts.add(NbtString.of(c.recipe.getId().toString()));
+				pendingCrafts.add(StringTag.valueOf(c.recipe.getId().toString()));
 			});
 			tag.put("pendingcrafts", pendingCrafts);
 			tag.put("holoStyle", holoStyle.toNBT());
 			tag.putString("holoStyleId", holoStyleId);
-			var ls = new NbtList();
+			var ls = new ListTag();
 			for(HoloPanelConfig panel : this.panels) {
 				ls.add(panel.toNBT());
 			}
 			tag.put("holoPanels", ls);
 		}
-		var ls = new NbtList();
+		var ls = new ListTag();
 		this.bags.forEach(i -> {
-			ls.add(i.writeNbt(new NbtCompound()));
+			ls.add(i.save(new CompoundTag()));
 		});
 		tag.put("bags", ls);
 		buf.writeNbt(tag);
 	}
 
 	@Override
-	public void applySyncPacket(PacketByteBuf buf) {
-		NbtCompound tag = buf.readNbt();
+	public void applySyncPacket(FriendlyByteBuf buf) {
+		CompoundTag tag = buf.readNbt();
 		if(tag != null) {
 			if(tag.contains("pendingcrafts")) {
-				var ls = tag.getList("pendingcrafts", NbtElement.STRING_TYPE);
+				var ls = tag.getList("pendingcrafts", Tag.TAG_STRING);
 				crafterProvider.clearPendings();
 				ls.forEach(l1 -> {
-					var r = Recipes.getRecipe(new ComposedIdentifier(l1.asString()));
+					var r = Recipes.getRecipe(new ComposedIdentifier(l1.getAsString()));
 					r.ifPresent(recipe -> crafterProvider.addPending(new PendingCraft(recipe)));
 				});
 			}
@@ -184,28 +184,28 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 			else
 				this.holoStyleId = "default";
 			if(tag.contains("holoPanels")) {
-				var ls = tag.getList("holoPanels", NbtElement.COMPOUND_TYPE);
+				var ls = tag.getList("holoPanels", Tag.TAG_COMPOUND);
 				this.panels = new HoloPanelConfig[ls.size()];
 				for(int i = 0; i < ls.size(); i++) {
 					this.panels[i] = HoloPanelConfig.fromNBT(ls.getCompound(i));
 				}
 			}
 			if(tag.contains("bags")) {
-				var ls = tag.getList("bags", NbtElement.COMPOUND_TYPE);
+				var ls = tag.getList("bags", Tag.TAG_COMPOUND);
 				for(int i = 0; i < ls.size(); i++) {
 					if(i < bags.size())
-						bags.set(i, ItemStack.fromNbt(ls.getCompound(i)));
+						bags.set(i, ItemStack.of(ls.getCompound(i)));
 				}
 			}
 		}
 	}
 
 	@Override
-	public void readFromNbt(@NotNull NbtCompound tag) {
+	public void readFromNbt(@NotNull CompoundTag tag) {
 		inventory.fromNBT(tag, player);
 		if(tag.contains("crafter")) {
 			crafterProvider = new TimedCraftingProvider(tag.getCompound("crafter"));
-			if(!player.getWorld().isClient)
+			if(!player.level().isClientSide)
 				crafterProvider.onNewRecipeQueued(() -> player.syncComponent(Components.PLAYER_INVENTORY));
 		}
 		if(tag.contains("holoStyle"))
@@ -215,7 +215,7 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 		else
 			this.holoStyleId = "default";
 		if(tag.contains("holoPanels")) {
-			var ls = tag.getList("holoPanels", NbtElement.COMPOUND_TYPE);
+			var ls = tag.getList("holoPanels", Tag.TAG_COMPOUND);
 			this.panels = new HoloPanelConfig[ls.size()];
 			for(int i = 0; i < ls.size(); i++) {
 				this.panels[i] = HoloPanelConfig.fromNBT(ls.getCompound(i));
@@ -224,11 +224,11 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound tag) {
+	public void writeToNbt(CompoundTag tag) {
 		tag.put("crafter", crafterProvider.toNBT());
 		tag.put("holoStyle", holoStyle.toNBT());
 		tag.putString("holoStyleId", holoStyleId);
-		var ls = new NbtList();
+		var ls = new ListTag();
 		for(HoloPanelConfig panel : this.panels) {
 			ls.add(panel.toNBT());
 		}

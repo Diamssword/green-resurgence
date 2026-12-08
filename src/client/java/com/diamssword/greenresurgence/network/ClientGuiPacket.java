@@ -8,10 +8,10 @@ import com.diamssword.greenresurgence.gui.HoloStyleFloppyGui;
 import com.diamssword.greenresurgence.gui.ImageBlockGui;
 import com.diamssword.greenresurgence.gui.PlayerStatsGui;
 import com.diamssword.greenresurgence.gui.faction.ClaimAntennaGui;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class ClientGuiPacket {
 	public static void init() {
@@ -37,20 +37,20 @@ public class ClientGuiPacket {
 			}
 		});
 		Channels.MAIN.registerClientbound(GuiPackets.GuiTileValue.class, (msg, ctx) -> {
-			if(MinecraftClient.getInstance().currentScreen instanceof IGuiPacketReceiver pr) {
+			if(Minecraft.getInstance().screen instanceof IGuiPacketReceiver pr) {
 				pr.receiveGuiPacket(ctx.player(), msg);
 			}
 		});
 	}
 
 	public static <T extends BlockEntity> T getTile(Class<T> clazz, BlockPos pos) {
-		BlockEntity te = MinecraftClient.getInstance().world.getBlockEntity(pos);
+		BlockEntity te = Minecraft.getInstance().level.getBlockEntity(pos);
 		if(clazz.isInstance(te))
 			return (T) te;
 		return null;
 	}
 
 	private static void openGui(Screen screen) {
-		MinecraftClient.getInstance().setScreen(screen);
+		Minecraft.getInstance().setScreen(screen);
 	}
 }

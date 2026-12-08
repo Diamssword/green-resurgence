@@ -4,15 +4,14 @@ import com.diamssword.greenresurgence.MBlocks;
 import com.diamssword.greenresurgence.blocks.SludgeBlock;
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.faction.worldSnapshot.ChunkSnapshot;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ChunkPos;
 
 public class DeprecatingFactionZone extends FactionZone {
 	private List<ChunkPos> chunksPos = new ArrayList<>();
@@ -25,21 +24,21 @@ public class DeprecatingFactionZone extends FactionZone {
 		calculateChunksPos();
 	}
 
-	public DeprecatingFactionZone(FactionGuild owner, NbtCompound tag) {
+	public DeprecatingFactionZone(FactionGuild owner, CompoundTag tag) {
 		super(owner, tag);
 		for(long processed : tag.getLongArray("processed")) {
-			processedPos.add(BlockPos.fromLong(processed));
+			processedPos.add(BlockPos.of(processed));
 		}
 		calculateChunksPos();
 	}
 
-	public boolean tick(ServerWorld world) {
+	public boolean tick(ServerLevel world) {
 		if(currentChunk == null) {
 			if(chunksPos.isEmpty()) {
 				return true;
 			}
 			var pos = chunksPos.get(world.random.nextInt(chunksPos.size()));
-			if(!world.isChunkLoaded(pos.x, pos.z))
+			if(!world.hasChunk(pos.x, pos.z))
 				return false;
 			chunksPos.remove(pos);
 			currentChunk = ChunkSnapshot.getSnapshotFor(world, pos);
@@ -52,32 +51,32 @@ public class DeprecatingFactionZone extends FactionZone {
 		}
 
 		var l = posToProcess.get(world.random.nextInt(posToProcess.size()));
-		if(!world.isChunkLoaded(currentChunk.getChunk().getPos().x, currentChunk.getChunk().getPos().z))
+		if(!world.hasChunk(currentChunk.getChunk().getPos().x, currentChunk.getChunk().getPos().z))
 			return false;
 
 		var guilds = world.getComponent(Components.BASE_LIST);
-		if(getBounds().contains(l) && guilds.getTerrainAt(l).isEmpty()) {
+		if(getBounds().isInside(l) && guilds.getTerrainAt(l).isEmpty()) {
 			posToProcess.remove(l);
 			processedPos.add(l);
 			currentChunk.getBlockAt(l).ifPresent(state -> {
 				if(state.isAir()) {
-					var st = MBlocks.SLUDGE.getDefaultState().with(SludgeBlock.LEVEL, world.random.nextBetween(5, 8));
-					world.setBlockState(l, st);
-					world.updateNeighbors(l, MBlocks.SLUDGE);
+					var st = MBlocks.SLUDGE.defaultBlockState().setValue(SludgeBlock.LEVEL, world.random.nextIntBetweenInclusive(5, 8));
+					world.setBlockAndUpdate(l, st);
+					world.blockUpdated(l, MBlocks.SLUDGE);
 				} else {
-					world.setBlockState(l, state);
-					world.updateNeighbors(l, state.getBlock());
+					world.setBlockAndUpdate(l, state);
+					world.blockUpdated(l, state.getBlock());
 					if(state.hasBlockEntity()) {
 						currentChunk.getTilesDataAt(l).ifPresent(td -> {
 							var te = world.getBlockEntity(l);
 							if(te != null) {
-								te.readNbt(td);
+								te.load(td);
 							}
 						});
 
 					}
 				}
-				world.playSound(null, l.getX(), l.getY(), l.getZ(), SoundEvents.BLOCK_NYLIUM_BREAK, SoundCategory.BLOCKS, 0.5f, 0.8f + world.random.nextFloat() * 0.4f);
+				world.playSound(null, l.getX(), l.getY(), l.getZ(), SoundEvents.NYLIUM_BREAK, SoundSource.BLOCKS, 0.5f, 0.8f + world.random.nextFloat() * 0.4f);
 				currentChunk.removeBlock(l);
 			});
 		} else
@@ -90,10 +89,10 @@ public class DeprecatingFactionZone extends FactionZone {
 
 	public void calculateChunksPos() {
 		chunksPos.clear();
-		int minChunkX = getBounds().getMinX() >> 4;
-		int maxChunkX = getBounds().getMaxX() >> 4;
-		int minChunkZ = getBounds().getMinZ() >> 4;
-		int maxChunkZ = getBounds().getMaxZ() >> 4;
+		int minChunkX = getBounds().minX() >> 4;
+		int maxChunkX = getBounds().maxX() >> 4;
+		int minChunkZ = getBounds().minZ() >> 4;
+		int maxChunkZ = getBounds().maxZ() >> 4;
 
 		for(int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
 			for(int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
@@ -103,7 +102,7 @@ public class DeprecatingFactionZone extends FactionZone {
 	}
 
 	@Override
-	public void writeNbt(NbtCompound tag) {
+	public void writeNbt(CompoundTag tag) {
 		super.writeNbt(tag);
 		tag.putLongArray("processed", this.processedPos.stream().map(BlockPos::asLong).toList());
 

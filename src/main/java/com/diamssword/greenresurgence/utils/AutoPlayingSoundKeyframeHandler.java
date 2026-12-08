@@ -2,14 +2,14 @@ package com.diamssword.greenresurgence.utils;
 
 
 import com.diamssword.greenresurgence.GreenResurgence;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.core.animatable.GeoAnimatable;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.keyframe.event.SoundKeyframeEvent;
@@ -29,16 +29,16 @@ public class AutoPlayingSoundKeyframeHandler<A extends GeoAnimatable> implements
 	@Override
 	public void handle(SoundKeyframeEvent<A> event) {
 		String[] segments = event.getKeyframeData().getSound().split("\\|");
-		SoundEvent sound = Registries.SOUND_EVENT.get(Identifier.validate(segments[0]).getOrThrow(false, System.err::println));
+		SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.read(segments[0]).getOrThrow(false, System.err::println));
 		if(sound != null) {
 			Entity entity = event.getAnimatable() instanceof Entity e ? e : null;
-			Vec3d position = entity != null ? entity.getPos() : event.getAnimatable() instanceof BlockEntity blockEntity ? blockEntity.getPos().toCenterPos() : null;
+			Vec3 position = entity != null ? entity.position() : event.getAnimatable() instanceof BlockEntity blockEntity ? blockEntity.getBlockPos().getCenter() : null;
 
 			if(position != null) {
 				float volume = segments.length > 1 ? Float.parseFloat(segments[1]) : 1;
 				float pitch = segments.length > 2 ? Float.parseFloat(segments[2]) : 1;
-				SoundCategory source = entity == null ? SoundCategory.BLOCKS : entity instanceof Monster ? SoundCategory.HOSTILE : SoundCategory.NEUTRAL;
-				GreenResurgence.clientHelper.getPlayer().getWorld().playSound(position.x, position.y, position.z, sound, source, volume, pitch, false);
+				SoundSource source = entity == null ? SoundSource.BLOCKS : entity instanceof Enemy ? SoundSource.HOSTILE : SoundSource.NEUTRAL;
+				GreenResurgence.clientHelper.getPlayer().level().playLocalSound(position.x, position.y, position.z, sound, source, volume, pitch, false);
 			}
 		}
 	}

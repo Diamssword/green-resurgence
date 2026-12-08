@@ -1,13 +1,13 @@
 package com.diamssword.greenresurgence.utils;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.Box;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.phys.AABB;
 
 public class Utils {
 
@@ -50,16 +50,16 @@ public class Utils {
 		return null; // Fallback, should not happen unless due to rounding
 	}
 
-	public static NbtCompound vecToNBT(Vector3f vec) {
-		var tag = new NbtCompound();
+	public static CompoundTag vecToNBT(Vector3f vec) {
+		var tag = new CompoundTag();
 		tag.putFloat("x", vec.x);
 		tag.putFloat("y", vec.y);
 		tag.putFloat("z", vec.z);
 		return tag;
 	}
 
-	public static NbtCompound vec4ToNBT(Vector4f vec) {
-		var tag = new NbtCompound();
+	public static CompoundTag vec4ToNBT(Vector4f vec) {
+		var tag = new CompoundTag();
 		tag.putFloat("x", vec.x);
 		tag.putFloat("y", vec.y);
 		tag.putFloat("z", vec.z);
@@ -67,16 +67,16 @@ public class Utils {
 		return tag;
 	}
 
-	public static Vector4f vec4FromNBT(NbtCompound tag) {
+	public static Vector4f vec4FromNBT(CompoundTag tag) {
 		return new Vector4f(tag.getFloat("x"), tag.getFloat("y"), tag.getFloat("z"), tag.getFloat("w"));
 	}
 
-	public static Vector3f vecFromNBT(NbtCompound tag) {
+	public static Vector3f vecFromNBT(CompoundTag tag) {
 		return new Vector3f(tag.getFloat("x"), tag.getFloat("y"), tag.getFloat("z"));
 	}
 
-	public static NbtCompound boxToNBT(Box box) {
-		var tag = new NbtCompound();
+	public static CompoundTag boxToNBT(AABB box) {
+		var tag = new CompoundTag();
 		tag.putDouble("x1", box.minX);
 		tag.putDouble("y1", box.minY);
 		tag.putDouble("z1", box.minZ);
@@ -86,8 +86,8 @@ public class Utils {
 		return tag;
 	}
 
-	public static Box boxFromNBT(NbtCompound box) {
-		return new Box(box.getDouble("x1"), box.getDouble("y1"), box.getDouble("z1"), box.getDouble("x2"), box.getDouble("y2"), box.getDouble("z2"));
+	public static AABB boxFromNBT(CompoundTag box) {
+		return new AABB(box.getDouble("x1"), box.getDouble("y1"), box.getDouble("z1"), box.getDouble("x2"), box.getDouble("y2"), box.getDouble("z2"));
 	}
 
 	/**

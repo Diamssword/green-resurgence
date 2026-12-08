@@ -2,22 +2,21 @@ package com.diamssword.greenresurgence.systems.faction;
 
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.network.AdventureInteract;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class AllowedBlocksList {
-	public static TagKey<Block> CAN_BREAK = TagKey.of(Registries.BLOCK.getKey(), GreenResurgence.asRessource("breakable"));
+	public static TagKey<Block> CAN_BREAK = TagKey.create(BuiltInRegistries.BLOCK.key(), GreenResurgence.asRessource("breakable"));
 	public final boolean dontCheckGeneric;
 	private final List<Block> allowedBlocks = new ArrayList<>();
 	private final List<Item> allowedItems = new ArrayList<>();
@@ -31,56 +30,56 @@ public class AllowedBlocksList {
 	 * @param block
 	 * @return true if it's been added, false if the rules already allow for placement
 	 */
-	public boolean addBlockToList(World world, Block block) {
-		if(!canPlaceBlock(world, BlockPos.ORIGIN, block.getDefaultState())) {
+	public boolean addBlockToList(Level world, Block block) {
+		if(!canPlaceBlock(world, BlockPos.ZERO, block.defaultBlockState())) {
 			allowedBlocks.add(block);
 			return true;
 		}
 		return false;
 	}
 
-	public boolean genericCanPlaceBlock(World world, BlockPos pos, BlockState blockstate) {
-		if(!blockstate.isFullCube(world, pos))
+	public boolean genericCanPlaceBlock(Level world, BlockPos pos, BlockState blockstate) {
+		if(!blockstate.isCollisionShapeFullBlock(world, pos))
 			return true;
-		return blockstate.isIn(CAN_BREAK);
+		return blockstate.is(CAN_BREAK);
 	}
 
 	public void fromPacket(AdventureInteract.AllowedList packet) {
 		allowedBlocks.clear();
 		allowedItems.clear();
-		for(Identifier block : packet.blocks()) {
-			allowedBlocks.add(Registries.BLOCK.get(block));
+		for(ResourceLocation block : packet.blocks()) {
+			allowedBlocks.add(BuiltInRegistries.BLOCK.get(block));
 		}
-		for(Identifier block : packet.items()) {
-			allowedItems.add(Registries.ITEM.get(block));
+		for(ResourceLocation block : packet.items()) {
+			allowedItems.add(BuiltInRegistries.ITEM.get(block));
 		}
 	}
 
 	public AdventureInteract.AllowedList toPacket() {
-		var l1 = allowedItems.stream().map(Registries.ITEM::getId);
-		var l2 = allowedBlocks.stream().map(Registries.BLOCK::getId);
-		return new AdventureInteract.AllowedList(l2.toList().toArray(new Identifier[0]), l1.toList().toArray(new Identifier[0]));
+		var l1 = allowedItems.stream().map(BuiltInRegistries.ITEM::getKey);
+		var l2 = allowedBlocks.stream().map(BuiltInRegistries.BLOCK::getKey);
+		return new AdventureInteract.AllowedList(l2.toList().toArray(new ResourceLocation[0]), l1.toList().toArray(new ResourceLocation[0]));
 	}
 
-	public boolean genericCanBreakBlock(World world, BlockPos pos, BlockState blockstate) {
+	public boolean genericCanBreakBlock(Level world, BlockPos pos, BlockState blockstate) {
 		return genericCanPlaceBlock(world, pos, blockstate);
 	}
 
-	public boolean canBreakBlock(World world, BlockPos pos, BlockState blockState) {
+	public boolean canBreakBlock(Level world, BlockPos pos, BlockState blockState) {
 		return canPlaceBlock(world, pos, blockState);
 	}
 
-	public boolean canPlaceBlock(World world, BlockPos pos, BlockState blockstate) {
+	public boolean canPlaceBlock(Level world, BlockPos pos, BlockState blockstate) {
 		if(dontCheckGeneric || !genericCanPlaceBlock(world, pos, blockstate)) {
 			return allowedBlocks.contains(blockstate.getBlock());
 		}
 		return true;
 	}
 
-	public boolean canUseItem(World world, BlockPos pos, ItemStack stack) {
+	public boolean canUseItem(Level world, BlockPos pos, ItemStack stack) {
 
 		if(stack.getItem() instanceof BlockItem be) {
-			return canPlaceBlock(world, pos, be.getBlock().getDefaultState());
+			return canPlaceBlock(world, pos, be.getBlock().defaultBlockState());
 		} else
 			return allowedItems.contains(stack.getItem());
 	}

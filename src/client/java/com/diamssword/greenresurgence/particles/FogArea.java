@@ -1,7 +1,5 @@
 package com.diamssword.greenresurgence.particles;
 
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.Box;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -9,6 +7,8 @@ import org.joml.Vector4f;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.AABB;
 
 public class FogArea {
 	private Vector4f color0;
@@ -21,12 +21,12 @@ public class FogArea {
 	private double scale1;
 	private double speed0;
 	private double speed1;
-	private Box area;
+	private AABB area;
 	private boolean dead = false;
 	private List<FogRenderer.FogLayer> layers0 = Collections.synchronizedList(new ArrayList<>());
 	private List<FogRenderer.FogLayer> layers1 = Collections.synchronizedList(new ArrayList<>());
 
-	public FogArea(Vector4f color0, Vector4f color1, double scale0, double scale1, double speed0, double speed1, int maxCount0, int maxCount1, int tickFrequency, int baseAge, Box area) {
+	public FogArea(Vector4f color0, Vector4f color1, double scale0, double scale1, double speed0, double speed1, int maxCount0, int maxCount1, int tickFrequency, int baseAge, AABB area) {
 		this.color0 = color0;
 		this.color1 = color1;
 		this.speed0 = speed0;
@@ -40,19 +40,19 @@ public class FogArea {
 		this.scale1 = scale1;
 	}
 
-	public void tick(ClientWorld world) {
-		if(world.getTime() % tickFrequency == 0) {
+	public void tick(ClientLevel world) {
+		if(world.getGameTime() % tickFrequency == 0) {
 			if(layers0.size() < maxCount0) {
-				var rx = area.minX + (Math.random() * (area.getXLength()));
-				var ry = area.minY + (Math.random() * (area.getYLength()));
-				var rz = area.minZ + (Math.random() * (area.getZLength()));
+				var rx = area.minX + (Math.random() * (area.getXsize()));
+				var ry = area.minY + (Math.random() * (area.getYsize()));
+				var rz = area.minZ + (Math.random() * (area.getZsize()));
 				var alfSpeed = speed0 / 2f;
 				layers0.add(new FogRenderer.FogLayer(color0, new Vector3d(rx, ry, rz), new Vector3f((float) (-alfSpeed + (Math.random() * speed0)), (float) (-alfSpeed + (Math.random() * speed0)), (float) (-alfSpeed + (Math.random() * speed0))), (float) ((10f + (Math.random() * 5f)) * scale0), 1f, (int) (baseAge + (Math.random() * (baseAge / 5f)))));
 			}
 			if(layers1.size() < maxCount1) {
-				var rx = area.minX - (area.getXLength() * 0.1) + (Math.random() * (area.getXLength() * 1.2));
-				var ry = area.minY - (area.getYLength() * 0.1) + (Math.random() * (area.getYLength() * 1.2));
-				var rz = area.minZ - (area.getZLength() * 0.1) + (Math.random() * (area.getZLength() * 1.2));
+				var rx = area.minX - (area.getXsize() * 0.1) + (Math.random() * (area.getXsize() * 1.2));
+				var ry = area.minY - (area.getYsize() * 0.1) + (Math.random() * (area.getYsize() * 1.2));
+				var rz = area.minZ - (area.getZsize() * 0.1) + (Math.random() * (area.getZsize() * 1.2));
 				var alfSpeed = speed1 / 2f;
 				layers1.add(new FogRenderer.FogLayer(color1, new Vector3d(rx, ry, rz), new Vector3f((float) (-alfSpeed + (Math.random() * speed1)), (float) (-alfSpeed + (Math.random() * speed1)), (float) (-alfSpeed + (Math.random() * speed1))), (float) ((10f + (Math.random() * 5f)) * scale1), 1f, (int) (baseAge + (Math.random() * (baseAge / 5f)))));
 			}
@@ -137,11 +137,11 @@ public class FogArea {
 		this.baseAge = baseAge;
 	}
 
-	public Box getArea() {
+	public AABB getArea() {
 		return area;
 	}
 
-	public void setArea(Box area) {
+	public void setArea(AABB area) {
 		this.area = area;
 	}
 

@@ -4,32 +4,27 @@ import com.diamssword.greenresurgence.blockEntities.ItemBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.LootableShelfEntity;
 import com.diamssword.greenresurgence.blocks.ShelfBlock;
 import com.diamssword.greenresurgence.genericBlocks.DoorLongBlock;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.TallBlockItem;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.world.LightType;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.spongepowered.asm.mixin.Debug;
 
 import java.util.Random;
@@ -37,80 +32,80 @@ import java.util.Random;
 @Environment(EnvType.CLIENT)
 public class ShelfBlockEntityRenderer implements BlockEntityRenderer<LootableShelfEntity> {
 
-    private final BlockRenderManager blockRenderManager;
+    private final BlockRenderDispatcher blockRenderManager;
 
-    public ShelfBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
+    public ShelfBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
 
-        this.blockRenderManager = ctx.getRenderManager();
+        this.blockRenderManager = ctx.getBlockRenderDispatcher();
     }
     @Override
-    public void render(LootableShelfEntity blockEntity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
+    public void render(LootableShelfEntity blockEntity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
 
 
         ItemStack st=blockEntity.getItem();
     //    st=new ItemStack(Blocks.STONE);
-        World world = blockEntity.getWorld();
+        Level world = blockEntity.getLevel();
         if(st.getItem() instanceof BlockItem)
         {
             var block=((BlockItem)st.getItem()).getBlock();
 
-        matrices.push();
+        matrices.pushPose();
         var scale=0.8f;
         matrices.scale(scale,scale,scale);
         var off=(1f-scale)/2f;
         matrices.translate(off,off*2,off);
-        MinecraftClient.getInstance().getBlockRenderManager().renderBlock(getBlockState(block,st,blockEntity.getCachedState().get(Properties.HORIZONTAL_FACING)),blockEntity.getPos(),world,matrices,vertexConsumers.getBuffer(RenderLayer.getTranslucent()),false,world.random);
+        Minecraft.getInstance().getBlockRenderer().renderBatched(getBlockState(block,st,blockEntity.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING)),blockEntity.getBlockPos(),world,matrices,vertexConsumers.getBuffer(RenderType.translucent()),false,world.random);
 
 
 
-        matrices.pop();
+        matrices.popPose();
         }
         else
         {
-            matrices.push();
-            int seed=blockEntity.getPos().getX()+blockEntity.getPos().getY()+blockEntity.getPos().getZ();
+            matrices.pushPose();
+            int seed=blockEntity.getBlockPos().getX()+blockEntity.getBlockPos().getY()+blockEntity.getBlockPos().getZ();
             var scale=0.5f;
             matrices.translate(0.5f,0.45f,0.5f);
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(blockEntity.getCachedState().get(Properties.HORIZONTAL_FACING).asRotation()));
+            matrices.mulPose(Axis.YP.rotationDegrees(blockEntity.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot()));
             matrices.scale(scale,scale,scale);
-            MinecraftClient.getInstance().getItemRenderer().renderItem(st, ModelTransformationMode.FIXED,light, OverlayTexture.DEFAULT_UV, matrices, vertexConsumers, world,seed);
+            Minecraft.getInstance().getItemRenderer().renderStatic(st, ItemDisplayContext.FIXED,light, OverlayTexture.NO_OVERLAY, matrices, vertexConsumers, world,seed);
             if(st.getCount()>1)
             {
                 for (int i = 0; i < Math.min(st.getCount(),6); i++) {
                     matrices.translate(-0.2f+(i*0.1f),0,0.001f+(i*0.001f));
-                    MinecraftClient.getInstance().getItemRenderer().renderItem(st, ModelTransformationMode.FIXED,light, OverlayTexture.DEFAULT_UV, matrices, vertexConsumers, world,seed);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(st, ItemDisplayContext.FIXED,light, OverlayTexture.NO_OVERLAY, matrices, vertexConsumers, world,seed);
                 }
             }
-            matrices.pop();
+            matrices.popPose();
         }
     }
     private BlockState getBlockState(Block block, ItemStack stackinfos, Direction facing)
     {
-        var st=block.getDefaultState();
-        if(st.getProperties().contains(Properties.FACING))
+        var st=block.defaultBlockState();
+        if(st.getProperties().contains(BlockStateProperties.FACING))
         {
-            st=st.with(Properties.FACING,facing);
+            st=st.setValue(BlockStateProperties.FACING,facing);
         }
-        else if(st.getProperties().contains(Properties.AXIS))
+        else if(st.getProperties().contains(BlockStateProperties.AXIS))
         {
-            st=st.with(Properties.AXIS,facing.getAxis());
+            st=st.setValue(BlockStateProperties.AXIS,facing.getAxis());
         }
-        else if(st.getProperties().contains(Properties.HORIZONTAL_FACING))
+        else if(st.getProperties().contains(BlockStateProperties.HORIZONTAL_FACING))
         {
-            st=st.with(Properties.HORIZONTAL_FACING,facing);
+            st=st.setValue(BlockStateProperties.HORIZONTAL_FACING,facing);
         }
         if(stackinfos.getCount() >1)
         {
             for (var p:st.getProperties()) {
-               if(p instanceof IntProperty)
+               if(p instanceof IntegerProperty)
                {
-                   IntProperty p1= (IntProperty) p;
-                   var l=p1.getValues().size();
-                   var min=p1.getValues().stream().findFirst();
+                   IntegerProperty p1= (IntegerProperty) p;
+                   var l=p1.getPossibleValues().size();
+                   var min=p1.getPossibleValues().stream().findFirst();
                    if(stackinfos.getCount()>=min.get())
                    {
                        var c=Math.min(stackinfos.getCount(),min.get()+l-1);
-                       st=st.with(p1,c);
+                       st=st.setValue(p1,c);
                    }
                    break;
                }

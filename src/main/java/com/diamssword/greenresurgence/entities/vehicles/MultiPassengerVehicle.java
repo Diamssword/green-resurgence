@@ -1,45 +1,45 @@
 package com.diamssword.greenresurgence.entities.vehicles;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalInt;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
 
 public abstract class MultiPassengerVehicle extends VehicleWithInventory {
-	private static final TrackedData<NbtCompound> CONTROLLER_POS = DataTracker.registerData(MultiPassengerVehicle.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
+	private static final EntityDataAccessor<CompoundTag> CONTROLLER_POS = SynchedEntityData.defineId(MultiPassengerVehicle.class, EntityDataSerializers.COMPOUND_TAG);
 	protected final Map<Integer, LivingEntity> passengers = new HashMap<>();
 
-	protected MultiPassengerVehicle(EntityType<? extends AnimalEntity> entityType, World world) {
+	protected MultiPassengerVehicle(EntityType<? extends Animal> entityType, Level world) {
 		super(entityType, world);
 	}
 
 	@Override
-	protected void initDataTracker() {
-		super.initDataTracker();
-		this.dataTracker.startTracking(CONTROLLER_POS, new NbtCompound());
+	protected void defineSynchedData() {
+		super.defineSynchedData();
+		this.entityData.define(CONTROLLER_POS, new CompoundTag());
 	}
 
 	public void syncPassengers() {
-		var t1 = new NbtCompound();
+		var t1 = new CompoundTag();
 		passengers.forEach((k, v) -> {
-			t1.putUuid(k + "", v.getUuid());
+			t1.putUUID(k + "", v.getUUID());
 		});
-		this.dataTracker.set(CONTROLLER_POS, t1);
+		this.entityData.set(CONTROLLER_POS, t1);
 	}
 
 	@Override
@@ -48,16 +48,16 @@ public abstract class MultiPassengerVehicle extends VehicleWithInventory {
 	}
 
 	@Override
-	public void onTrackedDataSet(TrackedData<?> data) {
-		super.onTrackedDataSet(data);
+	public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+		super.onSyncedDataUpdated(data);
 		if(CONTROLLER_POS.equals(data)) {
-			var tag = this.dataTracker.get(CONTROLLER_POS);
+			var tag = this.entityData.get(CONTROLLER_POS);
 			passengers.clear();
-			for(String key : tag.getKeys()) {
+			for(String key : tag.getAllKeys()) {
 				try {
 					var p = Integer.parseInt(key);
-					for(Entity entity : getPassengerList()) {
-						if(entity instanceof LivingEntity lv && entity.getUuid().equals(tag.getUuid(key))) {
+					for(Entity entity : getPassengers()) {
+						if(entity instanceof LivingEntity lv && entity.getUUID().equals(tag.getUUID(key))) {
 							passengers.put(p, lv);
 							break;
 						}
@@ -74,10 +74,10 @@ public abstract class MultiPassengerVehicle extends VehicleWithInventory {
 	 * @param passengerIndex
 	 * @return
 	 */
-	protected abstract Vec3d getPassengerOffset(int passengerIndex);
+	protected abstract Vec3 getPassengerOffset(int passengerIndex);
 
 	@Override
-	public double getMountedHeightOffset() {
+	public double getPassengersRidingOffset() {
 		return getPassengerOffset(0).y;
 	}
 
@@ -100,7 +100,7 @@ public abstract class MultiPassengerVehicle extends VehicleWithInventory {
 		super.removePassenger(passenger);
 		var p = getIndexOfPassenger(passenger);
 		p.ifPresent(passengers::remove);
-		if(!passenger.getWorld().isClient)
+		if(!passenger.level().isClientSide)
 			syncPassengers();
 	}
 
@@ -114,7 +114,7 @@ public abstract class MultiPassengerVehicle extends VehicleWithInventory {
 		super.addPassenger(passenger);
 		if(passenger instanceof LivingEntity p) {
 			passengers.putIfAbsent(0, p);
-			if(!passenger.getWorld().isClient)
+			if(!passenger.level().isClientSide)
 				syncPassengers();
 		}
 
@@ -134,9 +134,9 @@ public abstract class MultiPassengerVehicle extends VehicleWithInventory {
 		var old = passengers.get(index);
 
 		if(old != null && old != passenger)
-			old.dismountVehicle();
+			old.removeVehicle();
 		passengers.put(index, passenger);
-		if(!passenger.getWorld().isClient)
+		if(!passenger.level().isClientSide)
 			syncPassengers();
 
 
@@ -147,21 +147,21 @@ public abstract class MultiPassengerVehicle extends VehicleWithInventory {
 	 * @param zHitPos the hit position already rotated to match vehicle front or back,negative if behind center
 	 * @return the seat index to put the player on based on interaction hit.
 	 */
-	public abstract int getPassengerIndexForInteraction(PlayerEntity player, double zHitPos);
+	public abstract int getPassengerIndexForInteraction(Player player, double zHitPos);
 
 	abstract public int getMaxPassengers();
 
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
-		return this.getPassengerList().size() < this.getMaxPassengers();
+		return this.getPassengers().size() < this.getMaxPassengers();
 	}
 
 	@Override
-	protected void updatePassengerPosition(Entity passenger, Entity.PositionUpdater positionUpdater) {
+	protected void positionRider(Entity passenger, Entity.MoveFunction positionUpdater) {
 		if(this.hasPassenger(passenger)) {
 			int i = this.getIndexOfPassenger(passenger).orElse(-1);
-			Vec3d vec3d = this.getPassengerOffset(i).rotateY(-this.getYaw() * (float) (Math.PI / 180.0) - (float) (Math.PI / 2));
-			positionUpdater.accept(passenger, this.getX() + vec3d.x, this.getY() + vec3d.y + passenger.getHeightOffset(), this.getZ() + vec3d.z);
+			Vec3 vec3d = this.getPassengerOffset(i).yRot(-this.getYRot() * (float) (Math.PI / 180.0) - (float) (Math.PI / 2));
+			positionUpdater.accept(passenger, this.getX() + vec3d.x, this.getY() + vec3d.y + passenger.getMyRidingOffset(), this.getZ() + vec3d.z);
 			//passenger.setYaw(passenger.getYaw() + this.yawVelocity);
 			//passenger.setHeadYaw(passenger.getHeadYaw() + this.yawVelocity);
 			//	this.copyEntityData(passenger);
@@ -171,28 +171,28 @@ public abstract class MultiPassengerVehicle extends VehicleWithInventory {
 
 
 	@Override
-	public ActionResult interactAt(PlayerEntity player, Vec3d hitPos, Hand hand) {
-		var res = interactWithItem(player, player.getStackInHand(hand), hand);
-		if(res != ActionResult.PASS)
+	public InteractionResult interactAt(Player player, Vec3 hitPos, InteractionHand hand) {
+		var res = interactWithItem(player, player.getItemInHand(hand), hand);
+		if(res != InteractionResult.PASS)
 			return res;
-		if(!this.getWorld().isClient) {
-			float entityYaw = (float) Math.toRadians(-this.getYaw());
+		if(!this.level().isClientSide) {
+			float entityYaw = (float) Math.toRadians(-this.getYRot());
 
 			double localZ = hitPos.x * Math.sin(entityYaw) + hitPos.z * Math.cos(entityYaw);
 			int index = getPassengerIndexForInteraction(player, localZ);
-			if(player.shouldCancelInteraction() && hasChest()) {
-				player.openHandledScreen(this);
-				this.emitGameEvent(GameEvent.CONTAINER_OPEN, player);
-				player.swingHand(hand);
-				return !player.getWorld().isClient ? ActionResult.CONSUME : ActionResult.SUCCESS;
+			if(player.isSecondaryUseActive() && hasChest()) {
+				player.openMenu(this);
+				this.gameEvent(GameEvent.CONTAINER_OPEN, player);
+				player.swing(hand);
+				return !player.level().isClientSide ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
 			} else if(!hasPassenger(index)) {
 				if(player.startRiding(this)) {
 					setPassengerIndex(player, index);
 				}
 			}
-			return ActionResult.PASS;
+			return InteractionResult.PASS;
 		} else {
-			return ActionResult.SUCCESS;
+			return InteractionResult.SUCCESS;
 		}
 
 	}

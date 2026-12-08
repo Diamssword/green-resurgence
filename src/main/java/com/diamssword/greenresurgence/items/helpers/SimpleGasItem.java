@@ -1,11 +1,10 @@
 package com.diamssword.greenresurgence.items.helpers;
 
 import com.diamssword.greenresurgence.MGas;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.Identifier;
-
 import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 public interface SimpleGasItem {
 	String GAS_KEY = "gas";
@@ -16,7 +15,7 @@ public interface SimpleGasItem {
 	 */
 	long getGasCapacity(ItemStack stack);
 
-	default Identifier getStoredGasType(ItemStack stack) {
+	default ResourceLocation getStoredGasType(ItemStack stack) {
 		return getStoredGasTypeUnchecked(stack);
 	}
 
@@ -62,7 +61,7 @@ public interface SimpleGasItem {
 	 * It's up to callers to ensure that the new amount is >= 0 and <= capacity.
 	 * return true if operation could be completed
 	 */
-	default boolean setStoredGas(ItemStack stack, Identifier gas, long newAmount) {
+	default boolean setStoredGas(ItemStack stack, ResourceLocation gas, long newAmount) {
 		setStoredGasUnchecked(stack, gas, newAmount);
 		return true;
 	}
@@ -88,30 +87,30 @@ public interface SimpleGasItem {
 		}
 	}
 
-	static Identifier getStoredGasTypeUnchecked(ItemStack stack) {
-		return getStoredGasTypeUnchecked(stack.getNbt());
+	static ResourceLocation getStoredGasTypeUnchecked(ItemStack stack) {
+		return getStoredGasTypeUnchecked(stack.getTag());
 	}
 
 	/**
 	 * @return The currently stored energy, ignoring the count and without checking the current item.
 	 */
 	static long getStoredGasAmountUnchecked(ItemStack stack) {
-		return getStoredGasAmountUnchecked(stack.getNbt());
+		return getStoredGasAmountUnchecked(stack.getTag());
 	}
 
 	/**
 	 * @return The currently stored energy of this raw tag.
 	 */
-	static Identifier getStoredGasTypeUnchecked(@Nullable NbtCompound nbt) {
+	static ResourceLocation getStoredGasTypeUnchecked(@Nullable CompoundTag nbt) {
 		if(nbt != null) {
 			var key = nbt.getCompound(GAS_KEY);
 			if(key != null)
-				return new Identifier(key.getString("type"));
+				return new ResourceLocation(key.getString("type"));
 		}
 		return MGas.EMPTY.id();
 	}
 
-	static long getStoredGasAmountUnchecked(@Nullable NbtCompound nbt) {
+	static long getStoredGasAmountUnchecked(@Nullable CompoundTag nbt) {
 		if(nbt != null) {
 			var key = nbt.getCompound(GAS_KEY);
 			if(key != null)
@@ -123,12 +122,12 @@ public interface SimpleGasItem {
 	/**
 	 * Set the energy, ignoring the count and without checking the current item.
 	 */
-	static void setStoredGasUnchecked(ItemStack stack, Identifier gas, long newAmount) {
+	static void setStoredGasUnchecked(ItemStack stack, ResourceLocation gas, long newAmount) {
 		if(newAmount == 0) {
 			// Make sure newly crafted energy containers stack with emptied ones.
-			stack.removeSubNbt(GAS_KEY);
+			stack.removeTagKey(GAS_KEY);
 		} else {
-			var nb = stack.getOrCreateSubNbt(GAS_KEY);
+			var nb = stack.getOrCreateTagElement(GAS_KEY);
 			nb.putLong("amount", newAmount);
 			nb.putString("type", gas.toString());
 		}

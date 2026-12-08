@@ -2,22 +2,26 @@ package com.diamssword.greenresurgence.blockEntities;
 
 import com.diamssword.greenresurgence.MItems;
 import com.mojang.logging.LogUtils;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.collection.DataPool;
-import net.minecraft.util.collection.Weighted;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.SimpleWeightedRandomList;
+import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.world.*;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.SpawnData;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -25,7 +29,7 @@ import java.util.Optional;
 
 public abstract class MyMobSpawnerLogic {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private DataPool<MobSpawnerEntry> spawnPotentials = DataPool.<MobSpawnerEntry>empty();
+	private SimpleWeightedRandomList<SpawnData> spawnPotentials = SimpleWeightedRandomList.<SpawnData>empty();
 	private int cooldown = 10000;
 	private long lastSpawn = -1;
 	private int spawnCount = 4;
@@ -36,8 +40,8 @@ public abstract class MyMobSpawnerLogic {
 	private int spawnHeight = 1;
 	private boolean floorCheck = true;
 
-	public void setEntityId(EntityType<?> type, @Nullable World world, Random random, BlockPos pos) {
-		this.getSpawnEntry(world, random, pos).getNbt().putString("id", Registries.ENTITY_TYPE.getId(type).toString());
+	public void setEntityId(EntityType<?> type, @Nullable Level world, RandomSource random, BlockPos pos) {
+		this.getSpawnEntry(world, random, pos).getEntityToSpawn().putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
 	}
 
 	public int getCooldown() {
@@ -112,54 +116,54 @@ public abstract class MyMobSpawnerLogic {
 		this.floorCheck = floorCheck;
 	}
 
-	private boolean isPlayerInRange(World world, BlockPos pos) {
-		return world.isPlayerInRange(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, this.requiredPlayerRange);
+	private boolean isPlayerInRange(Level world, BlockPos pos) {
+		return world.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, this.requiredPlayerRange);
 	}
 
-	public void setEntries(DataPool<MobSpawnerEntry> mobs) {
+	public void setEntries(SimpleWeightedRandomList<SpawnData> mobs) {
 		this.spawnPotentials = mobs;
 	}
 
-	private boolean closeToGround(World w, BlockPos pos) {
+	private boolean closeToGround(Level w, BlockPos pos) {
 
-		if(w.isAir(pos)) {
-			return !w.isAir(pos.down(2)) || !w.isAir(pos.down(1));
+		if(w.isEmptyBlock(pos)) {
+			return !w.isEmptyBlock(pos.below(2)) || !w.isEmptyBlock(pos.below(1));
 		} else return !w.getFluidState(pos).isEmpty();
 	}
 
-	public int findGround(double x, double y, double z, World world) {
-		var bp = BlockPos.ofFloored(x, y, z);
+	public int findGround(double x, double y, double z, Level world) {
+		var bp = BlockPos.containing(x, y, z);
 		if(closeToGround(world, bp))
 			return 0;
 		for(var i = 1; i < 10; i += 2) {
-			if(closeToGround(world, bp.up(i))) {
+			if(closeToGround(world, bp.above(i))) {
 				return i;
-			} else if(closeToGround(world, bp.down(i))) {
+			} else if(closeToGround(world, bp.below(i))) {
 				return -i;
 			}
 		}
 		return -100;
 	}
 
-	public void serverTick(ServerWorld world, BlockPos pos) {
+	public void serverTick(ServerLevel world, BlockPos pos) {
 		if(this.isPlayerInRange(world, pos)) {
 			if(this.lastSpawn == -1) {
 				this.updateSpawns(world, pos);
 			}
 			if(this.lastSpawn + this.cooldown < System.currentTimeMillis()) {
 				boolean bl = false;
-				Random random = world.getRandom();
+				RandomSource random = world.getRandom();
 				int spawned = 0;
 				for(int i = 0; i < this.spawnCount * 10; i++) {
-					MobSpawnerEntry mobSpawnerEntry = this.getSpawnEntry(world, random, pos);
-					NbtCompound nbtCompound = mobSpawnerEntry.getNbt();
-					Optional<EntityType<?>> optional = EntityType.fromNbt(nbtCompound);
+					SpawnData mobSpawnerEntry = this.getSpawnEntry(world, random, pos);
+					CompoundTag nbtCompound = mobSpawnerEntry.getEntityToSpawn();
+					Optional<EntityType<?>> optional = EntityType.by(nbtCompound);
 
 					if(optional.isEmpty()) {
 						this.updateSpawns(world, pos);
 						return;
 					}
-					NbtList nbtList = nbtCompound.getList("Pos", NbtElement.DOUBLE_TYPE);
+					ListTag nbtList = nbtCompound.getList("Pos", Tag.TAG_DOUBLE);
 					int j = nbtList.size();
 					double d = j >= 1 ? nbtList.getDouble(0) : pos.getX() + ((random.nextDouble() - random.nextDouble()) * this.spawnRange) + 0.5;
 					double e1 = j >= 2 ? nbtList.getDouble(1) : pos.getY() + ((random.nextDouble() - random.nextDouble()) * this.spawnHeight) + 0.5;
@@ -172,16 +176,16 @@ public abstract class MyMobSpawnerLogic {
 							continue;
 						e = e1 + e2;
 					} else {e = e1;}
-					if(world.isSpaceEmpty(((EntityType<?>) optional.get()).createSimpleBoundingBox(d, e, f))) {
-						BlockPos blockPos = BlockPos.ofFloored(d, e, f);
+					if(world.noCollision(((EntityType<?>) optional.get()).getAABB(d, e, f))) {
+						BlockPos blockPos = BlockPos.containing(d, e, f);
 						if(mobSpawnerEntry.getCustomSpawnRules().isPresent()) {
-							if(!((EntityType<?>) optional.get()).getSpawnGroup().isPeaceful() && world.getDifficulty() == Difficulty.PEACEFUL) {
+							if(!((EntityType<?>) optional.get()).getCategory().isFriendly() && world.getDifficulty() == Difficulty.PEACEFUL) {
 
 								continue;
 							}
-							MobSpawnerEntry.CustomSpawnRules customSpawnRules = (MobSpawnerEntry.CustomSpawnRules) mobSpawnerEntry.getCustomSpawnRules().get();
-							if(!customSpawnRules.blockLightLimit().contains(world.getLightLevel(LightType.BLOCK, blockPos))
-									|| !customSpawnRules.skyLightLimit().contains(world.getLightLevel(LightType.SKY, blockPos))) {
+							SpawnData.CustomSpawnRules customSpawnRules = (SpawnData.CustomSpawnRules) mobSpawnerEntry.getCustomSpawnRules().get();
+							if(!customSpawnRules.blockLightLimit().isValueInRange(world.getBrightness(LightLayer.BLOCK, blockPos))
+									|| !customSpawnRules.skyLightLimit().isValueInRange(world.getBrightness(LightLayer.SKY, blockPos))) {
 								continue;
 							}
 						}/* else if(!SpawnRestriction.canSpawn((EntityType) optional.get(), world, SpawnReason.SPAWNER, blockPos, world.getRandom())) {
@@ -189,8 +193,8 @@ public abstract class MyMobSpawnerLogic {
 									continue;
 						}*/
 
-						Entity entity = EntityType.loadEntityWithPassengers(nbtCompound, world, entityx -> {
-							entityx.refreshPositionAndAngles(d, e, f, entityx.getYaw(), entityx.getPitch());
+						Entity entity = EntityType.loadEntityRecursive(nbtCompound, world, entityx -> {
+							entityx.moveTo(d, e, f, entityx.getYRot(), entityx.getXRot());
 							return entityx;
 						});
 						if(nbtCompound.contains("EntityTag") && nbtCompound.getCompound("EntityTag").getBoolean("customEgg")) {
@@ -201,30 +205,30 @@ public abstract class MyMobSpawnerLogic {
 							return;
 						}
 
-						int k = world.getNonSpectatingEntities(entity.getClass(), new Box(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1).expand(this.nearbyEntitiesRadius, this.nearbyEntitiesRadius, this.nearbyEntitiesRadius)).size();
+						int k = world.getEntitiesOfClass(entity.getClass(), new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1).inflate(this.nearbyEntitiesRadius, this.nearbyEntitiesRadius, this.nearbyEntitiesRadius)).size();
 						if(k >= this.maxNearbyEntities) {
 							continue;
 						}
-						entity.refreshPositionAndAngles(entity.getX(), entity.getY(), entity.getZ(), random.nextFloat() * 360.0F, 0.0F);
-						if(entity instanceof MobEntity mobEntity) {
+						entity.moveTo(entity.getX(), entity.getY(), entity.getZ(), random.nextFloat() * 360.0F, 0.0F);
+						if(entity instanceof Mob mobEntity) {
 							/*if(mobSpawnerEntry.getCustomSpawnRules().isEmpty() && !mobEntity.canSpawn(world, SpawnReason.SPAWNER) || !mobEntity.canSpawn(world)) {
 
 								continue;
 							}*/
 
-							if(mobSpawnerEntry.getNbt().getSize() == 1 && mobSpawnerEntry.getNbt().contains("id", NbtElement.STRING_TYPE)) {
-								((MobEntity) entity).initialize(world, world.getLocalDifficulty(entity.getBlockPos()), SpawnReason.SPAWNER, null, null);
+							if(mobSpawnerEntry.getEntityToSpawn().size() == 1 && mobSpawnerEntry.getEntityToSpawn().contains("id", Tag.TAG_STRING)) {
+								((Mob) entity).finalizeSpawn(world, world.getCurrentDifficultyAt(entity.blockPosition()), MobSpawnType.SPAWNER, null, null);
 							}
 						}
 
-						if(!world.spawnNewEntityAndPassengers(entity)) {
+						if(!world.tryAddFreshEntityWithPassengers(entity)) {
 							continue;
 						}
 
-						world.syncWorldEvent(WorldEvents.SPAWNER_SPAWNS_MOB, pos, 0);
-						world.emitGameEvent(entity, GameEvent.ENTITY_PLACE, blockPos);
-						if(entity instanceof MobEntity) {
-							((MobEntity) entity).playSpawnEffects();
+						world.levelEvent(LevelEvent.PARTICLES_MOBBLOCK_SPAWN, pos, 0);
+						world.gameEvent(entity, GameEvent.ENTITY_PLACE, blockPos);
+						if(entity instanceof Mob) {
+							((Mob) entity).spawnAnim();
 						}
 						spawned++;
 						if(spawned >= this.spawnCount) {
@@ -242,35 +246,35 @@ public abstract class MyMobSpawnerLogic {
 		}
 	}
 
-	private void updateSpawns(World world, BlockPos pos) {
+	private void updateSpawns(Level world, BlockPos pos) {
 		this.lastSpawn = System.currentTimeMillis();
 		this.sendStatus(world, pos, 1);
 	}
 
-	public void readNbt(@Nullable World world, BlockPos pos, NbtCompound nbt) {
+	public void readNbt(@Nullable Level world, BlockPos pos, CompoundTag nbt) {
 		this.lastSpawn = nbt.getLong("LastSpawn");
-		if(nbt.contains("Cooldown", NbtElement.NUMBER_TYPE)) {
+		if(nbt.contains("Cooldown", Tag.TAG_ANY_NUMERIC)) {
 			this.cooldown = nbt.getInt("Cooldown");
 			this.spawnCount = nbt.getInt("SpawnCount");
 		}
 
-		if(nbt.contains("MaxNearbyEntities", NbtElement.NUMBER_TYPE)) {
+		if(nbt.contains("MaxNearbyEntities", Tag.TAG_ANY_NUMERIC)) {
 			this.maxNearbyEntities = nbt.getInt("MaxNearbyEntities");
 			this.requiredPlayerRange = nbt.getInt("RequiredPlayerRange");
 		}
-		if(nbt.contains("NearbyEntitiesRadius", NbtElement.NUMBER_TYPE)) {
+		if(nbt.contains("NearbyEntitiesRadius", Tag.TAG_ANY_NUMERIC)) {
 			this.nearbyEntitiesRadius = nbt.getInt("NearbyEntitiesRadius");
 		}
-		if(nbt.contains("SpawnRange", NbtElement.NUMBER_TYPE)) {
+		if(nbt.contains("SpawnRange", Tag.TAG_ANY_NUMERIC)) {
 			this.spawnRange = nbt.getInt("SpawnRange");
 		}
-		if(nbt.contains("SpawnHeight", NbtElement.NUMBER_TYPE)) {
+		if(nbt.contains("SpawnHeight", Tag.TAG_ANY_NUMERIC)) {
 			this.spawnHeight = nbt.getInt("SpawnHeight");
 		}
 		this.floorCheck = nbt.getBoolean("FloorCheck");
 	}
 
-	public NbtCompound writeNbt(NbtCompound nbt) {
+	public CompoundTag writeNbt(CompoundTag nbt) {
 		nbt.putInt("Cooldown", this.cooldown);
 		nbt.putLong("lastSpawn", this.lastSpawn);
 		nbt.putInt("SpawnCount", this.spawnCount);
@@ -286,9 +290,9 @@ public abstract class MyMobSpawnerLogic {
 	}
 
 
-	public boolean handleStatus(World world, int status) {
+	public boolean handleStatus(Level world, int status) {
 		if(status == 1) {
-			if(world.isClient) {
+			if(world.isClientSide) {
 				//	this.spawnDelay = this.minSpawnDelay;
 			}
 
@@ -298,10 +302,10 @@ public abstract class MyMobSpawnerLogic {
 		}
 	}
 
-	private MobSpawnerEntry getSpawnEntry(@Nullable World world, Random random, BlockPos pos) {
-		return this.spawnPotentials.getOrEmpty(random).map(Weighted.Present::getData).orElseGet(MobSpawnerEntry::new);
+	private SpawnData getSpawnEntry(@Nullable Level world, RandomSource random, BlockPos pos) {
+		return this.spawnPotentials.getRandom(random).map(WeightedEntry.Wrapper::getData).orElseGet(SpawnData::new);
 	}
 
-	public abstract void sendStatus(World world, BlockPos pos, int status);
+	public abstract void sendStatus(Level world, BlockPos pos, int status);
 
 }

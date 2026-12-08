@@ -10,12 +10,12 @@ import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
 import io.wispforest.owo.ui.util.UIErrorToast;
 import io.wispforest.owo.util.Observable;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.w3c.dom.Element;
 
 public class SubScreenLayout extends FlowLayout implements IHideableComponent {
 	private UIModel model;
-	private Identifier modelId;
+	private ResourceLocation modelId;
 	private OwoUIAdapter<FlowLayout> uiAdapter;
 	public final Observable<Size> size = Observable.of(Size.zero());
 	private boolean hidden = false;
@@ -82,7 +82,7 @@ public class SubScreenLayout extends FlowLayout implements IHideableComponent {
 		return model;
 	}
 
-	public Identifier getModelId() {
+	public ResourceLocation getModelId() {
 		return modelId;
 	}
 

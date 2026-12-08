@@ -1,23 +1,23 @@
 package com.diamssword.greenresurgence.containers.grids;
 
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
 
 public class GridContainer implements IGridContainer {
-	private final Inventory inventory;
+	private final Container inventory;
 	private final String name;
 	private final int width, height, index;
 
 	public GridContainer(String name, int width, int height) {
-		this(name, new SimpleInventory(width * height), width, height);
+		this(name, new SimpleContainer(width * height), width, height);
 	}
 
-	public GridContainer(String name, Inventory inv, int width, int height) {
+	public GridContainer(String name, Container inv, int width, int height) {
 		this(name, inv, width, height, 0);
 	}
 
-	public GridContainer(String name, Inventory inv, int width, int height, int index) {
+	public GridContainer(String name, Container inv, int width, int height, int index) {
 		this.inventory = inv;
 		this.width = width;
 		this.height = height;
@@ -46,7 +46,7 @@ public class GridContainer implements IGridContainer {
 	}
 
 	@Override
-	public Inventory getInventory() {
+	public Container getInventory() {
 		return inventory;
 	}
 

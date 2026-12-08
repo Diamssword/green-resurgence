@@ -1,16 +1,16 @@
 package com.diamssword.greenresurgence.textures;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.ResourceTexture;
-import net.minecraft.resource.ResourceManager;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import org.apache.commons.io.FileUtils;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -20,7 +20,7 @@ import java.util.Base64;
 import java.util.concurrent.CompletableFuture;
 
 @Environment(EnvType.CLIENT)
-public class B64PlayerSkinTexture extends ResourceTexture {
+public class B64PlayerSkinTexture extends SimpleTexture {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final int WIDTH = 64;
 	private static final int HEIGHT = 64;
@@ -34,7 +34,7 @@ public class B64PlayerSkinTexture extends ResourceTexture {
 	private CompletableFuture<?> loader;
 	private boolean loaded;
 
-	public B64PlayerSkinTexture(@Nullable File cacheFile, String base64, Identifier fallbackSkin, @Nullable Runnable callback) {
+	public B64PlayerSkinTexture(@Nullable File cacheFile, String base64, ResourceLocation fallbackSkin, @Nullable Runnable callback) {
 		super(fallbackSkin);
 		this.cacheFile = cacheFile;
 		this.base64 = base64;
@@ -46,7 +46,7 @@ public class B64PlayerSkinTexture extends ResourceTexture {
 			this.loadedCallback.run();
 		}
 
-		MinecraftClient.getInstance().execute(() -> {
+		Minecraft.getInstance().execute(() -> {
 			this.loaded = true;
 			if (!RenderSystem.isOnRenderThread()) {
 				RenderSystem.recordRenderCall(() -> this.uploadTexture(image));
@@ -57,13 +57,13 @@ public class B64PlayerSkinTexture extends ResourceTexture {
 	}
 
 	private void uploadTexture(NativeImage image) {
-		TextureUtil.prepareImage(this.getGlId(), image.getWidth(), image.getHeight());
+		TextureUtil.prepareImage(this.getId(), image.getWidth(), image.getHeight());
 		image.upload(0, 0, 0, true);
 	}
 
 	@Override
 	public void load(ResourceManager manager) throws IOException {
-		MinecraftClient.getInstance().execute(() -> {
+		Minecraft.getInstance().execute(() -> {
 			if (!this.loaded) {
 				try {
 					super.load(manager);
@@ -97,7 +97,7 @@ public class B64PlayerSkinTexture extends ResourceTexture {
 							inputStream = new FileInputStream(this.cacheFile);
 						}
 						InputStream finalInputStream = inputStream;
-						MinecraftClient.getInstance().execute(() -> {
+						Minecraft.getInstance().execute(() -> {
 							NativeImage nativeImagex = this.loadTexture(finalInputStream);
 							if (nativeImagex != null) {
 								this.onTextureLoaded(nativeImagex);
@@ -106,7 +106,7 @@ public class B64PlayerSkinTexture extends ResourceTexture {
 					} catch (Exception var6) {
 						LOGGER.error("Couldn't download http texture", var6);
 					}
-				}, Util.getMainWorkerExecutor());
+				}, Util.backgroundExecutor());
 			}
 		}
 	}

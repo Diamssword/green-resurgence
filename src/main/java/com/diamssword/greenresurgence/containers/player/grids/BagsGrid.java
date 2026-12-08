@@ -4,17 +4,17 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.containers.player.CustomPlayerInventory;
 import com.diamssword.greenresurgence.items.helpers.AbstractBackpackItem;
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 public class BagsGrid extends PlayerGrid {
-	static final Identifier[] SLOT_TEXTURES = new Identifier[]{GreenResurgence.asRessource("item/bag_slot_indicator"), GreenResurgence.asRessource("item/satchel_l_slot_indicator"), GreenResurgence.asRessource("item/satchel_r_slot_indicator")};
+	static final ResourceLocation[] SLOT_TEXTURES = new ResourceLocation[]{GreenResurgence.asRessource("item/bag_slot_indicator"), GreenResurgence.asRessource("item/satchel_l_slot_indicator"), GreenResurgence.asRessource("item/satchel_r_slot_indicator")};
 
 	public final CustomPlayerInventory parent;
 
@@ -25,55 +25,55 @@ public class BagsGrid extends PlayerGrid {
 
 	}
 
-	public BagsGrid(CustomPlayerInventory parent, String name, Inventory inv, int width, int height) {
+	public BagsGrid(CustomPlayerInventory parent, String name, Container inv, int width, int height) {
 		super(name, inv, width, height, 0);
 		this.parent = parent;
 	}
 
 	@Override
-	public Slot createSlotFor(int index, int x, int y) {
+	public Slot createSlotFor(int slotIndex, int x, int y) {
 
-		return new Slot(this.getInventory(), index, x, y) {
+		return new Slot(this.getInventory(), slotIndex, x, y) {
 			@Override
-			public void setStack(ItemStack stack) {
-				if(inventory instanceof CustomPlayerInventory.PlayerLinkedInventory pl) {
-					if(!pl.player.getWorld().isClient() && !pl.player.isSilent()) {
-						pl.player.getWorld().playSound(null, pl.player.getX(), pl.player.getY(), pl.player.getZ(), SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, pl.player.getSoundCategory(), 1.0F, 1.0F);
+			public void setByPlayer(ItemStack stack) {
+				if(container instanceof CustomPlayerInventory.PlayerLinkedInventory pl) {
+					if(!pl.player.level().isClientSide() && !pl.player.isSilent()) {
+						pl.player.level().playSound(null, pl.player.getX(), pl.player.getY(), pl.player.getZ(), SoundEvents.ARMOR_EQUIP_GENERIC, pl.player.getSoundSource(), 1.0F, 1.0F);
 					}
-					super.setStack(stack);
+					super.setByPlayer(stack);
 					if(parent != null) {
 						parent.clearCache();
-						if(!parent.getPlayer().getWorld().isClient) {
+						if(!parent.getPlayer().level().isClientSide) {
 							parent.InventoryScreenNeedRefresh = true;
 						}
 					}
 
 				} else
-					super.setStack(stack);
+					super.setByPlayer(stack);
 			}
 
 			@Override
-			public int getMaxItemCount() {
+			public int getMaxStackSize() {
 				return 1;
 			}
 
 			@Override
-			public boolean canInsert(ItemStack stack) {
+			public boolean mayPlace(ItemStack stack) {
 				if(stack.getItem() instanceof AbstractBackpackItem ab) {
-					return (ab.slot == AbstractBackpackItem.PackSlot.Backpack && index == 0) || (ab.slot == AbstractBackpackItem.PackSlot.Satchel && index > 0);
+					return (ab.slot == AbstractBackpackItem.PackSlot.Backpack && slotIndex == 0) || (ab.slot == AbstractBackpackItem.PackSlot.Satchel && slotIndex > 0);
 				}
 				return false;
 			}
 
 			@Override
-			public Pair<Identifier, Identifier> getBackgroundSprite() {
-				return Pair.of(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE, SLOT_TEXTURES[index]);
+			public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+				return Pair.of(InventoryMenu.BLOCK_ATLAS, SLOT_TEXTURES[slotIndex]);
 			}
 
 			@Override
-			public boolean canTakeItems(PlayerEntity playerEntity) {
-				ItemStack itemStack = this.getStack();
-				return (itemStack.isEmpty() || playerEntity.isCreative() || !EnchantmentHelper.hasBindingCurse(itemStack)) && super.canTakeItems(playerEntity);
+			public boolean mayPickup(Player playerEntity) {
+				ItemStack itemStack = this.getItem();
+				return (itemStack.isEmpty() || playerEntity.isCreative() || !EnchantmentHelper.hasBindingCurse(itemStack)) && super.mayPickup(playerEntity);
 			}
 		};
 	}

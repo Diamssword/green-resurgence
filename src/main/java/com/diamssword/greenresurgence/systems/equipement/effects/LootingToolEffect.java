@@ -6,19 +6,18 @@ import com.diamssword.greenresurgence.systems.equipement.IEquipmentUpgrade;
 import com.diamssword.greenresurgence.systems.equipement.UpgradeActionContext;
 import com.diamssword.greenresurgence.systems.equipement.utils.TooltipHelper;
 import com.google.common.collect.Multimap;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.item.Item;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.item.Item;
 
 public record LootingToolEffect(TagKey<Item> tool, String nameKey) implements IEquipmentEffect {
 
 	@Override
-	public void getAttributeModifiers(Multimap<EntityAttribute, EntityAttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
+	public void getAttributeModifiers(Multimap<Attribute, AttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
 
 	}
 
@@ -33,9 +32,9 @@ public record LootingToolEffect(TagKey<Item> tool, String nameKey) implements IE
 	}
 
 	@Override
-	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Text> tooltip) {
+	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Component> tooltip) {
 		if(slot == AdvEquipmentSlot.MAINHAND || slot == AdvEquipmentSlot.DISPLAY) {
-			tooltip.add(TooltipHelper.tooltipEffectWithExtra("tool." + nameKey, ctx.needShowExtra(), null).formatted(Formatting.LIGHT_PURPLE));
+			tooltip.add(TooltipHelper.tooltipEffectWithExtra("tool." + nameKey, ctx.needShowExtra(), null).withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
 	}
 }

@@ -8,17 +8,17 @@ import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.items.helpers.IGuiStackPacketReceiver;
 import com.diamssword.greenresurgence.systems.Components;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class PimpboyItem extends Item implements IGuiStackPacketReceiver {
 
@@ -29,23 +29,23 @@ public class PimpboyItem extends Item implements IGuiStackPacketReceiver {
 
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-		if(!user.getWorld().isClient)
-			Containers.createHandler(user, user.getBlockPos(), (sync, inv, p1) -> new ScreenHandler(sync, user));
-		return TypedActionResult.success(user.getStackInHand(hand));
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
+		if(!user.level().isClientSide)
+			Containers.createHandler(user, user.blockPosition(), (sync, inv, p1) -> new ScreenHandler(sync, user));
+		return InteractionResultHolder.success(user.getItemInHand(hand));
 	}
 
 	@Override
-	public void receiveGuiPacket(ServerPlayerEntity player, ItemStack handStack, NbtCompound received) {
+	public void receiveGuiPacket(ServerPlayer player, ItemStack handStack, CompoundTag received) {
 		if(received.contains("apply")) {
-			if(player.currentScreenHandler instanceof ScreenHandler sc) {
+			if(player.containerMenu instanceof ScreenHandler sc) {
 				var pd = Components.PLAYER_INVENTORY.get(player);
-				var st = sc.getInventory("pimpboy").getInventory().getStack(0);
+				var st = sc.getInventory("pimpboy").getInventory().getItem(0);
 				if(st.getItem() instanceof HoloStyleFloppy sf) {
 					if(sf instanceof HoloStyleEditableFloppy edf) {
 						pd.setHoloStyle(edf.getHoloStyle(st));
 					} else {
-						var nb = st.getNbt();
+						var nb = st.getTag();
 						if(nb != null && nb.contains("style"))
 							pd.setHoloStyle(nb.getString("style"));
 					}
@@ -57,7 +57,7 @@ public class PimpboyItem extends Item implements IGuiStackPacketReceiver {
 
 	public static class ScreenHandler extends MultiInvScreenHandler {
 
-		public ScreenHandler(int syncId, PlayerInventory playerInventory) {
+		public ScreenHandler(int syncId, Inventory playerInventory) {
 			super(syncId, playerInventory);
 		}
 
@@ -66,29 +66,29 @@ public class PimpboyItem extends Item implements IGuiStackPacketReceiver {
 			if(container.getName().equals("pimpboy")) {
 				return new Slot(container.getInventory(), index, x, y) {
 					@Override
-					public boolean canInsert(ItemStack stack) {return stack.getItem() instanceof HoloStyleFloppy;}
+					public boolean mayPlace(ItemStack stack) {return stack.getItem() instanceof HoloStyleFloppy;}
 				};
 			}
 
 			return super.createSlot(container, index, x, y);
 		}
 
-		public ScreenHandler(int syncId, PlayerEntity player) {
+		public ScreenHandler(int syncId, Player player) {
 			super(syncId, player, new GridContainer("pimpboy", 1, 1));
 		}
 
 		@Override
-		public void onClosed(PlayerEntity player) {
-			super.onClosed(player);
-			if(!player.getWorld().isClient) {
-				var st = this.getInventory("pimpboy").getInventory().getStack(0);
-				if(!player.giveItemStack(st))
-					player.dropItem(st, true);
+		public void removed(Player player) {
+			super.removed(player);
+			if(!player.level().isClientSide) {
+				var st = this.getInventory("pimpboy").getInventory().getItem(0);
+				if(!player.addItem(st))
+					player.drop(st, true);
 			}
 		}
 
 		@Override
-		public ScreenHandlerType<PimpboyItem.ScreenHandler> type() {
+		public MenuType<PimpboyItem.ScreenHandler> type() {
 			return Containers.PIMPBOY_ITEM;
 		}
 	}

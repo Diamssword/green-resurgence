@@ -2,16 +2,15 @@ package com.diamssword.greenresurgence.render.deployables;
 
 import com.diamssword.greenresurgence.systems.deployable.AbstractDeployableInstance;
 import com.diamssword.greenresurgence.systems.deployable.DeployableRegistry;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.CampfireBlock;
-import net.minecraft.block.StairsBlock;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.phys.Vec3;
 
 public class DeployableRenders {
 	static Map<String, IDeployableRenderer> registry = new HashMap<>();
@@ -23,7 +22,7 @@ public class DeployableRenders {
 	public static IDeployableRenderer getRenderer(String id) {
 		return registry.getOrDefault(id, new IDeployableRenderer() {
 			@Override
-			public void render(AbstractDeployableInstance instance, float yaw, float tickDeltas, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int light) {
+			public void render(AbstractDeployableInstance instance, float yaw, float tickDeltas, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int light) {
 
 			}
 		});
@@ -31,6 +30,6 @@ public class DeployableRenders {
 
 	public static void init() {
 		register(DeployableRegistry.CAMPFIRE, new BlockstatesDeployableRenderer()
-				.addBlock(Vec3d.ZERO, Blocks.CAMPFIRE.getDefaultState().with(CampfireBlock.LIT, true)).addBlock(new Vec3d(1.5, 0, 0), Blocks.ACACIA_STAIRS.getDefaultState().with(StairsBlock.FACING, Direction.EAST)));
+				.addBlock(Vec3.ZERO, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true)).addBlock(new Vec3(1.5, 0, 0), Blocks.ACACIA_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST)));
 	}
 }

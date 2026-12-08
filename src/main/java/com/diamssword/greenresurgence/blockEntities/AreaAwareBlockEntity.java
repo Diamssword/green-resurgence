@@ -3,13 +3,12 @@ package com.diamssword.greenresurgence.blockEntities;
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.faction.perimeter.FactionArea;
 import com.diamssword.greenresurgence.systems.faction.perimeter.components.IGridDependant;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockPos;
-
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 
 public abstract class AreaAwareBlockEntity extends BlockEntity implements IGridDependant {
 	private FactionArea cachedArea;
@@ -27,14 +26,14 @@ public abstract class AreaAwareBlockEntity extends BlockEntity implements IGridD
 	}
 
 	protected void checkForArea(boolean force) {
-		if(world != null && !world.isClient && (force || world.getTime() % 40 == 0)) {
-			cachedArea = Components.BASE_LIST.get(world).getAreaAt(pos).orElse(null);
+		if(level != null && !level.isClientSide && (force || level.getGameTime() % 40 == 0)) {
+			cachedArea = Components.BASE_LIST.get(level).getAreaAt(worldPosition).orElse(null);
 		}
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
 		checkForArea(true);
 	}
 
@@ -42,8 +41,8 @@ public abstract class AreaAwareBlockEntity extends BlockEntity implements IGridD
 	public void updateGrid() {
 
 		getArea().ifPresent(s -> {
-			s.getEnergyStorage().editCapacity(pos, getCapacity());
-			s.getEnergyStorage().editIOPerSecond(pos, getIO());
+			s.getEnergyStorage().editCapacity(worldPosition, getCapacity());
+			s.getEnergyStorage().editIOPerSecond(worldPosition, getIO());
 		});
 	}
 }

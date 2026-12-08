@@ -1,16 +1,15 @@
 package com.diamssword.greenresurgence.blocks;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -20,35 +19,35 @@ public class CameleonBlock extends Block {
 	private final boolean vertical;
 
 	public CameleonBlock(boolean vertical) {
-		super(FabricBlockSettings.create());
+		super(FabricBlockSettings.of());
 		this.vertical = vertical;
 	}
 
 	@Override
-	public void onBlockAdded(BlockState state, World world, BlockPos pos, BlockState oldState, boolean notify) {
-		world.scheduleBlockTick(pos, this, 2);
+	public void onPlace(BlockState state, Level world, BlockPos pos, BlockState oldState, boolean notify) {
+		world.scheduleTick(pos, this, 2);
 	}
 
 	@Override
-	public BlockState getStateForNeighborUpdate(
-			BlockState state, Direction direction, BlockState neighborState, WorldAccess world, BlockPos pos, BlockPos neighborPos
+	public BlockState updateShape(
+			BlockState state, Direction direction, BlockState neighborState, LevelAccessor world, BlockPos pos, BlockPos neighborPos
 	) {
-		world.scheduleBlockTick(pos, this, 2);
-		return super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos);
+		world.scheduleTick(pos, this, 2);
+		return super.updateShape(state, direction, neighborState, world, pos, neighborPos);
 	}
 
 	@Override
-	public void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
+	public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
 		List<Direction> dirs = Arrays.stream(Direction.values()).filter(v -> (vertical && v.getAxis().isVertical()) || (!vertical && v.getAxis().isHorizontal())).toList();
 		var lsh = new ArrayList<>(dirs);
 		Collections.shuffle(lsh);
 		for(var l : lsh) {
-			var b = world.getBlockState(pos.offset(l));
+			var b = world.getBlockState(pos.relative(l));
 			if(!b.isAir()) {
-				world.setBlockState(pos, b);
+				world.setBlockAndUpdate(pos, b);
 				return;
 			}
 		}
-		world.setBlockState(pos, Blocks.AIR.getDefaultState());
+		world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 	}
 }

@@ -1,12 +1,11 @@
 package com.diamssword.greenresurgence.systems.equipement;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 public class UpgradeActionContext {
 	public static enum ItemContext {
@@ -59,7 +58,7 @@ public class UpgradeActionContext {
 	}
 
 	public boolean isClient() {
-		return source.getWorld().isClient;
+		return source.level().isClientSide;
 	}
 
 	public UpgradeActionContext setLevels(Map<String, EffectLevel> levels) {
@@ -107,8 +106,8 @@ public class UpgradeActionContext {
 		return target;
 	}
 
-	public PlayerEntity getPlayerSource() {
-		if(source instanceof PlayerEntity pl)
+	public Player getPlayerSource() {
+		if(source instanceof Player pl)
 			return pl;
 		return null;
 	}

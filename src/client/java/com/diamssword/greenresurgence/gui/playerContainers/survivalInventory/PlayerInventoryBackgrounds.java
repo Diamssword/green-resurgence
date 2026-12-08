@@ -13,15 +13,15 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Item;
-import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 
 public class PlayerInventoryBackgrounds {
 	public static List<SubPanel> subpanels = new ArrayList<>();
@@ -64,7 +64,7 @@ public class PlayerInventoryBackgrounds {
 			return add(new InventoryBGSettings(width, height, padding));
 		}
 
-		public Identifier getTexturePath(InventoryBGSettings settings, @Nullable Item container) {
+		public ResourceLocation getTexturePath(InventoryBGSettings settings, @Nullable Item container) {
 			var type = folderName;
 			if(container instanceof AbstractBackpackItem bp)
 				type = bp.getGuiTexture();
@@ -112,7 +112,7 @@ public class PlayerInventoryBackgrounds {
 			if(inv != null) {
 				var grid = handler.getInventory(key);
 				if(grid != null) {
-					var settings = bg.getFor(grid.getInventory().size());
+					var settings = bg.getFor(grid.getInventory().getContainerSize());
 					if(inv.hasParent()) {
 						//	inv.margins(Insets.horizontal(10));
 						inv.parent().allowOverflow(true);
@@ -124,7 +124,7 @@ public class PlayerInventoryBackgrounds {
 							default -> -1;
 						};
 						if(slot > -1)
-							item = Components.PLAYER_INVENTORY.get(MinecraftClient.getInstance().player).getBag(slot).getItem();
+							item = Components.PLAYER_INVENTORY.get(Minecraft.getInstance().player).getBag(slot).getItem();
 
 						inv.parent().surface(createBgRenderer(bg.getTexturePath(settings, item), bg.textureWidth, bg.textureHeight, bg.revert));
 
@@ -180,7 +180,7 @@ public class PlayerInventoryBackgrounds {
 
 	}
 
-	public static Surface createBgRenderer(Identifier texture, int width, int height, boolean revert) {
+	public static Surface createBgRenderer(ResourceLocation texture, int width, int height, boolean revert) {
 		return (context, component) -> {
 
 			float centerX = component.x() + component.width() / 2f;
@@ -191,7 +191,7 @@ public class PlayerInventoryBackgrounds {
 			int u = revert ? width : 0;
 			int textureWidth = revert ? -width : width;
 
-			context.drawTexture(
+			context.blit(
 					texture,
 					(int) x, (int) y,
 					u, 0,

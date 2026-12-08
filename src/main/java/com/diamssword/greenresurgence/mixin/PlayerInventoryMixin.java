@@ -3,17 +3,6 @@ package com.diamssword.greenresurgence.mixin;
 import com.diamssword.greenresurgence.containers.player.CustomPlayerInventory;
 import com.diamssword.greenresurgence.items.ModularArmorItem;
 import com.diamssword.greenresurgence.systems.Components;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.tag.DamageTypeTags;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.util.crash.CrashException;
-import net.minecraft.util.crash.CrashReport;
-import net.minecraft.util.crash.CrashReportSection;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,52 +12,63 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.function.Predicate;
+import net.minecraft.CrashReport;
+import net.minecraft.CrashReportCategory;
+import net.minecraft.ReportedException;
+import net.minecraft.core.NonNullList;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.Container;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
-@Mixin(PlayerInventory.class)
+@Mixin(Inventory.class)
 public abstract class PlayerInventoryMixin {
 	@Shadow
 	@Final
-	public PlayerEntity player;
+	public Player player;
 	@Shadow
 	@Final
-	public DefaultedList<ItemStack> armor;
+	public NonNullList<ItemStack> armor;
 	@Shadow
-	public int selectedSlot;
+	public int selected;
 	@Shadow
 	@Final
-	public DefaultedList<ItemStack> main;
+	public NonNullList<ItemStack> items;
 
-	@Inject(at = @At("HEAD"), method = "getSwappableHotbarSlot", cancellable = true)
+	@Inject(at = @At("HEAD"), method = "getSuitableHotbarSlot", cancellable = true)
 	private void getSwappableHotbarSlot(CallbackInfoReturnable<Integer> cir) {
 		var max = CustomPlayerInventory.getHotbarSlotCount(player);
 		for(int i = 0; i < max; i++) {
-			int j = (this.selectedSlot + i) % max;
-			if(this.main.get(j).isEmpty()) {
+			int j = (this.selected + i) % max;
+			if(this.items.get(j).isEmpty()) {
 				cir.setReturnValue(j);
 				return;
 			}
 		}
 
 		for(int ix = 0; ix < max; ix++) {
-			int j = (this.selectedSlot + ix) % max;
-			if(!this.main.get(j).hasEnchantments()) {
+			int j = (this.selected + ix) % max;
+			if(!this.items.get(j).isEnchanted()) {
 				cir.setReturnValue(j);
 				return;
 			}
 		}
-		cir.setReturnValue(this.selectedSlot);
+		cir.setReturnValue(this.selected);
 	}
 
-	@Inject(at = @At("RETURN"), method = "addPickBlock")
+	@Inject(at = @At("RETURN"), method = "setPickedItem")
 	private void addPickBlock(ItemStack stack, CallbackInfo ci) {
-		if(this.player.getWorld().isClient) {
+		if(this.player.level().isClientSide) {
 			var pinv = player.getComponent(Components.PLAYER_INVENTORY);
 			pinv.getInventory().syncHotbarToServer();
 		}
 
 	}
 
-	@Inject(at = @At("TAIL"), method = "damageArmor")
+	@Inject(at = @At("TAIL"), method = "hurtArmor")
 	protected void damageArmor(DamageSource damageSource, float amount, int[] slots, CallbackInfo ci) {
 		if(!(amount <= 0.0F)) {
 			amount /= 4.0F;
@@ -78,31 +78,31 @@ public abstract class PlayerInventoryMixin {
 
 			for(int i : slots) {
 				ItemStack itemStack = this.armor.get(i);
-				if((!damageSource.isIn(DamageTypeTags.IS_FIRE) || !itemStack.getItem().isFireproof()) && itemStack.getItem() instanceof ModularArmorItem mod) {
+				if((!damageSource.is(DamageTypeTags.IS_FIRE) || !itemStack.getItem().isFireResistant()) && itemStack.getItem() instanceof ModularArmorItem mod) {
 					mod.onWearerDamaged(itemStack, this.player, damageSource, amount);
 				}
 			}
 		}
 	}
 
-	@Inject(at = @At("HEAD"), method = "scrollInHotbar", cancellable = true)
+	@Inject(at = @At("HEAD"), method = "swapPaint", cancellable = true)
 	protected void scrollInHotbar(double scroll, CallbackInfo ci) {
 		var max = CustomPlayerInventory.getHotbarSlotCount(player);
 		int i = (int) Math.signum(scroll);
-		this.selectedSlot -= i;
+		this.selected -= i;
 
-		while(this.selectedSlot < 0) {
-			this.selectedSlot += max;
+		while(this.selected < 0) {
+			this.selected += max;
 		}
 
-		while(this.selectedSlot >= max) {
-			this.selectedSlot -= max;
+		while(this.selected >= max) {
+			this.selected -= max;
 		}
 		ci.cancel();
 	}
 
-	@Inject(at = @At("HEAD"), method = "remove", cancellable = true)
-	public void remove(Predicate<ItemStack> shouldRemove, int maxCount, Inventory craftingInventory, CallbackInfoReturnable<Integer> cir) {
+	@Inject(at = @At("HEAD"), method = "clearOrCountMatchingItems", cancellable = true)
+	public void remove(Predicate<ItemStack> shouldRemove, int maxCount, Container craftingInventory, CallbackInfoReturnable<Integer> cir) {
 		if(!player.isCreative()) {
 			var pinv = player.getComponent(Components.PLAYER_INVENTORY);
 			cir.setReturnValue(pinv.getInventory().remove(shouldRemove, maxCount));
@@ -110,7 +110,7 @@ public abstract class PlayerInventoryMixin {
 
 	}
 
-	@Inject(at = @At("HEAD"), method = "insertStack(ILnet/minecraft/item/ItemStack;)Z", cancellable = true)
+	@Inject(at = @At("HEAD"), method = "add(ILnet/minecraft/world/item/ItemStack;)Z", cancellable = true)
 	protected void insertStack(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
 		if(!player.isCreative()) {
 			if(stack.isEmpty()) {
@@ -121,12 +121,12 @@ public abstract class PlayerInventoryMixin {
 				try {
 					cir.setReturnValue(pinv.getInventory().insterStack(stack));
 				} catch(Throwable var6) {
-					CrashReport crashReport = CrashReport.create(var6, "Adding item to inventory");
-					CrashReportSection crashReportSection = crashReport.addElement("Item being added");
-					crashReportSection.add("Item ID", Item.getRawId(stack.getItem()));
-					crashReportSection.add("Item data", stack.getDamage());
-					crashReportSection.add("Item name", () -> stack.getName().getString());
-					throw new CrashException(crashReport);
+					CrashReport crashReport = CrashReport.forThrowable(var6, "Adding item to inventory");
+					CrashReportCategory crashReportSection = crashReport.addCategory("Item being added");
+					crashReportSection.setDetail("Item ID", Item.getId(stack.getItem()));
+					crashReportSection.setDetail("Item data", stack.getDamageValue());
+					crashReportSection.setDetail("Item name", () -> stack.getHoverName().getString());
+					throw new ReportedException(crashReport);
 				}
 			}
 		}

@@ -2,19 +2,19 @@ package com.diamssword.greenresurgence.containers;
 
 import com.diamssword.greenresurgence.containers.grids.GridContainerSyncer;
 import com.diamssword.greenresurgence.containers.grids.IGridContainer;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 
-public abstract class AbstractMultiInvScreenHandler<T extends AbstractMultiInvScreenHandler<T>> extends ScreenHandler {
+public abstract class AbstractMultiInvScreenHandler<T extends AbstractMultiInvScreenHandler<T>> extends AbstractContainerMenu {
 
-	protected AbstractMultiInvScreenHandler(@Nullable ScreenHandlerType<?> type, int syncId) {
+	protected AbstractMultiInvScreenHandler(@Nullable MenuType<?> type, int syncId) {
 		super(type, syncId);
 	}
 
@@ -27,7 +27,7 @@ public abstract class AbstractMultiInvScreenHandler<T extends AbstractMultiInvSc
 
 	public abstract BlockPos getPos();
 
-	public abstract ScreenHandlerType<? extends AbstractMultiInvScreenHandler<T>> type();
+	public abstract MenuType<? extends AbstractMultiInvScreenHandler<T>> type();
 
 	/**
 	 * @return if the containers have been received and are ready to display
@@ -59,7 +59,7 @@ public abstract class AbstractMultiInvScreenHandler<T extends AbstractMultiInvSc
 	 * @param player
 	 * @param containerID
 	 */
-	abstract boolean canUse(PlayerEntity player, String containerID);
+	abstract boolean canUse(Player player, String containerID);
 
 	abstract public int totalSize();
 

@@ -7,47 +7,46 @@ import dev.onyxstudios.cca.api.v3.component.ComponentV3;
 import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
 import dev.onyxstudios.cca.api.v3.component.tick.ClientTickingComponent;
 import dev.onyxstudios.cca.api.v3.component.tick.ServerTickingComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Hand;
-
 import java.util.*;
 import java.util.stream.Collectors;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 
 public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTickingComponent, AutoSyncedComponent {
 	public static int SYNC_MODE_FULL = 0;
 	public static int SYNC_MODE_HUD = 1;
 	public static int SYNC_MODE_CLOTH = 2;
-	private EntityPose forcedPose;
+	private Pose forcedPose;
 	private Map<String, IPlayerCustomPose> customPoses = new HashMap<>();
-	public final PlayerEntity player;
-	private NbtCompound carriedEntity;
+	public final Player player;
+	private CompoundTag carriedEntity;
 	public final HealthManager healthManager;
 	public float lastCooldownProgress;
-	public Hand nextHandSwing = Hand.OFF_HAND;
+	public InteractionHand nextHandSwing = InteractionHand.OFF_HAND;
 
-	public PlayerData(PlayerEntity e) {
+	public PlayerData(Player e) {
 		this.player = e;
 		this.healthManager = new HealthManager(e);
 	}
 
 	public boolean isForcedPose() {
-		return forcedPose != null && forcedPose != EntityPose.STANDING;
+		return forcedPose != null && forcedPose != Pose.STANDING;
 	}
 
-	public EntityPose getPose() {
+	public Pose getPose() {
 		return forcedPose;
 	}
 
-	public void setForcedPose(EntityPose pose) {
+	public void setForcedPose(Pose pose) {
 		forcedPose = pose;
 		player.setPose(pose);
 		PlayerData.syncApparence(player);
@@ -55,7 +54,7 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 
 	public void placeCarriedEntity() {
 		if(this.carriedEntity != null) {
-			getCarriedEntity().ifPresent(et -> player.getWorld().spawnEntity(et));
+			getCarriedEntity().ifPresent(et -> player.level().addFreshEntity(et));
 			this.carriedEntity = null;
 		}
 	}
@@ -66,8 +65,8 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 
 	public Optional<Entity> getCarriedEntity() {
 		if(this.carriedEntity != null) {
-			return EntityType.getEntityFromNbt(this.carriedEntity, player.getWorld()).map(e -> {
-				e.updatePosition(player.getX(), player.getY(), player.getZ());
+			return EntityType.create(this.carriedEntity, player.level()).map(e -> {
+				e.absMoveTo(player.getX(), player.getY(), player.getZ());
 				return e;
 			});
 		}
@@ -77,8 +76,8 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 	public void setCarriedEntity(Entity e) {
 
 		placeCarriedEntity();
-		var tag = new NbtCompound();
-		e.saveSelfNbt(tag);
+		var tag = new CompoundTag();
+		e.saveAsPassenger(tag);
 		this.carriedEntity = tag;
 		e.remove(Entity.RemovalReason.DISCARDED);
 		PlayerData.syncApparence(player);
@@ -94,7 +93,7 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 
 	public boolean removeCustomPose(String id) {
 		var c = customPoses.remove(id) != null;
-		player.calculateDimensions();
+		player.refreshDimensions();
 		PlayerData.syncApparence(player);
 		return c;
 	}
@@ -128,7 +127,7 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 				customPoses.put(id, n);
 
 				customPoses = customPoses.entrySet().stream().sorted(Map.Entry.comparingByValue(Comparator.comparingInt(IPlayerCustomPose::priority))).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, LinkedHashMap::new));
-				player.calculateDimensions();
+				player.refreshDimensions();
 				PlayerData.syncApparence(player);
 				return true;
 
@@ -159,23 +158,23 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 				res.put(p, n);
 		});
 		customPoses = res.entrySet().stream().sorted(Map.Entry.comparingByValue(Comparator.comparingInt(IPlayerCustomPose::priority))).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, LinkedHashMap::new));
-		player.calculateDimensions();
+		player.refreshDimensions();
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound tag) {
+	public void readFromNbt(CompoundTag tag) {
 		if(tag.contains("health"))
 			healthManager.readNbt(tag.getCompound("health"));
-		nextHandSwing = tag.getBoolean("offHandNext") ? Hand.MAIN_HAND : Hand.OFF_HAND;
+		nextHandSwing = tag.getBoolean("offHandNext") ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
 		if(tag.contains("pose"))
-			forcedPose = EntityPose.valueOf(tag.getString("pose"));
+			forcedPose = Pose.valueOf(tag.getString("pose"));
 		if(tag.contains("carriedEntity"))
 			this.carriedEntity = tag.getCompound("carriedEntity");
 		if(tag.contains("customPoses")) {
-			var ls = tag.getList("customPoses", NbtElement.STRING_TYPE);
+			var ls = tag.getList("customPoses", Tag.TAG_STRING);
 			List<String> poses = new ArrayList<>();
 			ls.forEach(k -> {
-				poses.add(k.asString());
+				poses.add(k.getAsString());
 			});
 			recreatePosesMap(poses);
 
@@ -189,21 +188,21 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 	}
 
 	@Override
-	public void writeSyncPacket(PacketByteBuf buf, ServerPlayerEntity player) {
+	public void writeSyncPacket(FriendlyByteBuf buf, ServerPlayer player) {
 		this.writeSyncPacket(buf, player, SYNC_MODE_FULL);
 	}
 
-	public void writeSyncPacket(PacketByteBuf buf, ServerPlayerEntity recipient, int mode) {
+	public void writeSyncPacket(FriendlyByteBuf buf, ServerPlayer recipient, int mode) {
 
-		NbtCompound tag = new NbtCompound();
+		CompoundTag tag = new CompoundTag();
 		if(mode == SYNC_MODE_FULL || mode == SYNC_MODE_CLOTH) {
-			tag.putBoolean("offHandNext", nextHandSwing == Hand.OFF_HAND);
+			tag.putBoolean("offHandNext", nextHandSwing == InteractionHand.OFF_HAND);
 			if(forcedPose != null)
 				tag.putString("pose", forcedPose.toString());
 			if(carriedEntity != null)
 				tag.put("carriedEntity", carriedEntity);
-			var ls = new NbtList();
-			customPoses.keySet().forEach(k -> ls.add(NbtString.of(k)));
+			var ls = new ListTag();
+			customPoses.keySet().forEach(k -> ls.add(StringTag.valueOf(k)));
 			tag.put("customPoses", ls);
 
 		}
@@ -217,23 +216,23 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 	}
 
 	@Override
-	public void applySyncPacket(PacketByteBuf buf) {
-		NbtCompound tag = buf.readNbt();
+	public void applySyncPacket(FriendlyByteBuf buf) {
+		CompoundTag tag = buf.readNbt();
 		if(tag != null) {
 			this.readFromNbt(tag);
 		}
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound tag) {
+	public void writeToNbt(CompoundTag tag) {
 		if(forcedPose != null)
 			tag.putString("pose", forcedPose.toString());
-		var ls = new NbtList();
-		customPoses.keySet().forEach(k -> ls.add(NbtString.of(k)));
+		var ls = new ListTag();
+		customPoses.keySet().forEach(k -> ls.add(StringTag.valueOf(k)));
 		tag.put("customPoses", ls);
 		if(carriedEntity != null)
 			tag.put("carriedEntity", carriedEntity);
-		var t1 = new NbtCompound();
+		var t1 = new CompoundTag();
 		healthManager.writeNbt(t1);
 		tag.put("health", t1);
 	}
@@ -242,21 +241,21 @@ public class PlayerData implements ComponentV3, ServerTickingComponent, ClientTi
 	public void clientTick() {
 		healthManager.update();
 		customPoses.values().forEach(IPlayerCustomPose::tick);
-		if(player.getOffHandStack().getItem() instanceof IOffHandAttack)
-			player.preferredHand = nextHandSwing;
+		if(player.getOffhandItem().getItem() instanceof IOffHandAttack)
+			player.swingingArm = nextHandSwing;
 	}
 
-	public static void syncFull(PlayerEntity player) {
+	public static void syncFull(Player player) {
 		var dt = player.getComponent(Components.PLAYER_DATA);
 		Components.PLAYER_DATA.sync(player, (b, p) -> dt.writeSyncPacket(b, p, SYNC_MODE_FULL), (p) -> p == dt.player);
 	}
 
-	public static void syncHUD(PlayerEntity player) {
+	public static void syncHUD(Player player) {
 		var dt = player.getComponent(Components.PLAYER_DATA);
 		Components.PLAYER_DATA.sync(player, (b, p) -> dt.writeSyncPacket(b, p, SYNC_MODE_HUD), (p) -> p == dt.player);
 	}
 
-	public static void syncApparence(PlayerEntity player) {
+	public static void syncApparence(Player player) {
 		var dt = player.getComponent(Components.PLAYER_DATA);
 		Components.PLAYER_DATA.sync(player, (b, p) -> dt.writeSyncPacket(b, p, SYNC_MODE_CLOTH));
 	}

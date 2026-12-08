@@ -18,12 +18,12 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BiConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 
 public class CharacterStatsPanel extends InstancedSubPanel {
 
@@ -94,17 +94,17 @@ public class CharacterStatsPanel extends InstancedSubPanel {
 				var player = playerComp.entity();
 				var dt = ComponentManager.getPlayerDatas(player);
 				var dt1 = player.getComponent(com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY);
-				dt1.setBackpackStack(MinecraftClient.getInstance().player.getComponent(com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY).getBackpackStack());
-				dt.getAppearence().clonePlayerAppearance(MinecraftClient.getInstance().player);
+				dt1.setBackpackStack(Minecraft.getInstance().player.getComponent(com.diamssword.greenresurgence.systems.Components.PLAYER_INVENTORY).getBackpackStack());
+				dt.getAppearence().clonePlayerAppearance(Minecraft.getInstance().player);
 
-				var chara = ComponentManager.getPlayerCharacter(MinecraftClient.getInstance().player).getCurrentCharacter();
+				var chara = ComponentManager.getPlayerCharacter(Minecraft.getInstance().player).getCurrentCharacter();
 				if(chara != null) {
 					np.child(new AdaptiveLabelComponent(ColorUtils.whiteText(chara.stats.firstname + " " + chara.stats.lastname)).horizontalSizing(Sizing.fill(100)));
 					np.child(new AdaptiveLabelComponent(ColorUtils.whiteText(chara.stats.origine)).horizontalSizing(Sizing.fill(100)));
 					np.child(new AdaptiveLabelComponent(ColorUtils.whiteText(chara.stats.faction)).horizontalSizing(Sizing.fill(100)));
 					np.child(new AdaptiveLabelComponent(ColorUtils.whiteText(chara.stats.job)).horizontalSizing(Sizing.fill(100)));
-					np.child(Components.button(Text.translatable("gui.green_resurgence.generic.open"), (f) -> {
-						MinecraftClient.getInstance().setScreen(new PlayerStatsGui());
+					np.child(Components.button(Component.translatable("gui.green_resurgence.generic.open"), (f) -> {
+						Minecraft.getInstance().setScreen(new PlayerStatsGui());
 					}).renderer(HoloPanels.button()).margins(Insets.top(2)));
 				}
 			} else
@@ -117,13 +117,13 @@ public class CharacterStatsPanel extends InstancedSubPanel {
 					c.surface(HoloPanels.panel(true, false)).padding(Insets.of(2)).margins(Insets.of(1));
 					c.verticalAlignment(VerticalAlignment.CENTER);
 					var r = CharactersApi.stats().getRole(k);
-					var bt = io.wispforest.owo.ui.component.Components.button(Text.literal("\uD83C\uDFB2"), (r1) -> {
+					var bt = io.wispforest.owo.ui.component.Components.button(Component.literal("\uD83C\uDFB2"), (r1) -> {
 						Channels.MAIN.clientHandle().send(new StatsPackets.RollStat(k));
-						gui.close();
+						gui.onClose();
 					});
 					bt.sizing(Sizing.fixed(16)).margins(Insets.right(2));
 					bt.renderer(HoloPanels.button());
-					bt.tooltip(Text.translatable("gui.green_resurgence.playerstats.dice"));
+					bt.tooltip(Component.translatable("gui.green_resurgence.playerstats.dice"));
 					c.child(bt);
 					c.child(new AdaptiveLabelComponent(scaler, ColorUtils.whiteText(r.get().name)).horizontalTextAlignment(HorizontalAlignment.CENTER).verticalTextAlignment(VerticalAlignment.CENTER).sizing(Sizing.fill(55), Sizing.fill(90)));
 					pane.child(c);
@@ -138,7 +138,7 @@ public class CharacterStatsPanel extends InstancedSubPanel {
 		public boolean showList = true;
 		public boolean showCard = true;
 
-		private boolean getBl(NbtCompound tag, String key) {
+		private boolean getBl(CompoundTag tag, String key) {
 			if(tag.contains(key))
 				return tag.getBoolean(key);
 			return true;
@@ -158,34 +158,34 @@ public class CharacterStatsPanel extends InstancedSubPanel {
 		public void mount(double mouseX, double mouseY, SubScreenLayout scr, BiConsumer<SubScreenLayout, HoloPanelConfig> recreateFn, HoloPanelConfig config, boolean hasParnet) {
 			var g = SubPanelSettings.basePanel(scr, recreateFn, config, hasParnet);
 			g.setColumns(1);
-			var b = Components.checkbox(Text.literal("Model")).checked(showPlayer);
+			var b = Components.checkbox(Component.literal("Model")).checked(showPlayer);
 			b.onChanged(c -> {
 				showPlayer = c;
 				encode(config.getOrCreateSettings());
 				config.markDirty();
 			});
-			b.tooltip(Text.literal("Show Player Model"));
+			b.tooltip(Component.literal("Show Player Model"));
 			g.child(b);
-			var b1 = Components.checkbox(Text.literal("Card")).checked(showCard);
+			var b1 = Components.checkbox(Component.literal("Card")).checked(showCard);
 			b1.onChanged(c -> {
 				showCard = c;
 				encode(config.getOrCreateSettings());
 				config.markDirty();
 			});
-			b1.tooltip(Text.literal("Show Info Card"));
+			b1.tooltip(Component.literal("Show Info Card"));
 			g.child(b1);
-			var b2 = Components.checkbox(Text.literal("List")).checked(showList);
+			var b2 = Components.checkbox(Component.literal("List")).checked(showList);
 			b2.onChanged(c -> {
 				showList = c;
 				encode(config.getOrCreateSettings());
 				config.markDirty();
 			});
-			b2.tooltip(Text.literal("Show Dice List"));
+			b2.tooltip(Component.literal("Show Dice List"));
 			g.child(b2);
 		}
 
 		@Override
-		public NbtCompound encode(NbtCompound encode) {
+		public CompoundTag encode(CompoundTag encode) {
 			encode.putBoolean("sp", showPlayer);
 			encode.putBoolean("sc", showCard);
 			encode.putBoolean("sl", showList);

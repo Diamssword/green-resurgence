@@ -14,19 +14,18 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 
 public class FactionFriendAddGui extends BaseUIModelScreen<FlowLayout> implements IGuiPacketReceiver {
 
-	public static final Identifier MISSING_HEAD = GreenResurgence.asRessource("textures/gui/missing_head.png");
+	public static final ResourceLocation MISSING_HEAD = GreenResurgence.asRessource("textures/gui/missing_head.png");
 
-	public final static Identifier GUILD_HEAD = GreenResurgence.asRessource("textures/gui/guild_head.png");
+	public final static ResourceLocation GUILD_HEAD = GreenResurgence.asRessource("textures/gui/guild_head.png");
 	private int needChange = -1;
 	private FlowLayout list;
 	private FlowLayout menu;
@@ -53,7 +52,7 @@ public class FactionFriendAddGui extends BaseUIModelScreen<FlowLayout> implement
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
@@ -62,10 +61,10 @@ public class FactionFriendAddGui extends BaseUIModelScreen<FlowLayout> implement
 		var search = rootComponent.childById(TextBoxComponent.class, "search");
 		rootComponent.childById(ButtonComponent.class, "back").onPress(v -> Channels.MAIN.clientHandle().send(new GuildPackets.RequestGui("friends", id)));
 		menu = rootComponent.childById(FlowLayout.class, "contextMenu");
-		search.setPlaceholder(Text.translatable("gui." + GreenResurgence.ID + ".generic.search"));
+		search.setHint(Component.translatable("gui." + GreenResurgence.ID + ".generic.search"));
 		list = rootComponent.childById(FlowLayout.class, "list");
 		search.onChanged().subscribe(v -> refreshSearch(v, list));
-		refreshSearch(search.getText(), list);
+		refreshSearch(search.getValue(), list);
 	}
 
 	private void refreshSearch(String text, FlowLayout parent) {
@@ -79,33 +78,33 @@ public class FactionFriendAddGui extends BaseUIModelScreen<FlowLayout> implement
 			addGuilds(text.substring(1).toLowerCase(), parent);
 	}
 
-	private void updateSelectedMenu(FactionMember member, Identifier texture) {
+	private void updateSelectedMenu(FactionMember member, ResourceLocation texture) {
 		menu.clearChildren();
 		menu.gap(4);
 		menu.sizing(Sizing.fill(40), Sizing.content());
 		menu.horizontalAlignment(HorizontalAlignment.CENTER);
 		menu.child(Components.texture(texture, 0, 0, 8, 8, 8, 8).sizing(Sizing.fixed(32)));
-		var t = Components.label(Text.literal(member.getName()));
+		var t = Components.label(Component.literal(member.getName()));
 		if(member.getName().length() > 15)
 			t.horizontalSizing(Sizing.fill(100));
 		menu.child(t);
-		menu.child(Components.button(Text.translatable("gui.green_resurgence.friend_gui.invite"), (v) -> {
+		menu.child(Components.button(Component.translatable("gui.green_resurgence.friend_gui.invite"), (v) -> {
 			Channels.MAIN.clientHandle().send(new GuildPackets.InviteMember(member));
 		}));
 	}
 
 	private void addPlayers(String filter, FlowLayout parent) {
-		var pls = client.player.networkHandler.getListedPlayerListEntries().stream().filter(v -> !v.getProfile().getId().equals(client.player.getUuid()));
+		var pls = minecraft.player.connection.getListedOnlinePlayers().stream().filter(v -> !v.getProfile().getId().equals(minecraft.player.getUUID()));
 		if(!filter.isEmpty() && !filter.isBlank())
 			pls = pls.filter(v -> v.getProfile().getName().toLowerCase().contains(filter));
 		for(var n : pls.toList()) {
 			var l = new ClickableLayoutComponent(Sizing.fill(100), Sizing.fixed(20), FlowLayout.Algorithm.HORIZONTAL);
-			AtomicReference<Identifier> texture = new AtomicReference<>(MISSING_HEAD);
+			AtomicReference<ResourceLocation> texture = new AtomicReference<>(MISSING_HEAD);
 			l.onPress(v -> updateSelectedMenu(new FactionMember(n.getProfile().getId(), n.getProfile().getName(), false), texture.get()));
 			var icon = Components.texture(texture.get(), 0, 0, 8, 8, 8, 8).sizing(Sizing.fixed(16));
 			l.child(icon);
 			l.gap(4).padding(Insets.horizontal(2));
-			l.child(Components.label(Text.literal(n.getProfile().getName())));
+			l.child(Components.label(Component.literal(n.getProfile().getName())));
 			l.surface(Surface.PANEL);
 			l.surface2(Surface.DARK_PANEL);
 			l.alignment(HorizontalAlignment.LEFT, VerticalAlignment.CENTER);
@@ -127,7 +126,7 @@ public class FactionFriendAddGui extends BaseUIModelScreen<FlowLayout> implement
 			l.child(Components.texture(GUILD_HEAD, 0, 0, 8, 8, 8, 8).sizing(Sizing.fixed(16)));
 			l.onPress(v -> updateSelectedMenu(new FactionMember(n.getKey(), n.getValue(), true), GUILD_HEAD));
 			l.gap(4).padding(Insets.horizontal(2));
-			l.child(Components.label(Text.literal("#" + n.getValue())));
+			l.child(Components.label(Component.literal("#" + n.getValue())));
 			l.surface(Surface.PANEL);
 			l.surface2(Surface.DARK_PANEL);
 			l.alignment(HorizontalAlignment.LEFT, VerticalAlignment.CENTER);
@@ -138,13 +137,13 @@ public class FactionFriendAddGui extends BaseUIModelScreen<FlowLayout> implement
 	private void addOffline(String filter, FlowLayout parent) {
 		CharactersApi.skin().requestPlayerProfiles(filter).thenAccept(v -> {
 			for(var d : v.entrySet()) {
-				AtomicReference<Identifier> texture = new AtomicReference<>(MISSING_HEAD);
+				AtomicReference<ResourceLocation> texture = new AtomicReference<>(MISSING_HEAD);
 				var l = new ClickableLayoutComponent(Sizing.fill(100), Sizing.fixed(20), FlowLayout.Algorithm.HORIZONTAL);
 				var icon = Components.texture(MISSING_HEAD, 0, 0, 8, 8, 8, 8).sizing(Sizing.fixed(16));
 				l.child(icon);
 				l.onPress(v1 -> updateSelectedMenu(new FactionMember(d.getKey(), d.getValue().username(), false), texture.get()));
 				l.gap(4).padding(Insets.horizontal(2));
-				l.child(Components.label(Text.literal(d.getValue().characterName())));
+				l.child(Components.label(Component.literal(d.getValue().characterName())));
 				l.surface(Surface.PANEL);
 				l.surface2(Surface.DARK_PANEL);
 				l.alignment(HorizontalAlignment.LEFT, VerticalAlignment.CENTER);
@@ -160,13 +159,13 @@ public class FactionFriendAddGui extends BaseUIModelScreen<FlowLayout> implement
 	}
 
 	@Override
-	public void receiveGuiPacket(PlayerEntity player, GuiPackets.GuiTileValue msg) {
+	public void receiveGuiPacket(Player player, GuiPackets.GuiTileValue msg) {
 		if(msg.key().equals("errAddMember")) {
 			menu.clearChildren();
 			menu.child(Components.label(msg.asText()));
 		} else if(msg.key().equals("addMember")) {
 			menu.clearChildren();
-			menu.child(Components.label(Text.translatable("gui.green_resurgence.friend_gui.added_confirm", msg.value())));
+			menu.child(Components.label(Component.translatable("gui.green_resurgence.friend_gui.added_confirm", msg.value())));
 		}
 	}
 }

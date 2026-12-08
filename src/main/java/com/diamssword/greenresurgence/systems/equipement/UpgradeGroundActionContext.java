@@ -1,6 +1,6 @@
 package com.diamssword.greenresurgence.systems.equipement;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 public class UpgradeGroundActionContext extends UpgradeActionContext {
 	protected Entity source;

@@ -5,27 +5,34 @@ import com.diamssword.greenresurgence.items.helpers.IStructureProvider;
 import com.diamssword.greenresurgence.structure.JigsawHelper;
 import com.diamssword.greenresurgence.structure.StructureInfos;
 import com.diamssword.greenresurgence.utils.CompatibilityWarper;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.nbt.NbtHelper;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.structure.*;
-import net.minecraft.structure.pool.StructurePool;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.*;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.gen.StructureAccessor;
-import net.minecraft.world.gen.chunk.ChunkGenerator;
-import net.minecraft.world.gen.structure.Structure;
-
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -33,12 +40,12 @@ import java.util.Optional;
 import static com.diamssword.greenresurgence.structure.StructureInfos.PLACER_ENTRY;
 
 public class StructureSizePacket {
-	public static Map<Identifier, Map<Direction, StructureResponse>> cache = new HashMap<>();
+	public static Map<ResourceLocation, Map<Direction, StructureResponse>> cache = new HashMap<>();
 
-	public record StructureRequest(Identifier name, Direction dir, IStructureProvider.StructureType type) {}
+	public record StructureRequest(ResourceLocation name, Direction dir, IStructureProvider.StructureType type) {}
 
 
-	public record StructureResponse(Identifier name, BlockPos offset, Vec3i size, Direction dir, Map<BlockPos, BlockState> blocks) {}
+	public record StructureResponse(ResourceLocation name, BlockPos offset, Vec3i size, Direction dir, Map<BlockPos, BlockState> blocks) {}
 
 	;
 
@@ -49,7 +56,7 @@ public class StructureSizePacket {
 		});
 		Channels.MAIN.registerServerbound(StructureRequest.class, (msg, ctx) -> {
 
-			if(ctx.player().interactionManager.getGameMode() == GameMode.CREATIVE) {
+			if(ctx.player().gameMode.getGameModeForPlayer() == GameType.CREATIVE) {
 				if(msg.type == IStructureProvider.StructureType.jigsaw) {
 					StructureResponse rep = null;
 					var map = cache.get(msg.name);
@@ -60,7 +67,7 @@ public class StructureSizePacket {
 						}
 					}
 					if(rep == null) {
-						rep = loadJigSaw((ServerWorld) ctx.player().getWorld(), ctx.player().getBlockPos(), msg.dir, msg.name);
+						rep = loadJigSaw((ServerLevel) ctx.player().level(), ctx.player().blockPosition(), msg.dir, msg.name);
 						var m1 = cache.computeIfAbsent(msg.name, (v) -> new HashMap<>());
 						m1.put(msg.dir, rep);
 					}
@@ -68,14 +75,14 @@ public class StructureSizePacket {
 						Channels.MAIN.serverHandle(ctx.player()).send(rep);
 					}
 				} else {
-					StructureTemplateManager structureManager = ((ServerWorld) ctx.player().getWorld()).getStructureTemplateManager();
+					StructureTemplateManager structureManager = ((ServerLevel) ctx.player().level()).getStructureManager();
 
-					Optional<StructureTemplate> structure2 = structureManager.getTemplate(msg.name);
+					Optional<StructureTemplate> structure2 = structureManager.get(msg.name);
 					if(structure2.isPresent()) {
 						StructureTemplate temp = structure2.get();
-						BlockPos p = BlockPos.ORIGIN;
+						BlockPos p = BlockPos.ZERO;
 						int[] off = StructureInfos.getOffsetSide(msg.dir, msg.type == IStructureProvider.StructureType.centered);
-						p = p.add(off[0] * (temp.getSize().getX() / 2), 0, off[1] * (temp.getSize().getZ() / 2));
+						p = p.offset(off[0] * (temp.getSize().getX() / 2), 0, off[1] * (temp.getSize().getZ() / 2));
 						Channels.MAIN.serverHandle(ctx.player()).send(new StructureResponse(msg.name, p, temp.getSize(), msg.dir, new HashMap<>()));
 
 					}
@@ -84,40 +91,40 @@ public class StructureSizePacket {
 		});
 	}
 
-	public static StructureResponse loadJigSaw(ServerWorld world, BlockPos pos, Direction dir, Identifier structureName) {
+	public static StructureResponse loadJigSaw(ServerLevel world, BlockPos pos, Direction dir, ResourceLocation structureName) {
 
-		BlockPos blockPos = pos.offset(Direction.UP);
-		Registry<StructurePool> registry = world.getRegistryManager().get(RegistryKeys.TEMPLATE_POOL);
-		RegistryKey<StructurePool> ent = RegistryKey.of(RegistryKeys.TEMPLATE_POOL, structureName);
-		RegistryEntry.Reference<StructurePool> registryEntry = registry.entryOf(ent);
-		ChunkGenerator chunkGenerator = world.getChunkManager().getChunkGenerator();
-		StructureAccessor structureAccessor = world.getStructureAccessor();
-		StructureTemplateManager structureTemplateManager = world.getStructureTemplateManager();
-		Random random = world.getRandom();
-		Structure.Context context = new Structure.Context(world.getRegistryManager(), chunkGenerator, chunkGenerator.getBiomeSource(), world.getChunkManager().getNoiseConfig(), structureTemplateManager, world.getSeed(), new ChunkPos(pos), world, biome -> true);
+		BlockPos blockPos = pos.relative(Direction.UP);
+		Registry<StructureTemplatePool> registry = world.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+		ResourceKey<StructureTemplatePool> ent = ResourceKey.create(Registries.TEMPLATE_POOL, structureName);
+		Holder.Reference<StructureTemplatePool> registryEntry = registry.getHolderOrThrow(ent);
+		ChunkGenerator chunkGenerator = world.getChunkSource().getGenerator();
+		StructureManager structureAccessor = world.structureManager();
+		StructureTemplateManager structureTemplateManager = world.getStructureManager();
+		RandomSource random = world.getRandom();
+		Structure.GenerationContext context = new Structure.GenerationContext(world.registryAccess(), chunkGenerator, chunkGenerator.getBiomeSource(), world.getChunkSource().randomState(), structureTemplateManager, world.getSeed(), new ChunkPos(pos), world, biome -> true);
 
-		Optional<Structure.StructurePosition> optional = JigsawHelper.generate(context, registryEntry, Optional.of(PLACER_ENTRY), 32, blockPos, false, Optional.empty(), 128, StructureInfos.getRotation(dir));
+		Optional<Structure.GenerationStub> optional = JigsawHelper.generate(context, registryEntry, Optional.of(PLACER_ENTRY), 32, blockPos, false, Optional.empty(), 128, StructureInfos.getRotation(dir));
 		if(!optional.isPresent())
 			optional = JigsawHelper.generate(context, registryEntry, Optional.empty(), 32, blockPos, true, Optional.empty(), 128, StructureInfos.getRotation(dir));
 		if(optional.isPresent()) {
 
-			StructurePiecesCollector structurePiecesCollector = optional.get().generate();
+			StructurePiecesBuilder structurePiecesCollector = optional.get().getPiecesBuilder();
 			BlockPos off = null;
-			BlockBox box = null;
-			Optional<Pair<HashMap<BlockPos, BlockState>, ServerWorld>> fakeWorld = Optional.empty();
+			BoundingBox box = null;
+			Optional<Tuple<HashMap<BlockPos, BlockState>, ServerLevel>> fakeWorld = Optional.empty();
 			if(GreenResurgence.CONFIG.serverOptions.enableAdvancedStructurePreview())
 				fakeWorld = CompatibilityWarper.getCreateSimulatedWorld.apply(world);
-			for(StructurePiece structurePiece : structurePiecesCollector.toList().pieces()) {
-				if((structurePiece instanceof PoolStructurePiece poolStructurePiece)) {
-					BlockBox box1 = poolStructurePiece.getBoundingBox();
+			for(StructurePiece structurePiece : structurePiecesCollector.build().pieces()) {
+				if((structurePiece instanceof PoolElementStructurePiece poolStructurePiece)) {
+					BoundingBox box1 = poolStructurePiece.getBoundingBox();
 					try {
-						fakeWorld.ifPresent(hashMapServerWorldPair -> poolStructurePiece.generate(hashMapServerWorldPair.getRight(), structureAccessor, chunkGenerator, random, BlockBox.infinite(), pos, false));
+						fakeWorld.ifPresent(hashMapServerWorldPair -> poolStructurePiece.place(hashMapServerWorldPair.getB(), structureAccessor, chunkGenerator, random, BoundingBox.infinite(), pos, false));
 					} catch(Exception e) {
 						e.printStackTrace();
 					}
 
-					var list = poolStructurePiece.getPoolElement().getStructureBlockInfos(structureTemplateManager, pos, StructureInfos.getRotation(dir), random);
-					if(box == null || (box1.getBlockCountY() + box1.getBlockCountZ() + box1.getBlockCountX() > box.getBlockCountY() + box.getBlockCountZ() + box.getBlockCountX())) {
+					var list = poolStructurePiece.getElement().getShuffledJigsawBlocks(structureTemplateManager, pos, StructureInfos.getRotation(dir), random);
+					if(box == null || (box1.getYSpan() + box1.getZSpan() + box1.getXSpan() > box.getYSpan() + box.getZSpan() + box.getXSpan())) {
 						box = box1;
 						Optional<StructureTemplate.StructureBlockInfo> start = list.stream().filter(i -> i.nbt().getString("name").equals(PLACER_ENTRY.toString())).findFirst();
 
@@ -131,12 +138,12 @@ public class StructureSizePacket {
 			}
 			var map = new HashMap<BlockPos, BlockState>();
 			fakeWorld.ifPresent(l -> {
-				l.getLeft().forEach((a, b) -> {
+				l.getA().forEach((a, b) -> {
 					map.put(a.subtract(pos), b);
 				});
 			});
 
-			return new StructureResponse(structureName, off.subtract(pos), box.getDimensions(), dir, keepBoundingBoxBorder(map, box.offset(-pos.getX(), -pos.getY(), -pos.getZ()), 3));
+			return new StructureResponse(structureName, off.subtract(pos), box.getLength(), dir, keepBoundingBoxBorder(map, box.moved(-pos.getX(), -pos.getY(), -pos.getZ()), 3));
 		}
 		return null;
 	}
@@ -150,7 +157,7 @@ public class StructureSizePacket {
 			boolean exposed = false;
 
 			for(Direction direction : Direction.values()) {
-				if(!blocks.containsKey(pos.offset(direction))) {
+				if(!blocks.containsKey(pos.relative(direction))) {
 					exposed = true;
 					break;
 				}
@@ -166,18 +173,18 @@ public class StructureSizePacket {
 
 	public static Map<BlockPos, BlockState> keepBoundingBoxBorder(
 			Map<BlockPos, BlockState> blocks,
-			BlockBox box,
+			BoundingBox box,
 			int thickness) {
 
 		Map<BlockPos, BlockState> result = new HashMap<>();
 
-		int minX = box.getMinX();
-		int minY = box.getMinY();
-		int minZ = box.getMinZ();
+		int minX = box.minX();
+		int minY = box.minY();
+		int minZ = box.minZ();
 
-		int maxX = box.getMaxX();
-		int maxY = box.getMaxY();
-		int maxZ = box.getMaxZ();
+		int maxX = box.maxX();
+		int maxY = box.maxY();
+		int maxZ = box.maxZ();
 
 		for(var entry : blocks.entrySet()) {
 			BlockPos pos = entry.getKey();
@@ -215,15 +222,15 @@ public class StructureSizePacket {
 		return removeHiddenBlocks(result);
 	}
 
-	public static void serializer(PacketByteBuf write, BlockState val) {
-		write.writeNbt(NbtHelper.fromBlockState(val));
+	public static void serializer(FriendlyByteBuf write, BlockState val) {
+		write.writeNbt(NbtUtils.writeBlockState(val));
 
 	}
 
-	public static BlockState unserializer(PacketByteBuf read) {
+	public static BlockState unserializer(FriendlyByteBuf read) {
 		var nb = read.readNbt();
 		if(nb != null)
-			return NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), nb);
-		return Blocks.AIR.getDefaultState();
+			return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), nb);
+		return Blocks.AIR.defaultBlockState();
 	}
 }

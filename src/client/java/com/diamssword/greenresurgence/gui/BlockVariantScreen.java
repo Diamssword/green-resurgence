@@ -4,28 +4,28 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.gui.components.ButtonInventoryComponent;
 import com.diamssword.greenresurgence.items.BlockVariantItem;
 import com.diamssword.greenresurgence.systems.crafting.UniversalResource;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Comparator;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public class BlockVariantScreen extends MultiInvHandledScreen<BlockVariantItem.Container, FlowLayout> {
 	private boolean onWindow = false;
 	private BlockVariantItem parent;
 
-	public BlockVariantScreen(BlockVariantItem.Container handler, PlayerInventory inv, Text title) {
+	public BlockVariantScreen(BlockVariantItem.Container handler, Inventory inv, Component title) {
 		super(handler, FlowLayout.class, BaseUIModelScreen.DataSource.asset(GreenResurgence.asRessource("block_variant")));
-		for(ItemStack handItem : MinecraftClient.getInstance().player.getHandItems()) {
+		for(ItemStack handItem : Minecraft.getInstance().player.getHandSlots()) {
 			if(handItem.getItem() instanceof BlockVariantItem it) {
 				this.parent = it;
 				break;
@@ -44,7 +44,7 @@ public class BlockVariantScreen extends MultiInvHandledScreen<BlockVariantItem.C
 				sr.setSorter(sorter());
 			}
 			var search = rootComponent.childById(TextBoxComponent.class, "search");
-			search.setPlaceholder(Text.translatable("gui." + GreenResurgence.ID + ".generic.search"));
+			search.setHint(Component.translatable("gui." + GreenResurgence.ID + ".generic.search"));
 			this.setFocused(search);
 			comp.bindSearchField(search);
 			comp.focusGained().subscribe(v -> {
@@ -55,7 +55,7 @@ public class BlockVariantScreen extends MultiInvHandledScreen<BlockVariantItem.C
 	}
 
 	@Override
-	protected void drawBackground(DrawContext ctx, float delta, int mouseY, int mouseX) {
+	protected void drawBackground(GuiGraphics ctx, float delta, int mouseY, int mouseX) {
 
 	}
 
@@ -85,34 +85,34 @@ public class BlockVariantScreen extends MultiInvHandledScreen<BlockVariantItem.C
 	}
 
 	private boolean onPick(UniversalResource re) {
-		if((InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT))) {
-			int i = this.handler.getPlayerInventory().getEmptySlot();
+		if((InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT))) {
+			int i = this.handler.getPlayerInventory().getFreeSlot();
 			if(i > -1) {
-				this.handler.getPlayerInventory().setStack(i, re.asItem().copyWithCount(64));
-				this.client.interactionManager.clickCreativeStack(re.asItem().copyWithCount(64), i);
+				this.handler.getPlayerInventory().setItem(i, re.asItem().copyWithCount(64));
+				this.minecraft.gameMode.handleCreativeModeItemAdd(re.asItem().copyWithCount(64), i);
 			}
 
 		} else {
-			this.handler.setCursorStack(re.asItem());
+			this.handler.setCarried(re.asItem());
 		}
 		onWindow = true;
 		return true;
 	}
 
 	@Override
-	protected void onMouseClick(Slot slot, int slotId, int button, SlotActionType actionType) {
+	protected void onMouseClick(Slot slot, int slotId, int button, ClickType actionType) {
 		if(slot != null) {
-			slotId = slot.id;
+			slotId = slot.index;
 		}
-		if(slotId > -1 && !this.handler.getCursorStack().isEmpty()) {
-			var d = this.handler.getCursorStack();
-			this.handler.setCursorStack(slot.getStack());
-			this.client.interactionManager.clickCreativeStack(d, slotId + 9);
+		if(slotId > -1 && !this.handler.getCarried().isEmpty()) {
+			var d = this.handler.getCarried();
+			this.handler.setCarried(slot.getItem());
+			this.minecraft.gameMode.handleCreativeModeItemAdd(d, slotId + 9);
 
 		} else if(slotId > -1) {
-			var d = slot.getStack();
-			slot.setStack(this.handler.getCursorStack());
-			this.handler.setCursorStack(d);
+			var d = slot.getItem();
+			slot.setByPlayer(this.handler.getCarried());
+			this.handler.setCarried(d);
 
 		} else if(!onWindow) {
 			super.onMouseClick(slot, slotId, button, actionType);

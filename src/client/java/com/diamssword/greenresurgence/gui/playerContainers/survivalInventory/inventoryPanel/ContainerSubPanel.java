@@ -12,15 +12,15 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
-import net.minecraft.util.Pair;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Tuple;
 
 public class ContainerSubPanel extends InstancedSubPanel {
 
@@ -30,7 +30,7 @@ public class ContainerSubPanel extends InstancedSubPanel {
 
 	static class Instance implements SubPanelInstance {
 		Settings settings = new Settings();
-		List<Pair<SubScreenLayout, SubPanelInstance>> panels = new ArrayList<>();
+		List<Tuple<SubScreenLayout, SubPanelInstance>> panels = new ArrayList<>();
 		private PlayerBasedGui<?> gui;
 
 		@Override
@@ -51,18 +51,18 @@ public class ContainerSubPanel extends InstancedSubPanel {
 		protected SubScreenLayout getLayout(int index) {
 			if(index >= panels.size()) {
 				for(int i = panels.size(); i <= index; i++) {
-					settings.configs.add(new Pair<>("empty", ""));
+					settings.configs.add(new Tuple<>("empty", ""));
 					createComponent("empty", "", gui, -1);
 				}
 				settings.save();
-				return panels.get(index).getLeft();
+				return panels.get(index).getA();
 			}
-			return panels.get(index).getLeft();
+			return panels.get(index).getA();
 		}
 
 		public void setPanel(int index, String panel) {
 			if(index < settings.configs.size()) {
-				settings.configs.get(0).setLeft(panel);
+				settings.configs.get(0).setA(panel);
 				settings.save();
 			}
 
@@ -75,7 +75,7 @@ public class ContainerSubPanel extends InstancedSubPanel {
 			if(grid != null) {
 				grid.setColumns(cols);
 				DynamicPanels.subpanels.forEach((k, v) -> {
-					grid.child(Components.button(Text.literal(v.guiName().getString().substring(0, 2)), (b) -> {
+					grid.child(Components.button(Component.literal(v.guiName().getString().substring(0, 2)), (b) -> {
 						setPanel(index, k);
 						createComponent(k, "", gui, index);
 					}).renderer(HoloPanels.button()).tooltip(v.guiName()));
@@ -87,7 +87,7 @@ public class ContainerSubPanel extends InstancedSubPanel {
 		public void build(FlowLayout root, PlayerBasedGui<?> gui) {
 			this.gui = gui;
 			panels.clear();
-			settings.configs.forEach(a -> createComponent(a.getLeft(), a.getRight(), gui, -1));
+			settings.configs.forEach(a -> createComponent(a.getA(), a.getB(), gui, -1));
 			var main = root;
 			root.padding(Insets.of(5));
 			if(main != null) {
@@ -104,7 +104,7 @@ public class ContainerSubPanel extends InstancedSubPanel {
 			if(panel.equals("empty")) {
 				var sub = new SubScreenLayout(Sizing.fill(100), Sizing.fill(100), FlowLayout.Algorithm.VERTICAL, "survival/subpanel/empty");
 				subBaseSwapPanel(sub, panels.size());
-				var p = new Pair<SubScreenLayout, SubPanelInstance>(sub, new SubPanelInstance() {
+				var p = new Tuple<SubScreenLayout, SubPanelInstance>(sub, new SubPanelInstance() {
 					@Override
 					public void panelTick() {
 
@@ -140,7 +140,7 @@ public class ContainerSubPanel extends InstancedSubPanel {
 
 	static class Settings implements SubPanelSettings {
 		int mode = 0;
-		List<Pair<String, String>> configs = new ArrayList<>();
+		List<Tuple<String, String>> configs = new ArrayList<>();
 		HoloPanelConfig config;
 
 		public void save() {
@@ -177,7 +177,7 @@ public class ContainerSubPanel extends InstancedSubPanel {
 		}
 
 		@Override
-		public NbtCompound encode(NbtCompound encode) {
+		public CompoundTag encode(CompoundTag encode) {
 			return encode;
 		}
 
@@ -187,8 +187,8 @@ public class ContainerSubPanel extends InstancedSubPanel {
 			var arr = new JsonArray();
 			configs.forEach(c -> {
 				var ob1 = new JsonObject();
-				ob1.addProperty("p", c.getLeft());
-				ob1.addProperty("s", c.getRight());
+				ob1.addProperty("p", c.getA());
+				ob1.addProperty("s", c.getB());
 				arr.add(ob1);
 			});
 			ob.add("panels", arr);

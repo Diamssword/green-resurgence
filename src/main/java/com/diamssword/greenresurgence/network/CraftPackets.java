@@ -3,7 +3,7 @@ package com.diamssword.greenresurgence.network;
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.crafting.*;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
 
 public class CraftPackets {
 
@@ -18,13 +18,13 @@ public class CraftPackets {
 
 	public static void init() {
 		Channels.MAIN.registerClientbound(SendCraftStatus.class, (msg, ctx) -> {
-			if(GreenResurgence.clientHelper.getPlayer().getWorld().getBlockEntity(msg.pos) instanceof ICraftingTile<?> ct) {
+			if(GreenResurgence.clientHelper.getPlayer().level().getBlockEntity(msg.pos) instanceof ICraftingTile<?> ct) {
 				ct.receiveStatus(msg.index, msg.recipe);
 			}
 
 		});
 		Channels.MAIN.registerServerbound(RequestCraft.class, (msg, ctx) -> {
-			if(ctx.player().getWorld().getBlockEntity(msg.pos) instanceof ICraftingTile<?> ct) {
+			if(ctx.player().level().getBlockEntity(msg.pos) instanceof ICraftingTile<?> ct) {
 
 				var r = ct.tryCraft(msg.recipe, msg.control, ctx.player());
 
@@ -37,7 +37,7 @@ public class CraftPackets {
 			}
 		});
 		Channels.MAIN.registerServerbound(RequestCraftStatus.class, (msg, ctx) -> {
-			if(ctx.player().getWorld().getBlockEntity(msg.pos) instanceof ICraftingTile<?> ct) {
+			if(ctx.player().level().getBlockEntity(msg.pos) instanceof ICraftingTile<?> ct) {
 				ct.handleStatusRequest(msg.index, msg.recipe, ctx.player());
 
 

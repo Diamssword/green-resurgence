@@ -7,45 +7,45 @@ import com.diamssword.greenresurgence.systems.equipement.IEquipementItem;
 import com.diamssword.greenresurgence.systems.equipement.IEquipmentBlueprint;
 import com.diamssword.greenresurgence.systems.equipement.IEquipmentDef;
 import com.diamssword.greenresurgence.systems.equipement.StackBasedEquipment;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.InventoryChangedListener;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerListener;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class EquipmentTinkererBlockEntity extends BlockEntity {
 
-	protected SimpleInventory inventory = new SimpleInventory(1);
-	protected SimpleInventory upgrades;
+	protected SimpleContainer inventory = new SimpleContainer(1);
+	protected SimpleContainer upgrades;
 	protected Item currentTool = null;
-	private final Set<ServerPlayerEntity> trackedPlayers = new HashSet<>();
+	private final Set<ServerPlayer> trackedPlayers = new HashSet<>();
 	private StackBasedEquipment currentEquipment;
-	private InventoryChangedListener currentListener;
+	private ContainerListener currentListener;
 
 	public EquipmentTinkererBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
 		inventory.addListener(this::onToolChange);
 	}
 
-	protected void onToolChange(Inventory unused) {
-		if(world != null && !world.isClient) {
-			var stack = inventory.getStack(0);
+	protected void onToolChange(Container unused) {
+		if(level != null && !level.isClientSide) {
+			var stack = inventory.getItem(0);
 			IEquipmentDef oldEquipment = null;
 			if(currentEquipment != null)
 				oldEquipment = currentEquipment.getEquipment();
@@ -65,68 +65,68 @@ public class EquipmentTinkererBlockEntity extends BlockEntity {
 	}
 
 	protected void updateContent() {
-		currentTool = inventory.getStack(0).getItem();
+		currentTool = inventory.getItem(0).getItem();
 		if(upgrades != null && currentEquipment != null) {
 
 			upgrades.removeListener(currentListener);
 			var slots = currentEquipment.getEquipment().getSlots();
 			for(int i = 0; i < slots.length; i++) {
-				upgrades.setStack(i, currentEquipment.getUpgradeItem(slots[i]));
+				upgrades.setItem(i, currentEquipment.getUpgradeItem(slots[i]));
 			}
 			currentListener = this::upgradeListener;
 			upgrades.addListener(currentListener);
 		}
 	}
 
-	protected void upgradeListener(Inventory inv) {
+	protected void upgradeListener(Container inv) {
 		if(currentEquipment != null) {
 			var slots = currentEquipment.getEquipment().getSlots();
 			for(int i = 0; i < slots.length; i++) {
-				currentEquipment.setUpgrade(inv.getStack(i), slots[i]);
+				currentEquipment.setUpgrade(inv.getItem(i), slots[i]);
 			}
 			currentEquipment.save();
 			if(currentEquipment.isMinimalUpgradesSet() && currentTool instanceof IEquipmentBlueprint bp) {
-				var nbts = currentEquipment.stack.getNbt();
-				var st = bp.getEquipment().getEquipmentItem().getDefaultStack();
-				st.setNbt(nbts);
-				st.addHideFlag(ItemStack.TooltipSection.MODIFIERS);
-				inventory.setStack(0, st);
+				var nbts = currentEquipment.stack.getTag();
+				var st = bp.getEquipment().getEquipmentItem().getDefaultInstance();
+				st.setTag(nbts);
+				st.hideTooltipPart(ItemStack.TooltipPart.MODIFIERS);
+				inventory.setItem(0, st);
 			} else if(!currentEquipment.isMinimalUpgradesSet() && currentTool instanceof IEquipementItem bp) {
-				var nbts = currentEquipment.stack.getNbt();
+				var nbts = currentEquipment.stack.getTag();
 				var st = new ItemStack(currentEquipment.getEquipment().getBlueprintItem(), 1);
-				st.setNbt(nbts);
-				inventory.setStack(0, st);
+				st.setTag(nbts);
+				inventory.setItem(0, st);
 			}
 
 		}
 	}
 
 	protected void recreateUpgradeInv() {
-		currentTool = inventory.getStack(0).getItem();
+		currentTool = inventory.getItem(0).getItem();
 		IEquipmentDef edef = null;
 		if(currentTool instanceof IEquipementItem eqi) {
-			edef = eqi.getEquipment(inventory.getStack(0)).getEquipment();
+			edef = eqi.getEquipment(inventory.getItem(0)).getEquipment();
 		} else if(currentTool instanceof IEquipmentBlueprint bp) {
 			edef = bp.getEquipment();
 		}
 		if(edef != null) {
-			upgrades = new SimpleInventory(edef.getSlots().length);
+			upgrades = new SimpleContainer(edef.getSlots().length);
 		} else
 			upgrades = null;
 		updateContent();
-		world.getServer().execute(() -> new HashSet<>(trackedPlayers).forEach((p) -> {
-			p.closeHandledScreen();
+		level.getServer().execute(() -> new HashSet<>(trackedPlayers).forEach((p) -> {
+			p.closeContainer();
 			openInventory(p);
 		}));
 
 	}
 
-	public void openInventory(ServerPlayerEntity player) {
+	public void openInventory(ServerPlayer player) {
 		if(currentTool == null) {
 			onToolChange(null);
 		}
 		trackedPlayers.add(player);
-		Containers.createHandler(player, pos, (sync, inv, p1) -> {
+		Containers.createHandler(player, worldPosition, (sync, inv, p1) -> {
 			var handler = new EquipmentScreenHandler(sync, player, new EquipmentGrid(inventory), upgrades);
 			handler.onClosed = () -> trackedPlayers.remove(player);
 			return handler;
@@ -134,44 +134,44 @@ public class EquipmentTinkererBlockEntity extends BlockEntity {
 
 	}
 
-	public SimpleInventory getInventory() {
+	public SimpleContainer getInventory() {
 		return inventory;
 	}
 
 	protected void markUpdate() {
-		this.markDirty();
-		if(this.world instanceof ServerWorld sw) {sw.getChunkManager().markForUpdate(pos);}
+		this.setChanged();
+		if(this.level instanceof ServerLevel sw) {sw.getChunkSource().blockChanged(worldPosition);}
 	}
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
-		nbt.put("inventory", inventory.toNbtList());
-		super.writeNbt(nbt);
+	public void saveAdditional(CompoundTag nbt) {
+		nbt.put("inventory", inventory.createTag());
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
 		if(nbt.contains("inventory")) {
-			inventory.readNbtList(nbt.getList("inventory", NbtElement.COMPOUND_TYPE));
+			inventory.fromTag(nbt.getList("inventory", Tag.TAG_COMPOUND));
 		}
 	}
 
 	@Nullable
 	@Override
-	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return BlockEntityUpdateS2CPacket.create(this);
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
 	@Override
-	public NbtCompound toInitialChunkDataNbt() {
-		return createNbt();
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
 	}
 
 	public static class EquipmentGrid extends GridContainer {
 
-		public EquipmentGrid(Inventory inv) {
-			super("tool_slot", inv, 1, inv.size());
+		public EquipmentGrid(Container inv) {
+			super("tool_slot", inv, 1, inv.getContainerSize());
 		}
 
 		@Override

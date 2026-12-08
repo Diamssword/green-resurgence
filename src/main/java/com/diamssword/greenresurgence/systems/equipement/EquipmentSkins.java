@@ -2,16 +2,16 @@ package com.diamssword.greenresurgence.systems.equipement;
 
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.items.equipment.ICustomPoseWeapon;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.Item;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
 
 public class EquipmentSkins {
 
@@ -93,21 +93,21 @@ public class EquipmentSkins {
 		return Optional.empty();
 	}
 
-	public static Optional<Pair<Item, ItemSkinModelDef>> getPair(String skin, long worldtime) {
+	public static Optional<Tuple<Item, ItemSkinModelDef>> getPair(String skin, long worldtime) {
 		var s = skins.get(skin);
 
 		if(s != null) {
 			var arr = s.keySet().stream().toList();
 			if(!arr.isEmpty()) {
-				var key = arr.get(MathHelper.floor(worldtime / 40f) % arr.size());
-				return Optional.of(new Pair<>(key, s.get(key)));
+				var key = arr.get(Mth.floor(worldtime / 40f) % arr.size());
+				return Optional.of(new Tuple<>(key, s.get(key)));
 			}
 		}
 		return Optional.empty();
 	}
 
 	public static Optional<ItemSkinModelDef> get(String skin, long worldtime) {
-		return getPair(skin, worldtime).map(Pair::getRight);
+		return getPair(skin, worldtime).map(Tuple::getB);
 	}
 
 	private static void forAll(String id, String allowed) {
@@ -145,7 +145,7 @@ public class EquipmentSkins {
 		}
 	}
 
-	private static void forAll(String id, String allowed, boolean isGecko, @Nullable Identifier texture, int modeForTwoHanded) {
+	private static void forAll(String id, String allowed, boolean isGecko, @Nullable ResourceLocation texture, int modeForTwoHanded) {
 		for(String s : allowed.split(",")) {
 			var ps = s.split("/");
 			if(ps[0].equals("*")) {
@@ -199,7 +199,7 @@ public class EquipmentSkins {
 		}
 	}
 
-	private static void createOne(String skin, IEquipmentDef equipment, boolean isGecko, @Nullable Identifier texture, int modeForTwoHanded) {
+	private static void createOne(String skin, IEquipmentDef equipment, boolean isGecko, @Nullable ResourceLocation texture, int modeForTwoHanded) {
 		skins.putIfAbsent(skin, new HashMap<>());
 		var item = equipment.getEquipmentItem();
 		if(item instanceof ICustomPoseWeapon wep && wep.shouldRemoveOffHand()) {
@@ -210,13 +210,13 @@ public class EquipmentSkins {
 
 	public static class ItemSkinModelDef {
 		public final boolean isGecko;
-		public final Identifier model;
+		public final ResourceLocation model;
 		public final int extra;
 		@Nullable
-		public final Identifier texture;
+		public final ResourceLocation texture;
 		public final boolean isArmor;
 
-		public ItemSkinModelDef(Identifier geckoModel, @Nullable Identifier texture) {
+		public ItemSkinModelDef(ResourceLocation geckoModel, @Nullable ResourceLocation texture) {
 			this.isGecko = true;
 			this.model = geckoModel;
 			this.texture = texture;
@@ -224,11 +224,11 @@ public class EquipmentSkins {
 			isArmor = true;
 		}
 
-		public ItemSkinModelDef(boolean isGecko, String skin, IEquipmentDef equipment, @Nullable Identifier texture) {
+		public ItemSkinModelDef(boolean isGecko, String skin, IEquipmentDef equipment, @Nullable ResourceLocation texture) {
 			this(isGecko, skin, equipment, texture, 0);
 		}
 
-		public ItemSkinModelDef(boolean isGecko, String skin, IEquipmentDef equipment, @Nullable Identifier texture, int extra) {
+		public ItemSkinModelDef(boolean isGecko, String skin, IEquipmentDef equipment, @Nullable ResourceLocation texture, int extra) {
 			this.isGecko = isGecko;
 			if(!isGecko)
 				this.model = GreenResurgence.asRessource("equipments/skins/" + skin + "/" + equipment.getEquipmentType() + "_" + equipment.getEquipmentSubtype());
@@ -239,11 +239,11 @@ public class EquipmentSkins {
 			this.isArmor = false;
 		}
 
-		public Identifier getVanillaPath() {
+		public ResourceLocation getVanillaPath() {
 			if(!isGecko)
 				return model;
 			else
-				return model.withPrefixedPath("equipments/skins/");
+				return model.withPrefix("equipments/skins/");
 		}
 
 	}

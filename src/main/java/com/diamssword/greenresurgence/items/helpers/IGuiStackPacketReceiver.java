@@ -1,9 +1,9 @@
 package com.diamssword.greenresurgence.items.helpers;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 public interface IGuiStackPacketReceiver {
-	public void receiveGuiPacket(ServerPlayerEntity player, ItemStack handStack, NbtCompound received);
+	public void receiveGuiPacket(ServerPlayer player, ItemStack handStack, CompoundTag received);
 }

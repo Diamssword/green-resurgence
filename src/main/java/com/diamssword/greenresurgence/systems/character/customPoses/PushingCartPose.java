@@ -1,12 +1,12 @@
 package com.diamssword.greenresurgence.systems.character.customPoses;
 
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public class PushingCartPose implements IPlayerCustomPose {
 
-	private PlayerEntity player;
+	private Player player;
 
-	public PushingCartPose(PlayerEntity player) {
+	public PushingCartPose(Player player) {
 		this.player = player;
 	}
 

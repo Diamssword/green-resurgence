@@ -11,9 +11,8 @@ import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.client.MinecraftClient;
-
 import java.text.DecimalFormat;
+import net.minecraft.client.Minecraft;
 
 public class SurvivalStatsPanel extends InstancedSubPanel {
 
@@ -50,7 +49,7 @@ public class SurvivalStatsPanel extends InstancedSubPanel {
 
 		@Override
 		public void panelTick() {
-			if(statsPanel != null && MinecraftClient.getInstance().world.getTime() % 20 == 0)
+			if(statsPanel != null && Minecraft.getInstance().level.getGameTime() % 20 == 0)
 				fillStats(statsPanel);
 		}
 
@@ -73,7 +72,7 @@ public class SurvivalStatsPanel extends InstancedSubPanel {
 		private void fillStats(FlowLayout parent) {
 			scaler.clear();
 			scaler1.clear();
-			var player = MinecraftClient.getInstance().player;
+			var player = Minecraft.getInstance().player;
 			parent.clearChildren();
 			var cC1 = Containers.horizontalFlow(Sizing.fill(48), Sizing.content());
 			cC1.horizontalAlignment(HorizontalAlignment.LEFT);
@@ -105,8 +104,8 @@ public class SurvivalStatsPanel extends InstancedSubPanel {
 			statLabel(c1, c2, "thirst", "full");
 			statLabel(c3, c4, "infection", pdata.healthManager.getContaminationAmount(), pdata.healthManager.getMaxContaminationAmount());
 			statLabel(c3, c4, "stamina", pdata.healthManager.getEnergyAmount(), pdata.healthManager.getMaxEnergyAmount());
-			statLabel(c3, c4, "oxygen", player.getAir(), player.getMaxAir());
-			statLabel(c3, c4, "armor", player.getArmor());
+			statLabel(c3, c4, "oxygen", player.getAirSupply(), player.getMaxAirSupply());
+			statLabel(c3, c4, "armor", player.getArmorValue());
 		}
 
 		private void statLabel(FlowLayout panel1, FlowLayout panel2, String text, double v1, double v2) {

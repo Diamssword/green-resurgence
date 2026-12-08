@@ -5,88 +5,88 @@ import com.diamssword.greenresurgence.MBlocks;
 import com.diamssword.greenresurgence.blockEntities.DeployableMachineBlockEntity;
 import com.diamssword.greenresurgence.systems.multiblock.DeployingMachineInstance;
 import com.diamssword.greenresurgence.systems.multiblock.DeployingMachines;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldAccess;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 
 public abstract class MutliBlockDeployerPlacerItem extends Item {
-	public MutliBlockDeployerPlacerItem(Settings properties) {
+	public MutliBlockDeployerPlacerItem(Properties properties) {
 		super(properties);
 	}
 
-	public abstract String getMachineId(World world, BlockPos at, @Nullable PlayerEntity playerEntity);
+	public abstract String getMachineId(Level world, BlockPos at, @Nullable Player playerEntity);
 
-	public Optional<DeployingMachineInstance> getMachineInstance(World world, BlockPos at, Direction dir, @Nullable PlayerEntity playerEntity) {
+	public Optional<DeployingMachineInstance> getMachineInstance(Level world, BlockPos at, Direction dir, @Nullable Player playerEntity) {
 		return DeployingMachines.instantiate(getMachineId(world, at, playerEntity), at, dir);
 	}
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-		ItemStack itemStack = user.getStackInHand(hand);
-		BlockHitResult hitResult = raycast(world, user, RaycastContext.FluidHandling.ANY);
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
+		ItemStack itemStack = user.getItemInHand(hand);
+		BlockHitResult hitResult = getPlayerPOVHitResult(world, user, ClipContext.Fluid.ANY);
 		if(hitResult.getType() == HitResult.Type.MISS) {
-			return TypedActionResult.pass(itemStack);
+			return InteractionResultHolder.pass(itemStack);
 		} else {
 			if(hitResult.getType() == HitResult.Type.BLOCK) {
-				useOnBlock(new ItemUsageContext(user, hand, hitResult));
+				useOn(new UseOnContext(user, hand, hitResult));
 			} else {
-				return TypedActionResult.pass(itemStack);
+				return InteractionResultHolder.pass(itemStack);
 			}
 		}
-		return TypedActionResult.pass(itemStack);
+		return InteractionResultHolder.pass(itemStack);
 	}
 
-	public abstract boolean canPlace(DeployingMachineInstance instance, World world, PlayerEntity player, BlockPos at, Direction dir);
+	public abstract boolean canPlace(DeployingMachineInstance instance, Level world, Player player, BlockPos at, Direction dir);
 
-	public abstract void onPlace(DeployingMachineInstance instance, World world, PlayerEntity player, BlockPos at, Direction dir);
+	public abstract void onPlace(DeployingMachineInstance instance, Level world, Player player, BlockPos at, Direction dir);
 
 	@Override
-	public ActionResult useOnBlock(ItemUsageContext context) {
-		var pos = context.getBlockPos().offset(context.getSide());
+	public InteractionResult useOn(UseOnContext context) {
+		var pos = context.getClickedPos().relative(context.getClickedFace());
 
-		if(isBlockReplacable(context.getWorld(), context.getBlockPos()))
-			pos = context.getBlockPos();
-		var dir = context.getHorizontalPlayerFacing().getOpposite();
-		var machine = getMachineInstance(context.getWorld(), pos, dir, context.getPlayer());
-		if(machine.isPresent() && !context.getWorld().isClient && canPlace(machine.get(), context.getWorld(), context.getPlayer(), context.getBlockPos(), dir)) {
-			if(machine.get().canPlace(context.getWorld())) {
+		if(isBlockReplacable(context.getLevel(), context.getClickedPos()))
+			pos = context.getClickedPos();
+		var dir = context.getHorizontalDirection().getOpposite();
+		var machine = getMachineInstance(context.getLevel(), pos, dir, context.getPlayer());
+		if(machine.isPresent() && !context.getLevel().isClientSide && canPlace(machine.get(), context.getLevel(), context.getPlayer(), context.getClickedPos(), dir)) {
+			if(machine.get().canPlace(context.getLevel())) {
 
-				context.getWorld().setBlockState(pos, MBlocks.DEPLOYABLE_MACHINE_BLOCK.getDefaultState());
-				var ent = context.getWorld().getBlockEntity(pos);
+				context.getLevel().setBlockAndUpdate(pos, MBlocks.DEPLOYABLE_MACHINE_BLOCK.defaultBlockState());
+				var ent = context.getLevel().getBlockEntity(pos);
 				if(ent instanceof DeployableMachineBlockEntity be) {
-					onPlace(machine.get(), context.getWorld(), context.getPlayer(), pos, dir);
+					onPlace(machine.get(), context.getLevel(), context.getPlayer(), pos, dir);
 					be.setMachine(machine.get());
 				}
-				context.getWorld().playSound(null, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.BLOCKS, 0.5f, 0.2f + context.getWorld().random.nextFloat() * 0.4f);
-				context.getStack().decrement(1);
-				return ActionResult.CONSUME;
+				context.getLevel().playSound(null, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.5f, 0.2f + context.getLevel().random.nextFloat() * 0.4f);
+				context.getItemInHand().shrink(1);
+				return InteractionResult.CONSUME;
 			} else
-				context.getPlayer().sendMessage(Text.translatable("tooltip.green_resurgence.multiblock_deployer.no_space"));
+				context.getPlayer().sendSystemMessage(Component.translatable("tooltip.green_resurgence.multiblock_deployer.no_space"));
 		}
 
-		return ActionResult.FAIL;
+		return InteractionResult.FAIL;
 	}
 
-	private boolean isBlockReplacable(WorldAccess world, BlockPos pos) {
-		return world.getBlockState(pos).isReplaceable();
+	private boolean isBlockReplacable(LevelAccessor world, BlockPos pos) {
+		return world.getBlockState(pos).canBeReplaced();
 	}
 
 }

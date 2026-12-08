@@ -2,17 +2,6 @@ package com.diamssword.greenresurgence.items;
 
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.entities.BackpackEntity;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.item.BuiltinModelItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.GeckoLibException;
 import software.bernie.geckolib.animatable.client.RenderProvider;
@@ -27,6 +16,14 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public final class BackpackArmorRenderer extends GeoArmorRenderer<BackPackItem> {
     private static final BackpackGeoModel<GeoAnimatable> FALLBACKMODEL=new BackpackGeoModel<>(GreenResurgence.asRessource("default"),true);
@@ -38,17 +35,17 @@ public final class BackpackArmorRenderer extends GeoArmorRenderer<BackPackItem> 
             private final Map<Item, BackpackArmorRenderer> cachedRenders = new HashMap<>();
             private BackpackItemRenderer itemRendered;
             @Override
-            public BipedEntityModel<LivingEntity> getHumanoidArmorModel(LivingEntity livingEntity, ItemStack itemStack, EquipmentSlot equipmentSlot, BipedEntityModel<LivingEntity> original) {
+            public HumanoidModel<LivingEntity> getHumanoidArmorModel(LivingEntity livingEntity, ItemStack itemStack, EquipmentSlot equipmentSlot, HumanoidModel<LivingEntity> original) {
                 BackpackArmorRenderer rend;
                 if (!(cachedRenders.containsKey(itemStack.getItem()))) {
-                    cachedRenders.put(itemStack.getItem(), rend = new BackpackArmorRenderer( Registries.ITEM.getId(itemStack.getItem()).getPath()));
+                    cachedRenders.put(itemStack.getItem(), rend = new BackpackArmorRenderer( BuiltInRegistries.ITEM.getKey(itemStack.getItem()).getPath()));
                 } else
                     rend = cachedRenders.get(itemStack.getItem());
                 rend.prepForRender(livingEntity, itemStack, equipmentSlot, original);
                 return rend;
             }
             @Override
-            public BuiltinModelItemRenderer getCustomRenderer() {
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (this.itemRendered == null)
                     this.itemRendered = new BackpackItemRenderer("default");
                 return itemRendered;
@@ -67,7 +64,7 @@ public final class BackpackArmorRenderer extends GeoArmorRenderer<BackPackItem> 
             {
                 BackpackGeoModel<BackPackItem> rend;
                 if (!(cachedRenders.containsKey(this.currentItemStack.getItem()))) {
-                    rend=new BackpackGeoModel<>(GreenResurgence.asRessource(Registries.ITEM.getId(currentItemStack.getItem()).getPath()));
+                    rend=new BackpackGeoModel<>(GreenResurgence.asRessource(BuiltInRegistries.ITEM.getKey(currentItemStack.getItem()).getPath()));
                     cachedRenders.put(currentItemStack.getItem(), rend);
 
                 } else
@@ -78,14 +75,14 @@ public final class BackpackArmorRenderer extends GeoArmorRenderer<BackPackItem> 
         }
     }
     public static class BackpackGeoModel<T extends GeoAnimatable> extends DefaultedGeoModel<T> {
-        public BackpackGeoModel(Identifier assetSubpath) {this(assetSubpath,false);}
+        public BackpackGeoModel(ResourceLocation assetSubpath) {this(assetSubpath,false);}
         private final boolean defaut;
-        protected BackpackGeoModel(Identifier assetSubpath, boolean defaut) {
+        protected BackpackGeoModel(ResourceLocation assetSubpath, boolean defaut) {
             super(assetSubpath);
             this.defaut=defaut;
         }
         @Override
-        public BakedGeoModel getBakedModel(Identifier location) {
+        public BakedGeoModel getBakedModel(ResourceLocation location) {
             try {
                 return super.getBakedModel(location);
             }catch (GeckoLibException ex){

@@ -1,20 +1,19 @@
 package com.diamssword.greenresurgence.items.helpers;
 
 import com.diamssword.greenresurgence.items.StackableDamagableItem;
-import net.minecraft.client.item.TooltipData;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.collection.DefaultedList;
-
 import java.util.List;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public class DurabilityStorageHelper extends ItemStorageHelper {
 
 	public final List<Item> allowedItems;
 
 
-	public record DurabilityHolderTooltipData(DefaultedList<ItemStack> stacks, float percent, Item... allowedItems) implements TooltipData {
+	public record DurabilityHolderTooltipData(NonNullList<ItemStack> stacks, float percent, Item... allowedItems) implements TooltipComponent {
 	}
 
 	public DurabilityStorageHelper(int maxSlot, Item... allowedItems) {
@@ -28,8 +27,8 @@ public class DurabilityStorageHelper extends ItemStorageHelper {
 	}
 
 	@Override
-	public TooltipData getTooltipData(ItemStack stack) {
-		return new DurabilityHolderTooltipData(this.getAsInventory(stack).stacks, getDurabilityPercent(stack), this.allowedItems.toArray(new Item[0]));
+	public TooltipComponent getTooltipData(ItemStack stack) {
+		return new DurabilityHolderTooltipData(this.getAsInventory(stack).items, getDurabilityPercent(stack), this.allowedItems.toArray(new Item[0]));
 	}
 
 	@Override
@@ -38,11 +37,11 @@ public class DurabilityStorageHelper extends ItemStorageHelper {
 
 	}
 
-	public static int getMostDischargedSlot(Inventory inv) {
+	public static int getMostDischargedSlot(Container inv) {
 		int index = 0;
 		long energy = -1;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(!st.isEmpty()) {
 				var d = getItemDamage(st);
 				if(d > energy) {
@@ -58,8 +57,8 @@ public class DurabilityStorageHelper extends ItemStorageHelper {
 	public ItemStack removeFirstStack(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
 		int sl = getMostDischargedSlot(inv);
-		var res = inv.removeStack(sl);
-		inv.markDirty();
+		var res = inv.removeItemNoUpdate(sl);
+		inv.setChanged();
 		return res;
 	}
 
@@ -67,7 +66,7 @@ public class DurabilityStorageHelper extends ItemStorageHelper {
 		if(stack.getItem() instanceof StackableDamagableItem) {
 			return true;
 		}
-		return stack.isDamageable();
+		return stack.isDamageableItem();
 	}
 
 	private static int getIteMaxDamage(ItemStack stack) {
@@ -81,15 +80,15 @@ public class DurabilityStorageHelper extends ItemStorageHelper {
 		if(stack.getItem() instanceof StackableDamagableItem) {
 			return StackableDamagableItem.getDamage(stack);
 		}
-		return stack.getDamage();
+		return stack.getDamageValue();
 	}
 
 	public float getDurabilityPercent(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
 		long max = 0;
 		long curr = 0;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			curr += getItemDamage(st);
 			max += getIteMaxDamage(st);
 
@@ -107,8 +106,8 @@ public class DurabilityStorageHelper extends ItemStorageHelper {
 			return false;
 		int a = amount / btc;
 		int reste = amount % btc;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(!st.isEmpty()) {
 				var d = getItemDamage(st) + a;
 				if(reste > 0) {
@@ -123,13 +122,13 @@ public class DurabilityStorageHelper extends ItemStorageHelper {
 				if(st.getItem() instanceof StackableDamagableItem) {
 					StackableDamagableItem.setDamage(st, d);
 				} else
-					st.setDamage(d);
+					st.setDamageValue(d);
 				if(getItemDamage(st) >= getIteMaxDamage(st)) {
-					inv.setStack(i, ItemStack.EMPTY);
+					inv.setItem(i, ItemStack.EMPTY);
 				}
 			}
 		}
-		inv.markDirty();
+		inv.setChanged();
 		return reste <= 0;
 	}
 

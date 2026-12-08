@@ -2,10 +2,9 @@ package com.diamssword.greenresurgence.dynamicLight;
 
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.Contraption;
-import net.minecraft.world.World;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.level.Level;
 
 public class ContraptionEntityEventHandler {
 	private static final List<AbstractContraptionEntity> scheduledToAddContraptionEntities = new ArrayList<>();
@@ -31,13 +30,13 @@ public class ContraptionEntityEventHandler {
 	private static void addLightSourcesOfContraption(Contraption contraption) {
 		var blocks = contraption.getBlocks();
 		blocks.forEach((pos, blockInfo) -> {
-			if(blockInfo.state().getLuminance() > 0) {
+			if(blockInfo.state().getLightEmission() > 0) {
 				CreateDynLightSourceHolder.INSTANCE.getOrCreate(contraption.entity, blockInfo.pos(), blockInfo.state());
 			}
 		});
 	}
 
-	public static void onTick(World level) {
+	public static void onTick(Level level) {
 		var toRemove = new ArrayList<AbstractContraptionEntity>();
 		for(AbstractContraptionEntity entity : scheduledToAddContraptionEntities) {
 			Contraption contraption = entity.getContraption();

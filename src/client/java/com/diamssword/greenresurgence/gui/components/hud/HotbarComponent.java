@@ -9,13 +9,13 @@ import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.collection.DefaultedList;
 import org.w3c.dom.Element;
 
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.ItemStack;
 
 public class HotbarComponent extends BaseComponent implements IHideableComponent {
 
@@ -23,7 +23,7 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 	private int size = 5;
 	private int hideTimer = 200;
 
-	private DefaultedList<ItemStack> stacks = DefaultedList.ofSize(size, ItemStack.EMPTY);
+	private NonNullList<ItemStack> stacks = NonNullList.withSize(size, ItemStack.EMPTY);
 	protected boolean blend = false;
 	private HoloStyle style = HoloPanels.getCurrentStyle();
 	private boolean hidden;
@@ -89,10 +89,10 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 			RenderSystem.enableDepthTest();
 		}
 
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 		matrices.translate(x, y, 0);
-		var mc = MinecraftClient.getInstance();
+		var mc = Minecraft.getInstance();
 		//	context.drawTexture(this.texture, 1, 1, 1, 22, 0, 0, 1, 22, textureSize, textureSize);
 		SingleSlotComponent.drawSlot(context, 1, 1, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), true, false);
 		if(size > 2) {
@@ -107,8 +107,8 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 		//context.drawTexture(this.texture, 20 * selected, 0, 24, 24, 22, 0, 24, 24, textureSize, textureSize);
 
 
-		matrices.pop();
-		matrices.push();
+		matrices.popPose();
+		matrices.pushPose();
 		matrices.translate(x, y, 0);
 
 		for(int i = 0; i < size; i++) {
@@ -116,7 +116,7 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 			int o = 4;
 			DrawUtils.renderHotbarItem(mc, context, n, o, delta, mc.player, stacks.get(i), i);
 		}
-		matrices.pop();
+		matrices.popPose();
 		if(this.blend) {
 			RenderSystem.disableBlend();
 			RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1f);
@@ -144,7 +144,7 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 		return stacks;
 	}
 
-	public void setStacks(DefaultedList<ItemStack> stacks) {
+	public void setStacks(NonNullList<ItemStack> stacks) {
 		if(!areEqual(stacks, this.stacks))
 			hideTimer = 110;
 		this.stacks = stacks;
@@ -154,7 +154,7 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 			this.applySizing();
 		} else
 			this.size = stacks.size();
-		hideTimer = MinecraftClient.getInstance().player.isCreative() ? 200 : Math.max(hideTimer - 1, 0);
+		hideTimer = Minecraft.getInstance().player.isCreative() ? 200 : Math.max(hideTimer - 1, 0);
 	}
 
 	public float getSelected() {
@@ -172,7 +172,7 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 		this.selected = s;
 	}
 
-	public static boolean areEqual(DefaultedList<ItemStack> left, DefaultedList<ItemStack> right) {
+	public static boolean areEqual(NonNullList<ItemStack> left, NonNullList<ItemStack> right) {
 		if(left.size() != right.size())
 			return false;
 		for(int i = 0; i < left.size(); i++) {
@@ -192,7 +192,7 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 
 	public void setSize(int size) {
 		this.size = size;
-		stacks = DefaultedList.ofSize(size, ItemStack.EMPTY);
+		stacks = NonNullList.withSize(size, ItemStack.EMPTY);
 	}
 
 	@Override

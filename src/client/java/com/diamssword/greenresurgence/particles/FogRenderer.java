@@ -2,14 +2,19 @@ package com.diamssword.greenresurgence.particles;
 
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.*;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -21,7 +26,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class FogRenderer {
-	private static final Identifier FOG_TEXTURE = GreenResurgence.asRessource("textures/particle/fog.png");
+	private static final ResourceLocation FOG_TEXTURE = GreenResurgence.asRessource("textures/particle/fog.png");
 	private static List<FogArea> areas = Collections.synchronizedList(new ArrayList<>());
 
 	public static void addArea(FogArea area) {
@@ -62,12 +67,12 @@ public class FogRenderer {
 	}
 
 	public static void render(WorldRenderContext context) {
-		if(MinecraftClient.getInstance().world != null) {
-			render(context, MinecraftClient.getInstance().options.getClampedViewDistance() * 16);
+		if(Minecraft.getInstance().level != null) {
+			render(context, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16);
 		}
 	}
 
-	public static void updateFog(ClientWorld clientWorld) {
+	public static void updateFog(ClientLevel clientWorld) {
 		var ls = new ArrayList<FogArea>();
 		for(FogArea area : areas) {
 			if(area.isDead())
@@ -81,9 +86,9 @@ public class FogRenderer {
 
 	public static void render(WorldRenderContext ctx, double maxDist) {
 		Camera camera = ctx.camera();
-		MatrixStack matrices = ctx.matrixStack();
+		PoseStack matrices = ctx.matrixStack();
 
-		Vec3d camPos = camera.getPos();
+		Vec3 camPos = camera.getPosition();
 
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
@@ -91,26 +96,26 @@ public class FogRenderer {
 		RenderSystem.depthMask(false);
 		RenderSystem.enableDepthTest();
 		RenderSystem.depthFunc(GL11.GL_LEQUAL);
-		RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
+		RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
 		RenderSystem.setShaderTexture(0, FOG_TEXTURE);
 
 
-		BufferBuilder buffer = Tessellator.getInstance().getBuffer();
-		buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+		BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+		buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 		for(FogArea area : areas) {
-			if(camPos.distanceTo(new Vec3d(area.getArea().minX, area.getArea().minY, area.getArea().minZ)) < maxDist || camPos.distanceTo(new Vec3d(area.getArea().maxX, area.getArea().maxY, area.getArea().maxZ)) < maxDist) {
+			if(camPos.distanceTo(new Vec3(area.getArea().minX, area.getArea().minY, area.getArea().minZ)) < maxDist || camPos.distanceTo(new Vec3(area.getArea().maxX, area.getArea().maxY, area.getArea().maxZ)) < maxDist) {
 
 				for(FogLayer layer : area.getLayers0()) {
-					var dist = camPos.distanceTo(new Vec3d(layer.position.x, layer.position.y, layer.position.z));
-					matrices.push();
+					var dist = camPos.distanceTo(new Vec3(layer.position.x, layer.position.y, layer.position.z));
+					matrices.pushPose();
 					matrices.translate(
 							layer.position.x - camPos.x,
 							layer.position.y - camPos.y,
 							layer.position.z - camPos.z
 					);
-					matrices.multiply(camera.getRotation());
+					matrices.mulPose(camera.rotation());
 
-					Matrix4f mat = matrices.peek().getPositionMatrix();
+					Matrix4f mat = matrices.last().pose();
 
 					float size = layer.scale;
 					float density = layer.alpha;
@@ -121,22 +126,22 @@ public class FogRenderer {
 						var f = (layer.maxAge - layer.age) / 40f;
 						density = layer.alpha * f;
 					}
-					float fade = MathHelper.clamp((float) (dist / (layer.scale * 2)), 0f, 1f);
+					float fade = Mth.clamp((float) (dist / (layer.scale * 2)), 0f, 1f);
 					density *= fade;
 					drawSoftQuad(buffer, mat, size, density, layer.color, 0, 0);
-					matrices.pop();
+					matrices.popPose();
 				}
 				for(FogLayer layer : area.getLayers1()) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.translate(
 							layer.position.x - camPos.x,
 							layer.position.y - camPos.y,
 							layer.position.z - camPos.z
 					);
-					matrices.multiply(camera.getRotation());
+					matrices.mulPose(camera.rotation());
 
-					Matrix4f mat = matrices.peek().getPositionMatrix();
-					var dist = camPos.distanceTo(new Vec3d(layer.position.x, layer.position.y, layer.position.z));
+					Matrix4f mat = matrices.last().pose();
+					var dist = camPos.distanceTo(new Vec3(layer.position.x, layer.position.y, layer.position.z));
 					float size = layer.scale;
 					float density = layer.alpha;
 					if(layer.age < 40) {
@@ -146,14 +151,14 @@ public class FogRenderer {
 						var f = (layer.maxAge - layer.age) / 40f;
 						density = layer.alpha * f;
 					}
-					float fade = MathHelper.clamp((float) (dist / (layer.scale * 2)), 0f, 1f);
+					float fade = Mth.clamp((float) (dist / (layer.scale * 2)), 0f, 1f);
 					density *= fade;
 					drawSoftQuad(buffer, mat, size, density, layer.color, 0, 0);
-					matrices.pop();
+					matrices.popPose();
 				}
 			}
 		}
-		Tessellator.getInstance().draw();
+		Tesselator.getInstance().end();
 		RenderSystem.depthMask(true);
 		RenderSystem.enableCull();
 	}
@@ -162,9 +167,9 @@ public class FogRenderer {
 		float r = color.x;
 		float g = color.y;
 		float b = color.z;
-		buffer.vertex(matrix, -size, -size, 0).texture(0 + uOff, 0 + vOff).color(r, g, b, alpha).next();
-		buffer.vertex(matrix, -size, size, 0).texture(0 + uOff, 1 + vOff).color(r, g, b, alpha).next();
-		buffer.vertex(matrix, size, size, 0).texture(1 + uOff, 1 + vOff).color(r, g, b, alpha).next();
-		buffer.vertex(matrix, size, -size, 0).texture(1 + uOff, 0 + vOff).color(r, g, b, alpha).next();
+		buffer.vertex(matrix, -size, -size, 0).uv(0 + uOff, 0 + vOff).color(r, g, b, alpha).endVertex();
+		buffer.vertex(matrix, -size, size, 0).uv(0 + uOff, 1 + vOff).color(r, g, b, alpha).endVertex();
+		buffer.vertex(matrix, size, size, 0).uv(1 + uOff, 1 + vOff).color(r, g, b, alpha).endVertex();
+		buffer.vertex(matrix, size, -size, 0).uv(1 + uOff, 0 + vOff).color(r, g, b, alpha).endVertex();
 	}
 }

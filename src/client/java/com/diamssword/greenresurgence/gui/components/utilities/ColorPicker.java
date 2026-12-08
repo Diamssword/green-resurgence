@@ -8,11 +8,10 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.network.chat.Component;
 
 public class ColorPicker {
 	private final FlowLayout parent;
@@ -42,7 +41,7 @@ public class ColorPicker {
 
 	}
 
-	public void open(Text title, int x, int y) {
+	public void open(Component title, int x, int y) {
 		if(!isOpen) {
 			var inset = 2;
 			isOpen = true;
@@ -68,9 +67,9 @@ public class ColorPicker {
 				slider.value(0);
 			slider.tooltipSupplier((v) -> {
 				var alpha = (int) ((1f - v) * 255f);
-				return Text.literal("Alpha:" + alpha);
+				return Component.literal("Alpha:" + alpha);
 			});
-			main.child(Components.button(Text.literal("x"), (b) -> {
+			main.child(Components.button(Component.literal("x"), (b) -> {
 				parent.removeChild(main);
 				isOpen = false;
 				this.closeListener.forEach(c -> c.accept(this.color));
@@ -86,7 +85,7 @@ public class ColorPicker {
 				var c = ColorUtils.whithAlpha(this.color.argb(), alpha);
 				this.color = Color.ofArgb(c);
 				colorP.surface(Surface.flat(c));
-				var cP = colorfield.getCursor();
+				var cP = colorfield.getCursorPosition();
 				colorfield.text("#" + String.format("%08X", c));
 				colorfield.moveCursor(cP);
 				this.changeListener.forEach(c1 -> c1.accept(this.color));
@@ -96,7 +95,7 @@ public class ColorPicker {
 				this.color = Color.ofArgb(ColorUtils.whithAlpha(c.argb(), (int) (this.color.alpha() * 255f)));
 				var c1 = this.color.argb();
 				colorP.surface(Surface.flat(c1));
-				var cP = colorfield.getCursor();
+				var cP = colorfield.getCursorPosition();
 				colorfield.text("#" + String.format("%08X", c1));
 				colorfield.moveCursor(cP);
 				this.changeListener.forEach(co -> co.accept(this.color));
@@ -123,7 +122,7 @@ public class ColorPicker {
 
 	private TextBoxComponent makeColorField() {
 		var field = Components.textBox(Sizing.fixed(62));
-		field.setTextPredicate(p -> p.matches("^#?[0-9a-fA-F]{0,8}$"));
+		field.setFilter(p -> p.matches("^#?[0-9a-fA-F]{0,8}$"));
 		field.verticalSizing(Sizing.fixed(12));
 		return field;
 	}

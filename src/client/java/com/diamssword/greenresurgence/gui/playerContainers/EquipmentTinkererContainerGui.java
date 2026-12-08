@@ -15,17 +15,17 @@ import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 
 public class EquipmentTinkererContainerGui extends PlayerBasedGui<EquipmentScreenHandler> {
 
@@ -35,7 +35,7 @@ public class EquipmentTinkererContainerGui extends PlayerBasedGui<EquipmentScree
 	private @Nullable BetterEntityComponent<ItemEntity> stackDp;
 	private LabelComponent tooltipDp;
 
-	public EquipmentTinkererContainerGui(EquipmentScreenHandler handler, PlayerInventory inv, Text title) {
+	public EquipmentTinkererContainerGui(EquipmentScreenHandler handler, Inventory inv, Component title) {
 		super(handler, "survival/equipment_editor");
 		this.setSubScreenSize(50);
 	}
@@ -46,30 +46,30 @@ public class EquipmentTinkererContainerGui extends PlayerBasedGui<EquipmentScree
 		super.handledScreenTick();
 
 		if(handler.isReady() && stackDp != null) {
-			var s = handler.getInventory("tool_slot").getInventory().getStack(0);
+			var s = handler.getInventory("tool_slot").getInventory().getItem(0);
 			if(s.getItem() instanceof IEquipmentBlueprint bp) {
 				s = new ItemStack(bp.getEquipment().getEquipmentItem(), 1);
 				var inv = handler.getInventory("0_equipment_" + Equipments.P_SKIN);
 				if(inv != null) {
-					var d = inv.getInventory().getStack(0);
+					var d = inv.getInventory().getItem(0);
 					if(d.getItem() instanceof EquipmentSkinItem) {
 						var sk = EquipmentSkinItem.getSkin(d);
 						if(!sk.isEmpty())
-							s.getOrCreateNbt().putString("skin", EquipmentSkinItem.getSkin(d));
+							s.getOrCreateTag().putString("skin", EquipmentSkinItem.getSkin(d));
 						else
-							s.getOrCreateNbt().putString("skin", EquipmentSkins.getDefault(bp.getEquipment().getEquipmentItem()).orElse(""));
+							s.getOrCreateTag().putString("skin", EquipmentSkins.getDefault(bp.getEquipment().getEquipmentItem()).orElse(""));
 					} else
-						s.getOrCreateNbt().putString("skin", EquipmentSkins.getDefault(bp.getEquipment().getEquipmentItem()).orElse(""));
+						s.getOrCreateTag().putString("skin", EquipmentSkins.getDefault(bp.getEquipment().getEquipmentItem()).orElse(""));
 
 				}
 
 			}
-			stackDp.entity().setStack(s);
+			stackDp.entity().setItem(s);
 			if(tooltipDp != null && gridLayout != null) {
 				if(!s.isEmpty()) {
-					var ls = new ArrayList<Text>();
-					s.getItem().appendTooltip(s, client.world, ls, TooltipContext.BASIC);
-					var text = Text.empty();
+					var ls = new ArrayList<Component>();
+					s.getItem().appendHoverText(s, minecraft.level, ls, TooltipFlag.Default.NORMAL);
+					var text = Component.empty();
 					ls.forEach(t -> {
 						text.append(t).append("\n");
 					});
@@ -109,8 +109,8 @@ public class EquipmentTinkererContainerGui extends PlayerBasedGui<EquipmentScree
 	}
 
 	@Override
-	protected void drawSlotExtra(DrawContext ctx, int x, int y, Slot slot, String inventory) {
-		var st = this.handler.getCursorStack();
+	protected void drawSlotExtra(GuiGraphics ctx, int x, int y, Slot slot, String inventory) {
+		var st = this.handler.getCarried();
 		if(!st.isEmpty()) {
 			if(st.getItem() instanceof IEquipmentUpgrade eq) {
 				var name = this.handler.getInventoryForSlot(slot);
@@ -125,15 +125,15 @@ public class EquipmentTinkererContainerGui extends PlayerBasedGui<EquipmentScree
 	}
 
 	@Override
-	protected void drawMouseoverTooltip(DrawContext context, int x, int y) {
-		if(this.handler.getCursorStack().isEmpty() && this.focusedSlot != null) {
-			if(this.focusedSlot.hasStack()) {
-				ItemStack itemStack = this.focusedSlot.getStack();
-				context.drawTooltip(this.textRenderer, this.getTooltipFromItem(itemStack), itemStack.getTooltipData(), x, y);
+	protected void drawMouseoverTooltip(GuiGraphics context, int x, int y) {
+		if(this.handler.getCarried().isEmpty() && this.focusedSlot != null) {
+			if(this.focusedSlot.hasItem()) {
+				ItemStack itemStack = this.focusedSlot.getItem();
+				context.renderTooltip(this.font, this.getTooltipFromItem(itemStack), itemStack.getTooltipImage(), x, y);
 			} else {
 				var name = this.handler.getInventoryForSlot(this.focusedSlot);
 				if(name.contains("equipment_"))
-					context.drawTooltip(this.textRenderer, Text.translatable("equipment." + GreenResurgence.ID + ".gui." + name.replace("0_equipment_", "")).formatted(Formatting.GRAY, Formatting.ITALIC), x, y);
+					context.renderTooltip(this.font, Component.translatable("equipment." + GreenResurgence.ID + ".gui." + name.replace("0_equipment_", "")).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), x, y);
 			}
 		}
 	}

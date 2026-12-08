@@ -4,42 +4,41 @@ import com.diamssword.greenresurgence.systems.crafting.SimpleRecipe;
 import com.diamssword.greenresurgence.systems.crafting.UniversalResource;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.block.Block;
-import net.minecraft.item.BlockItem;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 
 public class CreativeTabConquest extends CreativeTabJsonProvider {
 	protected List<String> tags = new ArrayList<>();
 
 	@Override
-	protected Map<String, SimpleRecipe> createRecipes(World world, Consumer<Block> addBlockToWhitelist) {
+	protected Map<String, SimpleRecipe> createRecipes(Level world, Consumer<Block> addBlockToWhitelist) {
 		Map<String, SimpleRecipe> recipes = new HashMap<>();
-		var trueTags = tags.stream().map(t -> TagKey.of(RegistryKeys.BLOCK, new Identifier(t))).toList();
+		var trueTags = tags.stream().map(t -> TagKey.create(Registries.BLOCK, new ResourceLocation(t))).toList();
 		tabs.forEach(e -> {
-			var entry = Registries.ITEM_GROUP.getEntry(RegistryKey.of(RegistryKeys.ITEM_GROUP, e));
+			var entry = BuiltInRegistries.CREATIVE_MODE_TAB.getHolder(ResourceKey.create(Registries.CREATIVE_MODE_TAB, e));
 			entry.ifPresent(tab -> {
-				tab.value().getDisplayStacks().forEach(st -> {
+				tab.value().getDisplayItems().forEach(st -> {
 					if(st.getItem() instanceof BlockItem be) {
-						if(be.getBlock().getDefaultState().isFullCube(world, BlockPos.ORIGIN) && trueTags.stream().anyMatch(t -> be.getBlock().getDefaultState().isIn(t))) {
-							var id = Registries.ITEM.getId(st.getItem()).toUnderscoreSeparatedString();
-							recipes.put(id, new SimpleRecipe(UniversalResource.fromItem(st).withCustomName(Text.literal("[Material] ").append(st.getName())).withLore(Text.literal("This is just craft material"), Text.literal("You can craft it into useful shapes \n on the stonework table")), ingredients));
+						if(be.getBlock().defaultBlockState().isCollisionShapeFullBlock(world, BlockPos.ZERO) && trueTags.stream().anyMatch(t -> be.getBlock().defaultBlockState().is(t))) {
+							var id = BuiltInRegistries.ITEM.getKey(st.getItem()).toDebugFileName();
+							recipes.put(id, new SimpleRecipe(UniversalResource.fromItem(st).withCustomName(Component.literal("[Material] ").append(st.getHoverName())).withLore(Component.literal("This is just craft material"), Component.literal("You can craft it into useful shapes \n on the stonework table")), ingredients));
 						}
 					}
 				});
@@ -49,21 +48,21 @@ public class CreativeTabConquest extends CreativeTabJsonProvider {
 	}
 
 	@Override
-	public void fromNbt(NbtCompound ob) {
+	public void fromNbt(CompoundTag ob) {
 		super.fromNbt(ob);
-		var strL = ob.getList("tags", NbtElement.STRING_TYPE);
+		var strL = ob.getList("tags", Tag.TAG_STRING);
 		tags = new ArrayList<>();
-		for(NbtElement nbtElement : strL) {
-			tags.add(nbtElement.asString());
+		for(Tag nbtElement : strL) {
+			tags.add(nbtElement.getAsString());
 		}
 	}
 
 	@Override
-	public NbtCompound toNbt() {
+	public CompoundTag toNbt() {
 		var o = super.toNbt();
-		var ls = new NbtList();
+		var ls = new ListTag();
 		for(String material : tags) {
-			ls.add(NbtString.of(material));
+			ls.add(StringTag.valueOf(material));
 		}
 		o.put("tags", ls);
 		return o;

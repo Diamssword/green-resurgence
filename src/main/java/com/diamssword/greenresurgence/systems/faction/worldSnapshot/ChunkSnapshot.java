@@ -2,46 +2,45 @@ package com.diamssword.greenresurgence.systems.faction.worldSnapshot;
 
 import com.diamssword.greenresurgence.systems.Components;
 import dev.onyxstudios.cca.api.v3.component.Component;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtHelper;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.Chunk;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 public class ChunkSnapshot implements Component {
-	private final Chunk chunk;
+	private final ChunkAccess chunk;
 	private final Map<BlockPos, BlockState> blocks = new HashMap<>();
-	private final Map<BlockPos, NbtCompound> tiles = new HashMap<>();
+	private final Map<BlockPos, CompoundTag> tiles = new HashMap<>();
 
-	public ChunkSnapshot(Chunk chunk) {this.chunk = chunk;}
+	public ChunkSnapshot(ChunkAccess chunk) {this.chunk = chunk;}
 
-	public static ChunkSnapshot getSnapshotFor(World world, BlockPos pos) {
+	public static ChunkSnapshot getSnapshotFor(Level world, BlockPos pos) {
 		return Components.CHUNK_SNAPSHOT.get(world.getChunk(pos));
 	}
 
-	public static ChunkSnapshot getSnapshotFor(World world, ChunkPos pos) {
+	public static ChunkSnapshot getSnapshotFor(Level world, ChunkPos pos) {
 		return Components.CHUNK_SNAPSHOT.get(world.getChunk(pos.x, pos.z));
 	}
 
 	@Override
-	public void readFromNbt(NbtCompound tag) {
+	public void readFromNbt(CompoundTag tag) {
 		blocks.clear();
 		tiles.clear();
-		var ls = tag.getList("blocks", NbtElement.COMPOUND_TYPE);
+		var ls = tag.getList("blocks", Tag.TAG_COMPOUND);
 		ls.forEach(t -> {
-			var c = (NbtCompound) t;
-			var p = BlockPos.fromLong(c.getLong("pos"));
-			blocks.put(p, NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), c.getCompound("state")));
+			var c = (CompoundTag) t;
+			var p = BlockPos.of(c.getLong("pos"));
+			blocks.put(p, NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), c.getCompound("state")));
 			if(c.contains("tile")) {
 				tiles.put(p, c.getCompound("tile"));
 			}
@@ -49,12 +48,12 @@ public class ChunkSnapshot implements Component {
 	}
 
 	@Override
-	public void writeToNbt(NbtCompound tag) {
-		var ls = new NbtList();
+	public void writeToNbt(CompoundTag tag) {
+		var ls = new ListTag();
 		blocks.forEach((p, b) -> {
-			var nb = new NbtCompound();
+			var nb = new CompoundTag();
 			nb.putLong("pos", p.asLong());
-			nb.put("state", NbtHelper.fromBlockState(b));
+			nb.put("state", NbtUtils.writeBlockState(b));
 			var tile = tiles.get(p);
 			if(tile != null)
 				nb.put("tile", tile);
@@ -72,15 +71,15 @@ public class ChunkSnapshot implements Component {
 			blocks.put(pos, state);
 			if(state.hasBlockEntity()) {
 				var p = this.chunk.getBlockEntity(pos);
-				tiles.put(pos, p.createNbt());
+				tiles.put(pos, p.saveWithoutMetadata());
 				if(destructive)
-					p.readNbt(new NbtCompound());
+					p.load(new CompoundTag());
 			}
-			chunk.setNeedsSaving(true);
+			chunk.setUnsaved(true);
 		}
 	}
 
-	public Optional<NbtCompound> getTilesDataAt(BlockPos pos) {
+	public Optional<CompoundTag> getTilesDataAt(BlockPos pos) {
 		return Optional.ofNullable(tiles.get(pos));
 	}
 
@@ -93,27 +92,27 @@ public class ChunkSnapshot implements Component {
 	}
 
 	public BlockState getBlockAtOrAir(BlockPos pos) {
-		return getBlockAt(pos).orElse(Blocks.AIR.getDefaultState());
+		return getBlockAt(pos).orElse(Blocks.AIR.defaultBlockState());
 	}
 
 	public void removeBlock(BlockPos pos) {
 		blocks.remove(pos);
 		tiles.remove(pos);
-		chunk.setNeedsSaving(true);
+		chunk.setUnsaved(true);
 	}
 
 	public void putBlock(BlockPos pos, BlockState state, boolean destructive) {
 		blocks.put(pos, state);
 		if(state.hasBlockEntity()) {
 			var p = chunk.getBlockEntity(pos);
-			tiles.put(pos, p.createNbt());
+			tiles.put(pos, p.saveWithoutMetadata());
 			if(destructive)
-				p.readNbt(new NbtCompound());
+				p.load(new CompoundTag());
 		}
-		chunk.setNeedsSaving(true);
+		chunk.setUnsaved(true);
 	}
 
-	public Chunk getChunk() {
+	public ChunkAccess getChunk() {
 		return chunk;
 	}
 }

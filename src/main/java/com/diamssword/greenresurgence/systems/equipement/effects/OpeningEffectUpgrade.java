@@ -6,21 +6,20 @@ import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.equipement.*;
 import com.diamssword.greenresurgence.systems.equipement.utils.TooltipHelper;
 import com.google.common.collect.Multimap;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
 
-import static net.minecraft.item.ItemStack.MODIFIER_FORMAT;
+import static net.minecraft.world.item.ItemStack.ATTRIBUTE_MODIFIER_FORMAT;
 
 public class OpeningEffectUpgrade implements IEquipmentEffect {
 
 	@Override
-	public void getAttributeModifiers(Multimap<EntityAttribute, EntityAttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
+	public void getAttributeModifiers(Multimap<Attribute, AttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
 
 	}
 
@@ -28,13 +27,13 @@ public class OpeningEffectUpgrade implements IEquipmentEffect {
 	public void onInteraction(UpgradeActionContext ctx, AdvEquipmentSlot slot, IEquipmentUpgrade.InteractType interaction) {
 		if(interaction == IEquipmentUpgrade.InteractType.POST_ATTACK && slot == AdvEquipmentSlot.MAINHAND) {
 			float cooldownProgress = 1f;
-			if(ctx.getLivingSource() instanceof PlayerEntity pl) {
+			if(ctx.getLivingSource() instanceof Player pl) {
 				cooldownProgress = pl.getComponent(Components.PLAYER_DATA).lastCooldownProgress;
 			}
 			if(cooldownProgress > 0.9f) {
 				var lvl = ctx.getLevel(EquipmentEffects.OPENING).getLevel();
 				if(lvl > 0f) {
-					ctx.getTarget().addStatusEffect(new StatusEffectInstance(ResurgenceEffects.HAMMER_OPENING, (int) (lvl * 20), 0, false, false));
+					ctx.getTarget().addEffect(new MobEffectInstance(ResurgenceEffects.HAMMER_OPENING, (int) (lvl * 20), 0, false, false));
 				}
 			}
 
@@ -42,12 +41,12 @@ public class OpeningEffectUpgrade implements IEquipmentEffect {
 	}
 
 	@Override
-	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Text> tooltip) {
+	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Component> tooltip) {
 		if(slot == AdvEquipmentSlot.MAINHAND || slot == AdvEquipmentSlot.DISPLAY) {
 			if(ctx.getLevel(EquipmentEffects.OPENING).getLevel() > 0f) {
 
-				tooltip.add(TooltipHelper.tooltipEffectWithExtra(Text.translatable("equipment." + GreenResurgence.ID + ".tooltip.effect", ResurgenceEffects.HAMMER_OPENING.getName(), Text.translatable("equipment." + GreenResurgence.ID + ".tooltip.time", MODIFIER_FORMAT.format(ctx.getLevel(EquipmentEffects.OPENING).getLevel()))).formatted(Formatting.LIGHT_PURPLE),
-						Text.translatable("equipment." + GreenResurgence.ID + ".upgrade.tooltip.extra.opening_effect"), ctx.needShowExtra()));
+				tooltip.add(TooltipHelper.tooltipEffectWithExtra(Component.translatable("equipment." + GreenResurgence.ID + ".tooltip.effect", ResurgenceEffects.HAMMER_OPENING.getDisplayName(), Component.translatable("equipment." + GreenResurgence.ID + ".tooltip.time", ATTRIBUTE_MODIFIER_FORMAT.format(ctx.getLevel(EquipmentEffects.OPENING).getLevel()))).withStyle(ChatFormatting.LIGHT_PURPLE),
+						Component.translatable("equipment." + GreenResurgence.ID + ".upgrade.tooltip.extra.opening_effect"), ctx.needShowExtra()));
 			}
 		}
 

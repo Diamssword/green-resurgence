@@ -5,7 +5,7 @@ import io.wispforest.owo.ui.component.TextureComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.w3c.dom.Element;
 
 public class BarComponent extends TextureComponent implements IHideableComponent {
@@ -15,7 +15,7 @@ public class BarComponent extends TextureComponent implements IHideableComponent
 	private boolean hidden;
 	public boolean reversedIndex = false;
 
-	public BarComponent(Identifier texture, int u, int v, int regionWidth, int regionHeight, int textureWidth, int textureHeight, boolean reversed) {
+	public BarComponent(ResourceLocation texture, int u, int v, int regionWidth, int regionHeight, int textureWidth, int textureHeight, boolean reversed) {
 		super(texture, u, v, regionWidth, regionHeight, textureWidth, textureHeight);
 		this.reversedIndex = reversed;
 	}
@@ -74,8 +74,8 @@ public class BarComponent extends TextureComponent implements IHideableComponent
 			RenderSystem.defaultBlendFunc();
 		}
 
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 		matrices.translate(x, y, 0);
 		float invScaleX = 1.0f / 0.01f;
 		int w = (int) (this.width * invScaleX);
@@ -86,7 +86,7 @@ public class BarComponent extends TextureComponent implements IHideableComponent
 		int barWidth = Math.round(w * fillPercent);
 		int texBarWidth = Math.round(textureWidth * fillPercent);
 		if (!reversedIndex) {
-			context.drawTexture(this.texture,
+			context.blit(this.texture,
 					0,
 					0,
 					w,
@@ -98,7 +98,7 @@ public class BarComponent extends TextureComponent implements IHideableComponent
 					this.textureWidth, this.textureHeight
 			);
 		}
-		context.drawTexture(this.texture,
+		context.blit(this.texture,
 				0,
 				0,
 				barWidth,
@@ -110,7 +110,7 @@ public class BarComponent extends TextureComponent implements IHideableComponent
 				this.textureWidth, this.textureHeight
 		);
 		if (reversedIndex) {
-			context.drawTexture(this.texture,
+			context.blit(this.texture,
 					0,
 					0,
 					w,
@@ -126,7 +126,7 @@ public class BarComponent extends TextureComponent implements IHideableComponent
 			RenderSystem.disableBlend();
 		}
 
-		matrices.pop();
+		matrices.popPose();
 	}
 
 	public float getFillPercent() {
@@ -173,7 +173,7 @@ public class BarComponent extends TextureComponent implements IHideableComponent
 			textureHeight = UIParsing.parseSignedInt(element.getAttributeNode("texture-height"));
 		}
 
-		return new BarComponent(new Identifier(textureId.getNamespace(), "textures/gui/" + textureId.getPath()), u, v, regionWidth, regionHeight, textureWidth, textureHeight, reversed);
+		return new BarComponent(new ResourceLocation(textureId.getNamespace(), "textures/gui/" + textureId.getPath()), u, v, regionWidth, regionHeight, textureWidth, textureHeight, reversed);
 	}
 
 	@Override

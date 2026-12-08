@@ -1,13 +1,12 @@
 package com.diamssword.greenresurgence.render.images;
 
 import com.diamssword.greenresurgence.GreenResurgence;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-
+import com.mojang.blaze3d.platform.NativeImage;
 import javax.imageio.ImageIO;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -61,11 +60,11 @@ public class TextureCache {
 	/**
 	 * URL -> texture. Access order is used for LRU eviction.
 	 */
-	private final Map<String, Identifier> clientResourceCache;
+	private final Map<String, ResourceLocation> clientResourceCache;
 	/**
 	 * URL -> dimensions, used by the image block renderer.
 	 */
-	private final Map<Identifier, Pair<Integer, Integer>> ratioCache;
+	private final Map<ResourceLocation, Tuple<Integer, Integer>> ratioCache;
 	/**
 	 * URL -> in-flight request.
 	 */
@@ -77,7 +76,7 @@ public class TextureCache {
 	/**
 	 * URL -> callbacks waiting for the next successful load.
 	 */
-	private final Map<String, List<Consumer<Identifier>>> callbacks;
+	private final Map<String, List<Consumer<ResourceLocation>>> callbacks;
 
 	private long cacheBytes;
 	private long nextToken;
@@ -100,7 +99,7 @@ public class TextureCache {
 	 * Loads an image and returns it through the callback. The callback receives
 	 * {@code null} if the image cannot be loaded; it may be retried later.
 	 */
-	public void getImage(String url, Consumer<Identifier> callback) {
+	public void getImage(String url, Consumer<ResourceLocation> callback) {
 		getOrLoad(url, callback);
 	}
 
@@ -108,23 +107,23 @@ public class TextureCache {
 	 * Returns the cached texture, or {@code null} while the image is loading.
 	 * A failed image is retried after a short delay instead of on every frame.
 	 */
-	public Identifier getImage(String url) {
+	public ResourceLocation getImage(String url) {
 		return getOrLoad(url, null);
 	}
 
-	private Identifier getOrLoad(String url, Consumer<Identifier> callback) {
+	private ResourceLocation getOrLoad(String url, Consumer<ResourceLocation> callback) {
 		if(url == null || url.length() <= 1) {
 			notify(url, callback, null);
 			return null;
 		}
 
-		MinecraftClient client = MinecraftClient.getInstance();
-		if(!client.isOnThread()) {
+		Minecraft client = Minecraft.getInstance();
+		if(!client.isSameThread()) {
 			client.execute(() -> getOrLoad(url, callback));
 			return null;
 		}
 
-		Identifier cached = clientResourceCache.get(url);
+		ResourceLocation cached = clientResourceCache.get(url);
 		if(cached != null) {
 			notify(url, callback, cached);
 			return cached;
@@ -195,7 +194,7 @@ public class TextureCache {
 			nativeImage = null;
 
 			try {
-				MinecraftClient.getInstance().execute(() -> {
+				Minecraft.getInstance().execute(() -> {
 					if(!registerImage(submittedGeneration, url, ready))
 						onLoadFailed(submittedGeneration, url, token, RETRY_DELAY_MS);
 				});
@@ -207,7 +206,7 @@ public class TextureCache {
 			if(nativeImage != null)
 				nativeImage.close();
 			GreenResurgence.LOGGER.error("Could not load image from {}", url, e);
-			MinecraftClient.getInstance().execute(
+			Minecraft.getInstance().execute(
 					() -> onLoadFailed(submittedGeneration, url, token, RETRY_DELAY_MS));
 		}
 	}
@@ -216,7 +215,7 @@ public class TextureCache {
 	 * Stable texture id per URL so reloading an evicted image does not leave a
 	 * new entry in RenderLayer's per-identifier cache every time.
 	 */
-	private static Identifier textureId(String url) {
+	private static ResourceLocation textureId(String url) {
 		try {
 			byte[] hash = MessageDigest.getInstance("SHA-1")
 					.digest(url.getBytes(StandardCharsets.UTF_8));
@@ -252,7 +251,7 @@ public class TextureCache {
 			return false;
 		}
 
-		Identifier existing = clientResourceCache.get(url);
+		ResourceLocation existing = clientResourceCache.get(url);
 		if(existing != null) {
 			image.close();
 			waitingCache.remove(url);
@@ -263,10 +262,10 @@ public class TextureCache {
 
 		int width = image.getWidth();
 		int height = image.getHeight();
-		Identifier id = textureId(url);
+		ResourceLocation id = textureId(url);
 		try {
-			MinecraftClient.getInstance().getTextureManager()
-					.registerTexture(id, new ImageTextureObject(image));
+			Minecraft.getInstance().getTextureManager()
+					.register(id, new ImageTextureObject(image));
 		} catch(RuntimeException e) {
 			image.close();
 			GreenResurgence.LOGGER.error("Could not register image texture for {}", url, e);
@@ -274,7 +273,7 @@ public class TextureCache {
 		}
 
 		clientResourceCache.put(url, id);
-		ratioCache.put(id, new Pair<>(width, height));
+		ratioCache.put(id, new Tuple<>(width, height));
 		cacheBytes += (long) width * height * 4L;
 		waitingCache.remove(url);
 		failedCache.remove(url);
@@ -291,7 +290,7 @@ public class TextureCache {
 		if(pending == null || pending.token() != token)
 			return;
 
-		Identifier existing = clientResourceCache.get(url);
+		ResourceLocation existing = clientResourceCache.get(url);
 		if(existing != null) {
 			waitingCache.remove(url);
 			finishCallbacks(url, existing);
@@ -303,23 +302,23 @@ public class TextureCache {
 		finishCallbacks(url, null);
 	}
 
-	private void addCallback(String url, Consumer<Identifier> callback) {
+	private void addCallback(String url, Consumer<ResourceLocation> callback) {
 		if(callback == null)
 			return;
-		List<Consumer<Identifier>> listeners = callbacks.computeIfAbsent(url, ignored -> new ArrayList<>());
+		List<Consumer<ResourceLocation>> listeners = callbacks.computeIfAbsent(url, ignored -> new ArrayList<>());
 		if(!listeners.contains(callback))
 			listeners.add(callback);
 	}
 
-	private void finishCallbacks(String url, Identifier id) {
-		List<Consumer<Identifier>> listeners = callbacks.remove(url);
+	private void finishCallbacks(String url, ResourceLocation id) {
+		List<Consumer<ResourceLocation>> listeners = callbacks.remove(url);
 		if(listeners == null)
 			return;
 
-		for(Consumer<Identifier> listener : listeners) {notify(url, listener, id);}
+		for(Consumer<ResourceLocation> listener : listeners) {notify(url, listener, id);}
 	}
 
-	private static void notify(String url, Consumer<Identifier> callback, Identifier id) {
+	private static void notify(String url, Consumer<ResourceLocation> callback, ResourceLocation id) {
 		if(callback == null)
 			return;
 
@@ -331,17 +330,17 @@ public class TextureCache {
 	}
 
 	private void evictIfNeeded() {
-		Iterator<Map.Entry<String, Identifier>> iterator = clientResourceCache.entrySet().iterator();
+		Iterator<Map.Entry<String, ResourceLocation>> iterator = clientResourceCache.entrySet().iterator();
 		while((cacheBytes > MAX_CACHE_BYTES || clientResourceCache.size() > MAX_CACHE_ENTRIES)
 				&& clientResourceCache.size() > 1
 				&& iterator.hasNext()) {
-			Map.Entry<String, Identifier> eldest = iterator.next();
+			Map.Entry<String, ResourceLocation> eldest = iterator.next();
 			iterator.remove();
 
-			Identifier id = eldest.getValue();
-			Pair<Integer, Integer> size = ratioCache.remove(id);
+			ResourceLocation id = eldest.getValue();
+			Tuple<Integer, Integer> size = ratioCache.remove(id);
 			if(size != null)
-				cacheBytes -= (long) size.getLeft() * size.getRight() * 4L;
+				cacheBytes -= (long) size.getA() * size.getB() * 4L;
 
 			destroyTexture(id);
 		}
@@ -350,9 +349,9 @@ public class TextureCache {
 			cacheBytes = 0;
 	}
 
-	private void destroyTexture(Identifier id) {
+	private void destroyTexture(ResourceLocation id) {
 		try {
-			MinecraftClient.getInstance().getTextureManager().destroyTexture(id);
+			Minecraft.getInstance().getTextureManager().release(id);
 		} catch(RuntimeException e) {
 			GreenResurgence.LOGGER.warn("Could not destroy image texture {}", id, e);
 		}
@@ -363,8 +362,8 @@ public class TextureCache {
 	 * leaving a world so a reconnect starts with a clean cache.
 	 */
 	public void clear() {
-		MinecraftClient client = MinecraftClient.getInstance();
-		if(!client.isOnThread()) {
+		Minecraft client = Minecraft.getInstance();
+		if(!client.isSameThread()) {
 			client.execute(this::clear);
 			return;
 		}
@@ -372,7 +371,7 @@ public class TextureCache {
 		generation++;
 		LOADER.getQueue().clear();
 
-		for(Identifier id : clientResourceCache.values()) {destroyTexture(id);}
+		for(ResourceLocation id : clientResourceCache.values()) {destroyTexture(id);}
 
 		clientResourceCache.clear();
 		ratioCache.clear();
@@ -382,7 +381,7 @@ public class TextureCache {
 		cacheBytes = 0;
 	}
 
-	public Pair<Integer, Integer> getSize(Identifier id) {
+	public Tuple<Integer, Integer> getSize(ResourceLocation id) {
 		return ratioCache.get(id);
 	}
 
@@ -390,15 +389,15 @@ public class TextureCache {
 	 * Adds an already-decoded image to the cache. Kept for callers that supply
 	 * their own image; normal URL loading goes through the worker pool.
 	 */
-	public void addImage(String url, BufferedImage image, Consumer<Identifier> callback) {
+	public void addImage(String url, BufferedImage image, Consumer<ResourceLocation> callback) {
 		if(image == null) {
 			GreenResurgence.LOGGER.error("Received null image from url: {}", url);
 			notify(url, callback, null);
 			return;
 		}
 
-		MinecraftClient client = MinecraftClient.getInstance();
-		if(!client.isOnThread()) {
+		Minecraft client = Minecraft.getInstance();
+		if(!client.isSameThread()) {
 			client.execute(() -> addImage(url, image, callback));
 			return;
 		}
@@ -408,7 +407,7 @@ public class TextureCache {
 			return;
 		}
 
-		Identifier existing = clientResourceCache.get(url);
+		ResourceLocation existing = clientResourceCache.get(url);
 		if(existing != null) {
 			notify(url, callback, existing);
 			return;
@@ -425,7 +424,7 @@ public class TextureCache {
 		}
 	}
 
-	public class ImageTextureObject extends NativeImageBackedTexture {
+	public class ImageTextureObject extends DynamicTexture {
 
 		public ImageTextureObject(NativeImage image) {
 			super(image);

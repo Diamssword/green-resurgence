@@ -17,13 +17,12 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 
 public class HoloStyleFloppyGui extends BaseUIModelScreen<FlowLayout> {
 	private List<Consumer<HoloStyle>> onChange = new ArrayList<>();
@@ -40,19 +39,19 @@ public class HoloStyleFloppyGui extends BaseUIModelScreen<FlowLayout> {
 	@Override
 	protected void build(FlowLayout rootComponent) {
 		onChange.clear();
-		var player = MinecraftClient.getInstance().player;
-		var stack = player.getStackInHand(Hand.OFF_HAND);
+		var player = Minecraft.getInstance().player;
+		var stack = player.getItemInHand(InteractionHand.OFF_HAND);
 		if(!(stack.getItem() instanceof HoloStyleEditableFloppy)) {
-			stack = player.getStackInHand(Hand.MAIN_HAND);
+			stack = player.getItemInHand(InteractionHand.MAIN_HAND);
 		}
 
 		//var btP = rootComponent.childById(ButtonComponent.class, "pickerPrimary");
 		this.playerData = Components.PLAYER_INVENTORY.get(player);
 		var panel = rootComponent.childById(FlowLayout.class, "pimpboyPanel");
-		panel.child(makeLine(Text.literal("Primary"), panel, HoloStyle.KEY_MAIN));
-		panel.child(makeLine(Text.literal("Secondary"), panel, HoloStyle.KEY_SECONDARY));
-		panel.child(makeLine(Text.literal("Highlight"), panel, HoloStyle.KEY_HIGHTLIGHT));
-		panel.child(makeLine(Text.literal("Text"), panel, HoloStyle.KEY_TEXT));
+		panel.child(makeLine(Component.literal("Primary"), panel, HoloStyle.KEY_MAIN));
+		panel.child(makeLine(Component.literal("Secondary"), panel, HoloStyle.KEY_SECONDARY));
+		panel.child(makeLine(Component.literal("Highlight"), panel, HoloStyle.KEY_HIGHTLIGHT));
+		panel.child(makeLine(Component.literal("Text"), panel, HoloStyle.KEY_TEXT));
 		makeExemplePanel(rootComponent.childById(FlowLayout.class, "exemple"));
 		savedStyle = this.playerData.getHoloStyle();
 		currentStyle = savedStyle.copyWith("", 0);
@@ -64,19 +63,19 @@ public class HoloStyleFloppyGui extends BaseUIModelScreen<FlowLayout> {
 		secondaryAlpha = currentStyle.getBackgroundAlpha();
 		var slid1 = io.wispforest.owo.ui.component.Components.discreteSlider(Sizing.fill(100), 0, 255);
 		var slid2 = io.wispforest.owo.ui.component.Components.discreteSlider(Sizing.fill(100), 0, 255);
-		slid1.setFromDiscreteValue(mainAlpha).message(s -> Text.literal("Base Alpha:" + s)).onChanged().subscribe(c -> {
+		slid1.setFromDiscreteValue(mainAlpha).message(s -> Component.literal("Base Alpha:" + s)).onChanged().subscribe(c -> {
 			this.mainAlpha = (int) slid1.discreteValue();
 			this.changeAlphas();
 		});
-		slid2.setFromDiscreteValue(secondaryAlpha).message(s -> Text.literal("Bg Alpha:" + s)).onChanged().subscribe(c -> {
+		slid2.setFromDiscreteValue(secondaryAlpha).message(s -> Component.literal("Bg Alpha:" + s)).onChanged().subscribe(c -> {
 			this.secondaryAlpha = (int) slid2.discreteValue();
 			this.changeAlphas();
 		});
-		var bt = io.wispforest.owo.ui.component.Components.button(Text.literal("export"), (b) -> MinecraftClient.getInstance().keyboard.setClipboard(currentStyle.toString())).tooltip(Text.literal("Put this style in your clipboard"));
+		var bt = io.wispforest.owo.ui.component.Components.button(Component.literal("export"), (b) -> Minecraft.getInstance().keyboardHandler.setClipboard(currentStyle.toString())).tooltip(Component.literal("Put this style in your clipboard"));
 		var txt = io.wispforest.owo.ui.component.Components.textArea(Sizing.fill(85), Sizing.fixed(18));
-		var bt1 = io.wispforest.owo.ui.component.Components.button(Text.literal(">"), b -> {
-			this.currentStyle = HoloStyle.fromString(txt.getText());
-			txt.setText("");
+		var bt1 = io.wispforest.owo.ui.component.Components.button(Component.literal(">"), b -> {
+			this.currentStyle = HoloStyle.fromString(txt.getValue());
+			txt.setValue("");
 			this.changeAlphas();
 		});
 		var flow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
@@ -95,11 +94,11 @@ public class HoloStyleFloppyGui extends BaseUIModelScreen<FlowLayout> {
 		var d = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill(25));
 		var e = Containers.horizontalFlow(Sizing.fill(20), Sizing.fill(100));
 		var f = Containers.horizontalFlow(Sizing.fill(20), Sizing.fill(100));
-		var bt = HoloPanels.button(io.wispforest.owo.ui.component.Components.button(Text.literal("Click"), (b1) -> {}));
-		var bt1 = HoloPanels.button(io.wispforest.owo.ui.component.Components.button(Text.literal("Click"), (b1) -> {}));
+		var bt = HoloPanels.button(io.wispforest.owo.ui.component.Components.button(Component.literal("Click"), (b1) -> {}));
+		var bt1 = HoloPanels.button(io.wispforest.owo.ui.component.Components.button(Component.literal("Click"), (b1) -> {}));
 		parent.child(a.padding(Insets.of(4)));
-		var t = io.wispforest.owo.ui.component.Components.label(Text.literal("Title 1"));
-		var t1 = io.wispforest.owo.ui.component.Components.label(Text.literal("Title 2"));
+		var t = io.wispforest.owo.ui.component.Components.label(Component.literal("Title 1"));
+		var t1 = io.wispforest.owo.ui.component.Components.label(Component.literal("Title 2"));
 		b.gap(5).padding(Insets.of(4));
 		b.child(t).child(bt1);
 		a.child(b).child(c).child(d);
@@ -112,16 +111,16 @@ public class HoloStyleFloppyGui extends BaseUIModelScreen<FlowLayout> {
 			d.surface(HoloPanels.panel(false, false));
 			e.surface(HoloPanels.panel(true, true));
 			f.surface(HoloPanels.panel(false, true));
-			t.text(Text.literal("Title 1").styled(s -> s.withColor(style.getTextColor().solid())));
-			t1.text(Text.literal("Title 1").styled(s -> s.withColor(style.getHightlightColor().solid())));
+			t.text(Component.literal("Title 1").withStyle(s -> s.withColor(style.getTextColor().solid())));
+			t1.text(Component.literal("Title 1").withStyle(s -> s.withColor(style.getHightlightColor().solid())));
 			HoloPanels.button(bt);
 			HoloPanels.button(bt1);
 		});
 	}
 
 	@Override
-	public void close() {
-		super.close();
+	public void onClose() {
+		super.onClose();
 		Channels.MAIN.clientHandle().send(new GuiPackets.ItemStackValue(this.currentStyle.toNBT()));
 		if(this.playerData != null)
 			this.playerData.setHoloStyle(savedStyle);
@@ -129,7 +128,7 @@ public class HoloStyleFloppyGui extends BaseUIModelScreen<FlowLayout> {
 		CustomHud.reload();
 	}
 
-	private FlowLayout makeLine(Text text, FlowLayout parent, String key) {
+	private FlowLayout makeLine(Component text, FlowLayout parent, String key) {
 		var picker = new ColorPicker(parent, false);
 		var flow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
 		var bt = io.wispforest.owo.ui.component.Components.button(text, b -> {
@@ -173,7 +172,7 @@ public class HoloStyleFloppyGui extends BaseUIModelScreen<FlowLayout> {
 		CustomHud.reload();
 	}
 
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 }

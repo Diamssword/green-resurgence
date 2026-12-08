@@ -1,6 +1,6 @@
 package com.diamssword.greenresurgence.systems.character.customPoses;
 
-import net.minecraft.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityDimensions;
 
 public interface IPlayerCustomPose {
 	default void tick() {

@@ -4,11 +4,11 @@ import com.diamssword.greenresurgence.particles.FogArea;
 import com.diamssword.greenresurgence.particles.FogRenderer;
 import com.diamssword.greenresurgence.particles.SporeParticleEffect;
 import com.diamssword.greenresurgence.utils.Utils;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -19,7 +19,7 @@ public class FixedColorFogModifier extends FogModifier {
 	public final Vector4f particleColor1;
 	public FogArea fogRender;
 
-	public FixedColorFogModifier(String type, NbtCompound tag) {
+	public FixedColorFogModifier(String type, CompoundTag tag) {
 		super(Utils.boxFromNBT(tag.getCompound("box")), type, tag.getBoolean("bottom"));
 		this.fog = Utils.vecFromNBT(tag.getCompound("fog"));
 		this.vignette = Utils.vecFromNBT(tag.getCompound("vignette"));
@@ -28,7 +28,7 @@ public class FixedColorFogModifier extends FogModifier {
 		setFogRenderer();
 	}
 
-	public FixedColorFogModifier(Vector3f fog, Vector3f vignette, Box box, String type, boolean strongAtBottom, Vector4f particleColor, Vector4f particleColor1) {
+	public FixedColorFogModifier(Vector3f fog, Vector3f vignette, AABB box, String type, boolean strongAtBottom, Vector4f particleColor, Vector4f particleColor1) {
 		super(box, type, strongAtBottom);
 		this.fog = fog;
 		this.vignette = vignette;
@@ -40,17 +40,17 @@ public class FixedColorFogModifier extends FogModifier {
 	private void setFogRenderer() {
 		if(fogRender != null)
 			fogRender.setDead();
-		FogRenderer.addArea(fogRender = new FogArea(particleColor, particleColor1, (float) (getBox().getAverageSideLength() / 30f), (float) (getBox().getAverageSideLength() / 60f), 0.01, 0.02, 40, 30, 5, 500, getBox()));
+		FogRenderer.addArea(fogRender = new FogArea(particleColor, particleColor1, (float) (getBox().getSize() / 30f), (float) (getBox().getSize() / 60f), 0.01, 0.02, 40, 30, 5, 500, getBox()));
 	}
 
 	@Override
 	public Vector3f getFogColor(float intensity) {
 		if(fadeInFrom != null) {
-			var int1 = getIntensity(MinecraftClient.getInstance().player.getPos(), fadeInFrom.getBox(), fadeInFrom.strongAtBottom);
+			var int1 = getIntensity(Minecraft.getInstance().player.position(), fadeInFrom.getBox(), fadeInFrom.strongAtBottom);
 			var c1 = fadeInFrom.getFogColor(int1);
-			float r = MathHelper.lerp(1f - intensity, fog.x, c1.x);
-			float g = MathHelper.lerp(1f - intensity, fog.y, c1.y);
-			float b = MathHelper.lerp(1f - intensity, fog.z, c1.z);
+			float r = Mth.lerp(1f - intensity, fog.x, c1.x);
+			float g = Mth.lerp(1f - intensity, fog.y, c1.y);
+			float b = Mth.lerp(1f - intensity, fog.z, c1.z);
 			return new Vector3f(r, g, b);
 		}
 		return fog;
@@ -59,11 +59,11 @@ public class FixedColorFogModifier extends FogModifier {
 	@Override
 	public Vector4f getVignetteColor(float intensity) {
 		if(fadeInFrom != null) {
-			var int1 = getIntensity(MinecraftClient.getInstance().player.getPos(), fadeInFrom.getBox(), fadeInFrom.strongAtBottom);
+			var int1 = getIntensity(Minecraft.getInstance().player.position(), fadeInFrom.getBox(), fadeInFrom.strongAtBottom);
 			var c1 = fadeInFrom.getVignetteColor(int1);
-			float r = MathHelper.lerp(1f - intensity, vignette.x, c1.x);
-			float g = MathHelper.lerp(1f - intensity, vignette.y, c1.y);
-			float b = MathHelper.lerp(1f - intensity, vignette.z, c1.z);
+			float r = Mth.lerp(1f - intensity, vignette.x, c1.x);
+			float g = Mth.lerp(1f - intensity, vignette.y, c1.y);
+			float b = Mth.lerp(1f - intensity, vignette.z, c1.z);
 			return new Vector4f(r, g, b, Math.min(1, int1 + intensity));
 		}
 
@@ -78,8 +78,8 @@ public class FixedColorFogModifier extends FogModifier {
 
 	@Override
 	public void insideZoneUpdate(long time, boolean isActiveZone) {
-		var cl = MinecraftClient.getInstance();
-		float intensity = getIntensity(cl.player.getPos(), getBox(), strongAtBottom);
+		var cl = Minecraft.getInstance();
+		float intensity = getIntensity(cl.player.position(), getBox(), strongAtBottom);
 		if(isActiveZone)
 			spawnSporeParticles(cl, intensity);
 	}
@@ -88,8 +88,8 @@ public class FixedColorFogModifier extends FogModifier {
 
 	}
 
-	private void spawnSporeParticles(MinecraftClient client, float intensity) {
-		Vec3d pos = client.player.getPos();
+	private void spawnSporeParticles(Minecraft client, float intensity) {
+		Vec3 pos = client.player.position();
 
 
 		// scale spawn rate with intensity
@@ -101,18 +101,18 @@ public class FixedColorFogModifier extends FogModifier {
 		}
 	}
 
-	private void spawnSingleParticle(MinecraftClient client, Vec3d center, float intensity) {
+	private void spawnSingleParticle(Minecraft client, Vec3 center, float intensity) {
 		double radius = 16.0; // spawn area
 
-		double x = center.x + (client.world.random.nextDouble() - 0.5) * radius;
-		double y = center.y + client.world.random.nextDouble() * 8.0; // slightly above ground
-		double z = center.z + (client.world.random.nextDouble() - 0.5) * radius;
+		double x = center.x + (client.level.random.nextDouble() - 0.5) * radius;
+		double y = center.y + client.level.random.nextDouble() * 8.0; // slightly above ground
+		double z = center.z + (client.level.random.nextDouble() - 0.5) * radius;
 		// slow drifting motion
-		double vx = (client.world.random.nextDouble() - 0.5) * 0.01;
-		double vy = (client.world.random.nextDouble() - 0.5) * 0.01;
-		double vz = (client.world.random.nextDouble() - 0.5) * 0.01;
+		double vx = (client.level.random.nextDouble() - 0.5) * 0.01;
+		double vy = (client.level.random.nextDouble() - 0.5) * 0.01;
+		double vz = (client.level.random.nextDouble() - 0.5) * 0.01;
 
-		client.world.addParticle(
+		client.level.addParticle(
 				new SporeParticleEffect(new Vector4f(getFogColor(intensity), 1f), 0.1f), // temporary, replace later
 				x, y, z,
 				vx, vy, vz

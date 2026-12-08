@@ -4,18 +4,18 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.containers.grids.GridContainer;
 import com.diamssword.greenresurgence.items.helpers.AbstractBackpackItem;
 import com.diamssword.greenresurgence.systems.Components;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.Equipment;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ToolItem;
-import net.minecraft.screen.slot.Slot;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TieredItem;
 
 public class PlayerGrid extends GridContainer {
 	AbstractBackpackItem.IGridContainerRule rules;
 
-	public PlayerGrid(String name, Inventory inv, int width, int height) {
+	public PlayerGrid(String name, Container inv, int width, int height) {
 		super(name, inv, width, height);
 	}
 
@@ -53,14 +53,14 @@ public class PlayerGrid extends GridContainer {
 			return rules.createSlotFor(getInventory(), index, x, y);
 		return new Slot(getInventory(), index, x, y) {
 			@Override
-			public void setStack(ItemStack stack) {
-				this.setStackNoCallbacks(stack);
-				if(inventory instanceof PlayerInventory pl) {pl.player.playerScreenHandler.updateToClient();}
+			public void setByPlayer(ItemStack stack) {
+				this.set(stack);
+				if(container instanceof Inventory pl) {pl.player.inventoryMenu.broadcastFullState();}
 			}
 		};
 	}
 
-	public PlayerGrid(String name, Inventory inv, int width, int height, int index) {
+	public PlayerGrid(String name, Container inv, int width, int height, int index) {
 		super(name, inv, width, height, index);
 	}
 
@@ -74,8 +74,8 @@ public class PlayerGrid extends GridContainer {
 		if(rules != null)
 			return rules.getQuickSlotPriority(item);
 		if(this.getName().equals("hotbar")) {
-			var eq = Equipment.fromStack(item);
-			if((eq != null && (eq.getSlotType() == EquipmentSlot.MAINHAND || eq.getSlotType() == EquipmentSlot.OFFHAND)) || item.getItem() instanceof ToolItem) {return 10;} else {return 3;}
+			var eq = Equipable.get(item);
+			if((eq != null && (eq.getEquipmentSlot() == EquipmentSlot.MAINHAND || eq.getEquipmentSlot() == EquipmentSlot.OFFHAND)) || item.getItem() instanceof TieredItem) {return 10;} else {return 3;}
 		} else if(this.getName().equals("player")) {return 2;}
 		return 1;
 		//return super.getQuickSlotPriority(item);

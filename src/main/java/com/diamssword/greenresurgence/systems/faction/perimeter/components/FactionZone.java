@@ -1,31 +1,31 @@
 package com.diamssword.greenresurgence.systems.faction.perimeter.components;
 
 import com.diamssword.greenresurgence.systems.faction.perimeter.FactionArea;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockBox;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
 public class FactionZone {
 	private final FactionGuild owner;
-	private final BlockBox bounds;
+	private final BoundingBox bounds;
 	private boolean isMainZone = false;
 	private @Nullable FactionArea area;
 
-	public FactionZone(FactionGuild owner, BlockBox bounds) {
+	public FactionZone(FactionGuild owner, BoundingBox bounds) {
 		this.bounds = bounds;
 		this.owner = owner;
 
 	}
 
 	public FactionZone(FactionGuild owner, BlockPos pos, int size) {
-		this.bounds = new BlockBox(pos).expand(size);
+		this.bounds = new BoundingBox(pos).inflatedBy(size);
 		this.owner = owner;
 
 	}
 
-	public FactionZone(FactionGuild owner, NbtCompound tag) {
+	public FactionZone(FactionGuild owner, CompoundTag tag) {
 		this.bounds = BoundFromArray(tag.getIntArray("bounds"));
 		this.isMainZone = tag.getBoolean("isMainZone");
 		this.owner = owner;
@@ -46,15 +46,15 @@ public class FactionZone {
 	}
 
 	public boolean isIn(Vec3i pos) {
-		return bounds.contains(pos);
+		return bounds.isInside(pos);
 	}
 
-	public void writeNbt(NbtCompound tag) {
+	public void writeNbt(CompoundTag tag) {
 		tag.putIntArray("bounds", this.boundsToArray());
 		tag.putBoolean("isMainZone", isMainZone);
 	}
 
-	public BlockBox getBounds() {
+	public BoundingBox getBounds() {
 		return bounds;
 	}
 
@@ -62,14 +62,14 @@ public class FactionZone {
 		return bounds.getCenter();
 	}
 
-	public boolean fullyContainsBox(BlockBox other) {
+	public boolean fullyContainsBox(BoundingBox other) {
 		var b = getBounds();
-		return b.getMinX() <= other.getMinX() && b.getMinY() <= other.getMinY() && b.getMinZ() <= other.getMinZ() &&
-				b.getMaxX() >= other.getMaxX() && b.getMaxY() >= other.getMaxY() && b.getMaxZ() >= other.getMaxZ();
+		return b.minX() <= other.minX() && b.minY() <= other.minY() && b.minZ() <= other.minZ() &&
+				b.maxX() >= other.maxX() && b.maxY() >= other.maxY() && b.maxZ() >= other.maxZ();
 	}
 
 	public int[] boundsToArray() {
-		return new int[]{bounds.getMinX(), bounds.getMinY(), bounds.getMinZ(), bounds.getMaxX(), bounds.getMaxY(), bounds.getMaxZ()};
+		return new int[]{bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ()};
 	}
 
 	public FactionGuild getOwner() {
@@ -81,7 +81,7 @@ public class FactionZone {
 		return area;
 	}
 
-	public static BlockBox BoundFromArray(int[] arr) {
-		return new BlockBox(arr[0], arr[1], arr[2], arr[3], arr[4], arr[5]);
+	public static BoundingBox BoundFromArray(int[] arr) {
+		return new BoundingBox(arr[0], arr[1], arr[2], arr[3], arr[4], arr[5]);
 	}
 }

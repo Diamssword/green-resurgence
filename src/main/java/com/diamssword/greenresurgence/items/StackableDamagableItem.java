@@ -1,13 +1,13 @@
 package com.diamssword.greenresurgence.items;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public class StackableDamagableItem extends Item {
 	private final int maxDamage;
 
-	public StackableDamagableItem(Settings settings, int maxDamage) {
+	public StackableDamagableItem(Properties settings, int maxDamage) {
 		super(settings);
 		this.maxDamage = maxDamage;
 	}
@@ -17,26 +17,26 @@ public class StackableDamagableItem extends Item {
 	}
 
 	public static int getDamage(ItemStack stack) {
-		return stack.getNbt() == null ? 0 : stack.getNbt().getInt("CustomDamage");
+		return stack.getTag() == null ? 0 : stack.getTag().getInt("CustomDamage");
 	}
 
 	public static void setDamage(ItemStack stack, int damage) {
-		stack.getOrCreateNbt().putInt("CustomDamage", damage);
+		stack.getOrCreateTag().putInt("CustomDamage", damage);
 	}
 
 	@Override
-	public boolean isItemBarVisible(ItemStack stack) {
-		return stack.getDamage() > 0;
+	public boolean isBarVisible(ItemStack stack) {
+		return stack.getDamageValue() > 0;
 	}
 
 	@Override
-	public int getItemBarStep(ItemStack stack) {
+	public int getBarWidth(ItemStack stack) {
 		return Math.round(13.0F - getDamage(stack) * 13.0F / this.getCustomMaxDamage());
 	}
 
 	@Override
-	public int getItemBarColor(ItemStack stack) {
+	public int getBarColor(ItemStack stack) {
 		float f = Math.max(0.0F, ((float) this.getCustomMaxDamage() - getDamage(stack)) / this.getCustomMaxDamage());
-		return MathHelper.hsvToRgb(f / 3.0F, 1.0F, 1.0F);
+		return Mth.hsvToRgb(f / 3.0F, 1.0F, 1.0F);
 	}
 }

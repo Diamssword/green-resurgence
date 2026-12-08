@@ -12,6 +12,7 @@ import com.diamssword.greenresurgence.gui.components.RButtonComponent;
 import com.diamssword.greenresurgence.gui.components.SeparatorComponent;
 import com.diamssword.greenresurgence.utils.ColorUtils;
 import com.eliotlash.mclib.utils.MathUtils;
+import com.mojang.math.Axis;
 import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -24,14 +25,6 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.RotationAxis;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -39,13 +32,20 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.player.Player;
 
 public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 
 	public static final String CHSHEET_ID = "character_sheet";
 	private final List<BodyLayerInfo> layerBts = new ArrayList<>();
-	private final Map<String, Map<Integer, Pair<SkinLayerValue, SkinLayerValue>>> layers = new HashMap<>();
-	private Function<PlayerEntity, SkinLayerValue[]> equippedProvider;
+	private final Map<String, Map<Integer, Tuple<SkinLayerValue, SkinLayerValue>>> layers = new HashMap<>();
+	private Function<Player, SkinLayerValue[]> equippedProvider;
 	private final String saveId;
 	private final String[] allowedLayers;
 	private final Map<String, Map<Integer, Integer>> layersLinkage = new HashMap<>();
@@ -85,10 +85,10 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 				.toArray(SkinLayerValue[]::new);
 	}
 
-	public static SkinLayerValue[] mixandMatchLayers(PlayerEntity player, SkinLayerValue[] inputs, List<String> allowedLayers) {
+	public static SkinLayerValue[] mixandMatchLayers(Player player, SkinLayerValue[] inputs, List<String> allowedLayers) {
 		var map = filterAllowedLayers(inputs, allowedLayers);
 		if(!allowedLayers.isEmpty()) {
-			var playerLayers = CharactersApi.bodyParts().getCachedClientLayersFor(player.getUuid());
+			var playerLayers = CharactersApi.bodyParts().getCachedClientLayersFor(player.getUUID());
 
 			for(SkinLayerValue layer : playerLayers) {
 				if(!allowedLayers.contains(layer.layer)) {
@@ -108,7 +108,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 
 	public BodyPartEditorGui(SkinLayerValue[] preFilledLayers, String saveId, String... allowedLayers) {
 		this(saveId, allowedLayers);
-		this.equippedProvider = (p) -> mixandMatchLayers(MinecraftClient.getInstance().player, preFilledLayers, List.of(allowedLayers));
+		this.equippedProvider = (p) -> mixandMatchLayers(Minecraft.getInstance().player, preFilledLayers, List.of(allowedLayers));
 	}
 
 	public BodyPartEditorGui(String saveId, String... allowedLayers) {
@@ -125,7 +125,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 			}
 		});
 		equippedProvider = (p) -> {
-			return CharactersApi.bodyParts().getCachedClientLayersFor(p.getUuid());
+			return CharactersApi.bodyParts().getCachedClientLayersFor(p.getUUID());
 		};
 
 	}
@@ -134,17 +134,17 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 
 	}
 
-	private static Map<String, List<BodyPartRef>> convertList(String layer, List<Pair<BodyLayerCategory, List<BodyLayerImageGroup>>> list) {
+	private static Map<String, List<BodyPartRef>> convertList(String layer, List<Tuple<BodyLayerCategory, List<BodyLayerImageGroup>>> list) {
 		Map<String, List<BodyPartRef>> map = new HashMap<>();
 		var clearable = CharactersApi.bodyParts().getBodyLayer(layer).map(BodyLayerInfo::clearable).orElse(false);
 		list.forEach(p -> {
-			var ls = map.get(p.getLeft().id());
+			var ls = map.get(p.getA().id());
 			if(ls == null) {
-				map.put(p.getLeft().id(), ls = new ArrayList<>());
+				map.put(p.getA().id(), ls = new ArrayList<>());
 				ls.add(new BodyPartRef(new BodyLayerImageGroup("clear", null), layer, null, null));
 			}
-			var cat = p.getLeft().id().equals("default") ? null : p.getLeft().id();
-			ls.addAll(p.getRight().stream().map(l -> new BodyPartRef(l, layer, null, cat)).toList());
+			var cat = p.getA().id().equals("default") ? null : p.getA().id();
+			ls.addAll(p.getB().stream().map(l -> new BodyPartRef(l, layer, null, cat)).toList());
 		});
 		return map;
 	}
@@ -153,10 +153,10 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 		List<SkinLayerValue> skin = new ArrayList<>();
 		layers.forEach((k, v) -> {
 			v.forEach((k1, v1) -> {
-				if(v1.getLeft() != null)
-					skin.add(v1.getLeft());
-				if(v1.getRight() != null)
-					skin.add(v1.getRight());
+				if(v1.getA() != null)
+					skin.add(v1.getA());
+				if(v1.getB() != null)
+					skin.add(v1.getB());
 			});
 		});
 		return skin.toArray(new SkinLayerValue[0]);
@@ -164,7 +164,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 
 	private void exportSkin() {
 		CharactersApi.bodyParts().clientAskSkinChange(flattenLayers());
-		this.close();
+		this.onClose();
 	}
 
 	private void generateCat(FlowLayout parent, Map<String, List<BodyPartEditorGui.BodyPartRef>> list, String added, String side) {
@@ -172,7 +172,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 		list.forEach((cat, ls) -> {
 			var lay = new FreeRowGridLayout(Sizing.fill(100), Sizing.content(), 7);
 			if(!cat.equals("default")) {
-				parent.child(Components.label(Text.literal(added + cat)));
+				parent.child(Components.label(Component.literal(added + cat)));
 			}
 			ls.forEach(ref -> {
 				lay.child(makePartButton(ref, side, null));
@@ -191,33 +191,33 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 				var converted = convertList(dictionary.id(), list);
 				if(layerInfo.splited()) {
 					var state = splittedState.computeIfAbsent(currentLayer, s -> new HashMap<>()).getOrDefault(selectedLayerIndex, false);
-					layout.child(Components.checkbox(Text.translatable(GreenResurgence.ID + ".body_editor.splittedbt")).checked(state).onChanged(b -> {
+					layout.child(Components.checkbox(Component.translatable(GreenResurgence.ID + ".body_editor.splittedbt")).checked(state).onChanged(b -> {
 						splittedState.computeIfAbsent(currentLayer, s -> new HashMap<>()).put(selectedLayerIndex, b);
 						if(!b) {
 							var l = getLayerPair(selectedLayerIndex);
-							if(l.getLeft() != null && CharactersApi.bodyParts().getBodyLayer(currentLayer).get().splited()) {
+							if(l.getA() != null && CharactersApi.bodyParts().getBodyLayer(currentLayer).get().splited()) {
 								var n = new SkinLayerValue();
-								n.layer = l.getLeft().layer;
+								n.layer = l.getA().layer;
 								n.side = "right";
-								n.parent = l.getLeft().parent;
-								n.id = l.getLeft().id;
-								n.category = l.getLeft().category;
-								l.setRight(n);
+								n.parent = l.getA().parent;
+								n.id = l.getA().id;
+								n.category = l.getA().category;
+								l.setB(n);
 							} else
-								l.setRight(null);
-							playerComp.getRenderer().setPart(l.getLeft(), layersLinkage.get(currentLayer).get(selectedLayerIndex));
-							playerComp.getRenderer().setPart(l.getRight(), layersLinkage.get(currentLayer).get(selectedLayerIndex));
+								l.setB(null);
+							playerComp.getRenderer().setPart(l.getA(), layersLinkage.get(currentLayer).get(selectedLayerIndex));
+							playerComp.getRenderer().setPart(l.getB(), layersLinkage.get(currentLayer).get(selectedLayerIndex));
 						}
 						loadCloths(layout, filter);
 					}));
 					layout.child(new SeparatorComponent(Sizing.fill(100), Sizing.fixed(2)).margins(Insets.vertical(2)));
 					if(state)
-						layout.child(Components.label(Text.translatable(GreenResurgence.ID + ".body_editor.leftbt")));
+						layout.child(Components.label(Component.translatable(GreenResurgence.ID + ".body_editor.leftbt")));
 					generateCat(layout, converted, "  ", state ? "left" : null);
 
 					if(state) {
 						layout.child(new SeparatorComponent(Sizing.fill(100), Sizing.fixed(2)).margins(Insets.vertical(2)));
-						layout.child(Components.label(Text.translatable(GreenResurgence.ID + ".body_editor.rightbt")));
+						layout.child(Components.label(Component.translatable(GreenResurgence.ID + ".body_editor.rightbt")));
 						generateCat(layout, converted, "  ", "right");
 					}
 
@@ -287,7 +287,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 					var pair = ls.get(entry.getKey());
 					if(pair == null)
 						return false;
-					var v = "right".equals(side) ? pair.getRight() : pair.getLeft();
+					var v = "right".equals(side) ? pair.getB() : pair.getA();
 					if(v == null)
 						return false;
 					if(ref.image().hasSubs()) {
@@ -307,14 +307,14 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 		return false;
 	}
 
-	private Pair<SkinLayerValue, SkinLayerValue> getLayerPair(int key) {
-		return layers.computeIfAbsent(currentLayer, k -> new HashMap<>()).computeIfAbsent(key, k -> new Pair<>(null, null));
+	private Tuple<SkinLayerValue, SkinLayerValue> getLayerPair(int key) {
+		return layers.computeIfAbsent(currentLayer, k -> new HashMap<>()).computeIfAbsent(key, k -> new Tuple<>(null, null));
 	}
 
 	private SkinButton makePartButton(BodyPartRef ref, String side, @Nullable SkinButton parent) {
 		var part = ref.image.hasSubs() && ref.image.subs().length == 1 ? new BodyPartRef(ref.image.subs()[0], ref.layer, ref.image, ref.category) : ref;
 
-		var bt = new SkinButton(Text.literal(part.image.hasSubs() ? "▼" : ""), b -> {
+		var bt = new SkinButton(Component.literal(part.image.hasSubs() ? "▼" : ""), b -> {
 			if(part.image.hasSubs()) {
 				if(popupOpenFor == b)
 					closeMenu();
@@ -346,9 +346,9 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 				//((BodyPartButtonComponent) a).isEquipped = true;
 				var sp = CharactersApi.bodyParts().getBodyLayer(currentLayer).get().splited();
 				if("right".equals(side) && sp)
-					getLayerPair(selectedLayerIndex).setRight(l);
+					getLayerPair(selectedLayerIndex).setB(l);
 				else
-					getLayerPair(selectedLayerIndex).setLeft(l);
+					getLayerPair(selectedLayerIndex).setA(l);
 
 				//	layout.components.forEach(c1 -> c1.isEquipped = c1.isSelectedFn.apply(c1.getPart()));
 
@@ -356,7 +356,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 		});
 		bt.selected(isButtonSelected(ref, side));
 		bt.sizing(Sizing.fixed(25)).margins(Insets.of(1));
-		bt.tooltip(Text.literal((part.image.id().replace("/", " ").replace("_", " "))));
+		bt.tooltip(Component.literal((part.image.id().replace("/", " ").replace("_", " "))));
 
 		var val = new SkinLayerValue();
 		val.layer = part.layer;
@@ -377,9 +377,9 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 			path = texture.substring(i + 1);
 		}
 		if(part.image.id().equals("clear"))
-			bt.icon(new Identifier("character_sheet:textures/gui/clear.png"));
+			bt.icon(new ResourceLocation("character_sheet:textures/gui/clear.png"));
 		else
-			bt.icon(new Identifier(id, "textures/bodyparts/icons/" + path + ".png"));
+			bt.icon(new ResourceLocation(id, "textures/bodyparts/icons/" + path + ".png"));
 		return bt;
 	}
 
@@ -397,33 +397,33 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 		var slider = Components.slimSlider(SlimSliderComponent.Axis.HORIZONTAL);
 		rootComponent.childById(ButtonComponent.class, "confirmBT").onPress(b -> {
 			exportSkin();
-			this.close();
+			this.onClose();
 		});
 		playerComp = new LayeredPlayerComponent(Sizing.fill(100));
 
 		ndLayout.child(sliderV.sizing(Sizing.fixed(8), Sizing.fill(60)));
 		ndLayout.child(playerLay);
-		playerLay.child(playerComp.scaleToFit(true).transform(m -> m.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(40))).lookAtCursor(false).verticalSizing(Sizing.fill(90)));
+		playerLay.child(playerComp.scaleToFit(true).transform(m -> m.mulPose(Axis.XN.rotationDegrees(40))).lookAtCursor(false).verticalSizing(Sizing.fill(90)));
 		playerLay.child(slider.margins(Insets.left(5)).sizing(Sizing.fill(90), Sizing.fixed(10)));
 		var player = playerComp.entity();
 		var dt = ComponentManager.getPlayerDatas(player);
-		dt.getAppearence().clonePlayerAppearance(MinecraftClient.getInstance().player);
+		dt.getAppearence().clonePlayerAppearance(Minecraft.getInstance().player);
 		loadCloths(partsLayout, "");
 		search.onChanged().subscribe(v -> loadCloths(partsLayout, v.toLowerCase()));
-		search.setPlaceholder(Text.translatable("gui." + GreenResurgence.ID + ".generic.search"));
+		search.setHint(Component.translatable("gui." + GreenResurgence.ID + ".generic.search"));
 		//this.setFocused(search);
 		partsLayout.focusGained().subscribe(v -> {
 			this.setFocused(search);
 		});
 		var outfits = dt.getAppearence().getSavedLayersLabels(this.saveId);
 		for(int i = 1; i <= 7; i++) {
-			var v = Text.translatable(CHSHEET_ID + ".wardrobe.outfitbt", i);
+			var v = Component.translatable(CHSHEET_ID + ".wardrobe.outfitbt", i);
 			final var i1 = i - 1;
 			if(i1 < outfits.size())
-				v = Text.literal(outfits.get(i1).getLeft());
-			var ar = new ArrayList<Text>();
+				v = Component.literal(outfits.get(i1).getA());
+			var ar = new ArrayList<Component>();
 			ar.add(v);
-			ar.add(Text.translatable(CHSHEET_ID + ".wardrobe.outfitbt.tooltip").formatted(Formatting.GRAY, Formatting.ITALIC));
+			ar.add(Component.translatable(CHSHEET_ID + ".wardrobe.outfitbt.tooltip").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
 			var bt = rootComponent.childById(RButtonComponent.class, "memory" + i);
 
 			bt.onPress(v1 -> {
@@ -432,7 +432,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 				} else {
 					var layers = dt.getAppearence().getSavedLayers(this.saveId, i1);
 					if(layers != null && layers.length > 0) {
-						MinecraftClient.getInstance().setScreen(new BodyPartEditorGui(layers, this.saveId, this.allowedLayers));
+						Minecraft.getInstance().setScreen(new BodyPartEditorGui(layers, this.saveId, this.allowedLayers));
 					}
 				}
 			}).tooltip(ar);
@@ -450,7 +450,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 		if(flow != null) {
 			final List<RButtonComponent> bts = new ArrayList<>();
 			for(BodyLayerInfo value : layerBts) {
-				var bt = new RButtonComponent(Text.empty(), (o) -> {
+				var bt = new RButtonComponent(Component.empty(), (o) -> {
 					for(var d : bts) {
 						d.activated(false);
 					}
@@ -466,23 +466,23 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 					selectedLayerIndex = 0;
 					loadCloths(partsLayout, lastSearch);
 				});
-				bt.icon("body/" + value.id()).sizing(Sizing.fixed(20)).tooltip(Text.translatable(GreenResurgence.ID + ".body_editor.layerbt." + value.id())).margins(Insets.of(2, 0, 2, 0));
+				bt.icon("body/" + value.id()).sizing(Sizing.fixed(20)).tooltip(Component.translatable(GreenResurgence.ID + ".body_editor.layerbt." + value.id())).margins(Insets.of(2, 0, 2, 0));
 				flow.child(bt);
 				bts.add(bt);
 
 			}
 
-			List<Pair<SkinLayerValue, SkinLayerValue>> ls1 = new ArrayList<>();
+			List<Tuple<SkinLayerValue, SkinLayerValue>> ls1 = new ArrayList<>();
 			layers.values().forEach((a) -> ls1.addAll(a.values()));
 			if(layers.isEmpty())
-				ls1.addAll(layerArrayConverter(equippedProvider.apply(MinecraftClient.getInstance().player)));
+				ls1.addAll(layerArrayConverter(equippedProvider.apply(Minecraft.getInstance().player)));
 			layers.clear();
 
 			playerComp.getRenderer().init(ls1, (l, i) -> {
-				var map = layersLinkage.computeIfAbsent(l.getLeft().layer, k -> new HashMap<>());
+				var map = layersLinkage.computeIfAbsent(l.getA().layer, k -> new HashMap<>());
 				var cur = map.getOrDefault(-1, 0);
 				map.put(cur, i);
-				var map1 = layers.computeIfAbsent(l.getLeft().layer, k -> new HashMap<>());
+				var map1 = layers.computeIfAbsent(l.getA().layer, k -> new HashMap<>());
 				map1.put(cur, l);
 				map.put(-1, cur + 1);
 			});
@@ -502,7 +502,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 		int finalCount = Math.min(count, 20);
 		for(int i = 0; i < count; i++) {
 			int finalI = i;
-			var b = Components.button(Text.literal("" + (i + 1)), b1 -> {
+			var b = Components.button(Component.literal("" + (i + 1)), b1 -> {
 				if(hasShiftDown()) {
 					var map = layersLinkage.get(currentLayer);
 					if(map != null) {
@@ -515,11 +515,11 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 					selectedLayerIndex = finalI;
 					loadCloths(partsLayout, lastSearch);
 				}
-			}).tooltip(Text.translatable(GreenResurgence.ID + ".body_editor.layer_bt.tooltip"));
+			}).tooltip(Component.translatable(GreenResurgence.ID + ".body_editor.layer_bt.tooltip"));
 			container.child(b.sizing(Sizing.fixed(20)));
 		}
 		if(count < 20) {
-			container.child(Components.button(Text.literal("+"), b -> {
+			container.child(Components.button(Component.literal("+"), b -> {
 				var map = layersLinkage.computeIfAbsent(currentLayer, k -> new HashMap<>());
 				var ind = playerComp.getRenderer().addLayer(CharactersApi.bodyParts().getBodyLayer(currentLayer).get());
 				map.put(finalCount, ind);
@@ -528,7 +528,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 				if(container.parent() instanceof ScrollContainer<?> sc) {
 					sc.scrollTo(1);
 				}
-			}).tooltip(Text.literal("Add Layer")).sizing(Sizing.fixed(20)));
+			}).tooltip(Component.literal("Add Layer")).sizing(Sizing.fixed(20)));
 		}
 		if(selected != selectedLayerIndex && selected < count && selected > 0) {
 			selectedLayerIndex = selected;
@@ -536,8 +536,8 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 		}
 	}
 
-	private List<Pair<SkinLayerValue, SkinLayerValue>> layerArrayConverter(SkinLayerValue[] layers) {
-		var list = new ArrayList<Pair<SkinLayerValue, SkinLayerValue>>();
+	private List<Tuple<SkinLayerValue, SkinLayerValue>> layerArrayConverter(SkinLayerValue[] layers) {
+		var list = new ArrayList<Tuple<SkinLayerValue, SkinLayerValue>>();
 
 		Map<String, List<SkinLayerValue>> rightSideds = new HashMap<>();
 		List<String> added = new ArrayList<>();
@@ -548,7 +548,7 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 			if("right".equals(layer.side)) {
 				rightSideds.computeIfAbsent(layer.layer, k -> new ArrayList<>()).add(layer);
 			} else {
-				list.add(new Pair<>(layer, null));
+				list.add(new Tuple<>(layer, null));
 			}
 		}
 		CharactersApi.bodyParts().getBodyLayers().forEach((k, lay) -> {
@@ -571,24 +571,24 @@ public class BodyPartEditorGui extends BaseUIModelScreen<FlowLayout> {
 					l1.add(lv1);
 					rightSideds.put(k, l1);
 				}
-				list.add(new Pair<>(lv, null));
+				list.add(new Tuple<>(lv, null));
 			}
 		});
 		list.forEach(p1 -> {
-			var s = p1.getLeft();
+			var s = p1.getA();
 			var l1 = rightSideds.get(s.layer);
 			if(l1 != null && !l1.isEmpty()) {
-				p1.setRight(l1.remove(0));
+				p1.setB(l1.remove(0));
 			}
 		});
 		return list;
 	}
 
 	private void createOutfitWindow(int index) {
-		MinecraftClient.getInstance().setScreen(new LayersPopupGui(allowedLayers, saveId, index, flattenLayers()));
+		Minecraft.getInstance().setScreen(new LayersPopupGui(allowedLayers, saveId, index, flattenLayers()));
 	}
 
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 }

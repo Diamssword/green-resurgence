@@ -1,42 +1,42 @@
 package com.diamssword.greenresurgence.items;
 
 import com.diamssword.greenresurgence.items.helpers.SimpleGasItem;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 public class GasTankItem extends Item implements SimpleGasItem {
 	private final int capacity;
 
-	public GasTankItem(Settings settings, int capacity) {
+	public GasTankItem(Properties settings, int capacity) {
 		super(settings);
 		this.capacity = capacity;
 	}
 
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-		super.appendTooltip(stack, world, tooltip, context);
-		tooltip.add(Text.literal("").append(getStoredGas(stack).getTranslation()).append(": " + getStoredGasAmount(stack) + "/" + getGasCapacity(stack)));
+	public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
+		super.appendHoverText(stack, world, tooltip, context);
+		tooltip.add(Component.literal("").append(getStoredGas(stack).getTranslation()).append(": " + getStoredGasAmount(stack) + "/" + getGasCapacity(stack)));
 	}
 
 	@Override
-	public boolean isItemBarVisible(ItemStack stack) {
+	public boolean isBarVisible(ItemStack stack) {
 		return true;
 	}
 
 	@Override
-	public int getItemBarStep(ItemStack stack) {
+	public int getBarWidth(ItemStack stack) {
 
 		return (int) ((this.getStoredGasAmount(stack) / (float) this.getGasCapacity(stack)) * 13);
 	}
 
 	@Override
-	public int getItemBarColor(ItemStack stack) {
+	public int getBarColor(ItemStack stack) {
 		return getStoredGas(stack).color();
 	}
 

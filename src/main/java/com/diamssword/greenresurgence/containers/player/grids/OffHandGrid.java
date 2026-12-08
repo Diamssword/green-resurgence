@@ -2,19 +2,19 @@ package com.diamssword.greenresurgence.containers.player.grids;
 
 import com.diamssword.greenresurgence.containers.player.CustomPlayerInventory;
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.Equipment;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.ItemStack;
 
 public class OffHandGrid extends PlayerGrid {
-	public OffHandGrid(String name, Inventory inv, int width, int height) {
+	public OffHandGrid(String name, Container inv, int width, int height) {
 		super(name, inv, width, height);
 	}
 
@@ -22,11 +22,11 @@ public class OffHandGrid extends PlayerGrid {
 		super(name, width, height);
 	}
 
-	public OffHandGrid(String name, PlayerEntity playerEntity) {
+	public OffHandGrid(String name, Player playerEntity) {
 		super(name, CustomPlayerInventory.getSurvivalInventory(playerEntity).getOffhand(), 1, 1);
 	}
 
-	public OffHandGrid(String name, Inventory inv, int width, int height, int index) {
+	public OffHandGrid(String name, Container inv, int width, int height, int index) {
 		super(name, inv, width, height, index);
 	}
 
@@ -35,28 +35,28 @@ public class OffHandGrid extends PlayerGrid {
 		var i = index < 36 ? index : index - 36;
 		return new Slot(this.getInventory(), index, x, y) {
 			@Override
-			public void setStack(ItemStack stack) {
-				Equipment equipment = Equipment.fromStack(stack);
-				if(inventory instanceof PlayerInventory pl) {
+			public void setByPlayer(ItemStack stack) {
+				Equipable equipment = Equipable.get(stack);
+				if(container instanceof Inventory pl) {
 					if(equipment != null) {
-						pl.player.onEquipStack(EquipmentSlot.OFFHAND, this.getStack(), stack);
+						pl.player.onEquipItem(EquipmentSlot.OFFHAND, this.getItem(), stack);
 					}
-					super.setStack(stack);
-					pl.player.playerScreenHandler.updateToClient();
+					super.setByPlayer(stack);
+					pl.player.inventoryMenu.broadcastFullState();
 
 				} else
-					super.setStack(stack);
+					super.setByPlayer(stack);
 			}
 
 			@Override
-			public Pair<Identifier, Identifier> getBackgroundSprite() {
-				return Pair.of(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE, PlayerScreenHandler.EMPTY_OFFHAND_ARMOR_SLOT);
+			public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+				return Pair.of(InventoryMenu.BLOCK_ATLAS, InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD);
 			}
 		};
 	}
 
 	@Override
 	public int getQuickSlotPriority(ItemStack item) {
-		return MobEntity.getPreferredEquipmentSlot(item) == EquipmentSlot.OFFHAND ? 1000 : -100;
+		return Mob.getEquipmentSlotForItem(item) == EquipmentSlot.OFFHAND ? 1000 : -100;
 	}
 }

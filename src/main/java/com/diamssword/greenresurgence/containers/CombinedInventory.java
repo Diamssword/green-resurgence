@@ -1,88 +1,87 @@
 package com.diamssword.greenresurgence.containers;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Pair;
-
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
-public class CombinedInventory implements Inventory {
+public class CombinedInventory implements Container {
 
-	public final List<Inventory> parents;
+	public final List<Container> parents;
 
-	public CombinedInventory(List<Inventory> parents) {
+	public CombinedInventory(List<Container> parents) {
 		this.parents = parents;
 	}
 
 	@Override
-	public int size() {
+	public int getContainerSize() {
 		var r = 0;
-		for(Inventory parent : parents) {
-			r += parent.size();
+		for(Container parent : parents) {
+			r += parent.getContainerSize();
 		}
 		return r;
 	}
 
 	@Override
 	public boolean isEmpty() {
-		for(int i = 0; i < size(); i++) {
-			if(!getStack(i).isEmpty()) {return false;}
+		for(int i = 0; i < getContainerSize(); i++) {
+			if(!getItem(i).isEmpty()) {return false;}
 		}
 		return true;
 	}
 
 	@Override
-	public ItemStack getStack(int slot) {
-		return getParentInventory(slot).map(v -> v.getLeft().getStack(v.getRight())).orElse(ItemStack.EMPTY);
+	public ItemStack getItem(int slot) {
+		return getParentInventory(slot).map(v -> v.getA().getItem(v.getB())).orElse(ItemStack.EMPTY);
 	}
 
-	public Optional<Pair<Inventory, Integer>> getParentInventory(int slot) {
+	public Optional<Tuple<Container, Integer>> getParentInventory(int slot) {
 		var adv = 0;
-		for(Inventory r : parents) {
-			if(slot < adv + r.size()) {
-				return Optional.of(new Pair<>(r, slot - adv));
+		for(Container r : parents) {
+			if(slot < adv + r.getContainerSize()) {
+				return Optional.of(new Tuple<>(r, slot - adv));
 			}
-			adv += r.size();
+			adv += r.getContainerSize();
 		}
 		return Optional.empty();
 	}
 
 	@Override
-	public ItemStack removeStack(int slot, int amount) {
-		return getParentInventory(slot).map(v -> v.getLeft().removeStack(v.getRight(), amount)).orElse(ItemStack.EMPTY);
+	public ItemStack removeItem(int slot, int amount) {
+		return getParentInventory(slot).map(v -> v.getA().removeItem(v.getB(), amount)).orElse(ItemStack.EMPTY);
 	}
 
 	@Override
-	public ItemStack removeStack(int slot) {
+	public ItemStack removeItemNoUpdate(int slot) {
 
-		return getParentInventory(slot).map(v -> v.getLeft().removeStack(v.getRight())).orElse(ItemStack.EMPTY);
+		return getParentInventory(slot).map(v -> v.getA().removeItemNoUpdate(v.getB())).orElse(ItemStack.EMPTY);
 	}
 
 	@Override
-	public void setStack(int slot, ItemStack stack) {
-		getParentInventory(slot).ifPresent(v -> v.getLeft().setStack(v.getRight(), stack));
+	public void setItem(int slot, ItemStack stack) {
+		getParentInventory(slot).ifPresent(v -> v.getA().setItem(v.getB(), stack));
 	}
 
 	@Override
-	public void markDirty() {
-		parents.forEach(Inventory::markDirty);
+	public void setChanged() {
+		parents.forEach(Container::setChanged);
 	}
 
 	@Override
-	public boolean canPlayerUse(PlayerEntity player) {
-		for(Inventory parent : parents) {
-			if(!parent.canPlayerUse(player))
+	public boolean stillValid(Player player) {
+		for(Container parent : parents) {
+			if(!parent.stillValid(player))
 				return false;
 		}
 		return true;
 	}
 
 	@Override
-	public void clear() {
-		for(Inventory parent : parents) {
-			parent.clear();
+	public void clearContent() {
+		for(Container parent : parents) {
+			parent.clearContent();
 		}
 	}
 

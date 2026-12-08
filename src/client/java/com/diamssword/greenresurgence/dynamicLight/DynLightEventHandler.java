@@ -5,10 +5,10 @@ import com.diamssword.greenresurgence.systems.equipement.utils.IFlashLightProvid
 import dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Box;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -27,13 +27,13 @@ public class DynLightEventHandler {
 		}
 	}
 
-	private static void onPlayerTick(ClientWorld clientWorld) {
-		clientWorld.getPlayers().forEach(p -> {
-			var stack = p.getMainHandStack();
+	private static void onPlayerTick(ClientLevel clientWorld) {
+		clientWorld.players().forEach(p -> {
+			var stack = p.getMainHandItem();
 			if(stack.getItem() instanceof IFlashLightProvider fl && fl.isLightOn(p, stack))
 				addEntityLight(p, stack, fl);
 			else {
-				stack = p.getOffHandStack();
+				stack = p.getOffhandItem();
 				if(stack.getItem() instanceof IFlashLightProvider fl && fl.isLightOn(p, stack))
 					addEntityLight(p, stack, fl);
 				else if(flashlights.containsKey(p)) {
@@ -43,10 +43,10 @@ public class DynLightEventHandler {
 		});
 		var player = GreenResurgence.clientHelper.getPlayer();
 		if(player != null) {
-			clientWorld.getEntitiesByClass(Entity.class, Box.from(player.getPos()).expand(128), (e) -> e instanceof IFlashLightProvider).forEach(p -> addEntityLight(p, null, (IFlashLightProvider) p));
+			clientWorld.getEntitiesOfClass(Entity.class, new AABB(player.position(), player.position()).inflate(128), (e) -> e instanceof IFlashLightProvider).forEach(p -> addEntityLight(p, null, (IFlashLightProvider) p));
 
 		}
-		if(clientWorld.getTime() % 10 == 0) {
+		if(clientWorld.getGameTime() % 10 == 0) {
 			List<Entity> toRemove = new ArrayList<>();
 			flashlights.forEach((k, v) -> {
 				if(!k.isAlive())

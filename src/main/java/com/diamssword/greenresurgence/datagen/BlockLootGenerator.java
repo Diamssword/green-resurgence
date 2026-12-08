@@ -3,8 +3,7 @@ package com.diamssword.greenresurgence.datagen;
 import com.diamssword.greenresurgence.genericBlocks.GenericBlocks;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootTableProvider;
-import net.minecraft.block.Block;
-
+import net.minecraft.world.level.block.Block;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,7 +16,7 @@ public class BlockLootGenerator extends FabricBlockLootTableProvider {
 
 	@Override
 	public void generate() {
-		blocks.forEach(this::addDrop);
+		blocks.forEach(this::dropSelf);
 		GenericBlocks.sets.forEach(set -> {
 			set.blockDropGenerator(this);
 		});

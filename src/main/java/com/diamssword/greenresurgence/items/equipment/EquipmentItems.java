@@ -14,10 +14,6 @@ import com.diamssword.greenresurgence.systems.equipement.effects.SweepingEffectU
 import com.diamssword.greenresurgence.systems.equipement.effects.ThrowableEffectUpgrade;
 import com.diamssword.greenresurgence.systems.equipement.utils.MapEffectMaker;
 import io.wispforest.owo.registration.reflect.ItemRegistryContainer;
-import net.minecraft.item.Item;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -25,6 +21,9 @@ import java.lang.annotation.Target;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.item.Item;
 
 public class EquipmentItems implements ItemRegistryContainer {
 
@@ -277,7 +276,7 @@ public class EquipmentItems implements ItemRegistryContainer {
 		return makeBasic(Equipments.P_BINDING, "spike/*,blade/*,hammer/*", dura, weight, attack, speed, reach);
 	}
 
-	private static Map<Identifier, Pair<String, Integer>> autogen = new HashMap<>();
+	private static Map<ResourceLocation, Tuple<String, Integer>> autogen = new HashMap<>();
 
 	@Retention(RetentionPolicy.RUNTIME)
 	@Target(ElementType.FIELD)

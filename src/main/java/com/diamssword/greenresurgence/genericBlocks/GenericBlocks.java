@@ -6,15 +6,14 @@ import com.diamssword.greenresurgence.genericBlocks.GenericBlockSet.*;
 import com.google.common.collect.Lists;
 import io.wispforest.owo.itemgroup.Icon;
 import io.wispforest.owo.itemgroup.OwoItemGroup;
-import net.minecraft.item.Items;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.Identifier;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.SoundType;
 
 public class GenericBlocks {
 	private static final float CHAIR = -0.1f;
@@ -23,7 +22,7 @@ public class GenericBlocks {
 	private static final float HIGH_CHAIR = 0.1f;
 
 	public static List<GenericBlockSet> sets = new ArrayList<>();
-	public static final OwoItemGroup GENERIC_GROUP = OwoItemGroup.builder(new Identifier(GreenResurgence.ID, "generic_group"), () -> sets.isEmpty() ? Icon.of(Items.STICK) : Icon.of(sets.get(0).displayStack()))
+	public static final OwoItemGroup GENERIC_GROUP = OwoItemGroup.builder(new ResourceLocation(GreenResurgence.ID, "generic_group"), () -> sets.isEmpty() ? Icon.of(Items.STICK) : Icon.of(sets.get(0).displayStack()))
 			.initializer((group) -> {
 				for(GenericBlockSet set : sets) {
 					group.addTab(Icon.of(set.displayStack()), set.subdomain, null, false);
@@ -37,12 +36,12 @@ public class GenericBlocks {
 		teien.create("pumpkin").addSub(BlockType.PILLAR, ModelType.PILLAR);
 		teien.create("brown_stained_glass").addSub(BlockType.SIMPLE).addSub(BlockType.PANE).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).disableGen(false, SubBlock.CARPET).setTransparency(Transparency.CUTOUT);
 		//glass cutout
-		teien.create("iron_bars", "yellow_stained_glass", "white_stained_glass", "glass", "cyan_stained_glass").addSub(BlockType.SIMPLE).addSub(BlockType.PANE).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).setTransparency(Transparency.CUTOUT).sound(BlockSoundGroup.GLASS);
+		teien.create("iron_bars", "yellow_stained_glass", "white_stained_glass", "glass", "cyan_stained_glass").addSub(BlockType.SIMPLE).addSub(BlockType.PANE).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).setTransparency(Transparency.CUTOUT).sound(SoundType.GLASS);
 
 		//glass transparent
-		teien.create("blue_stained_glass", "purple_stained_glass", "tinted_glass", "magenta_stained_glass", "light_blue_stained_glass", "light_blue_stained_glass_alt", "lime_stained_glass", "orange_stained_glass", "black_stained_glass").addSub(BlockType.SIMPLE).addSub(BlockType.PANE).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).setTransparency(Transparency.TRANSPARENT).sound(BlockSoundGroup.GLASS);
+		teien.create("blue_stained_glass", "purple_stained_glass", "tinted_glass", "magenta_stained_glass", "light_blue_stained_glass", "light_blue_stained_glass_alt", "lime_stained_glass", "orange_stained_glass", "black_stained_glass").addSub(BlockType.SIMPLE).addSub(BlockType.PANE).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).setTransparency(Transparency.TRANSPARENT).sound(SoundType.GLASS);
 		//wool
-		teien.create(simpleList("", "_wool", "brown", "gray", "red", "cyan", "green", "yellow", "lime", "blue", "light_gray")).addSub(BlockType.SIMPLE).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).addSub(BlockType.ALL_SIDE_PANEL, ModelType.CARPET, SubBlock.WALL).setTransparency(Transparency.OPAQUE).addGroup("wool").sound(BlockSoundGroup.WOOL);
+		teien.create(simpleList("", "_wool", "brown", "gray", "red", "cyan", "green", "yellow", "lime", "blue", "light_gray")).addSub(BlockType.SIMPLE).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).addSub(BlockType.ALL_SIDE_PANEL, ModelType.CARPET, SubBlock.WALL).setTransparency(Transparency.OPAQUE).addGroup("wool").sound(SoundType.WOOL);
 		//door
 		teien.create("birch_door", "iron_door", "crimson_door").addSub(BlockType.DOOR).setTransparency(Transparency.OPAQUE);
 		teien.create("spruce_door", "oak_door").addSub(BlockType.DOOR).setTransparency(Transparency.CUTOUT);
@@ -70,7 +69,7 @@ public class GenericBlocks {
 		teien.create("dead_horn_coral_fan").addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).disableGen(true).setTransparency(Transparency.CUTOUT).notSolid();
 		teien.create("composter").addSub(BlockType.SIMPLE, ModelType.COMPOSTER);
 		teien.create("shulker_white").addSub(BlockType.OMNI_BLOCK).disableGen(true).setTransparency(Transparency.CUTOUT);
-		teien.create("ladder").addSub(BlockType.PILLAR, ModelType.LADDER, GenericBlockSet.HitBox.CARPET).setTransparency(Transparency.CUTOUT).disableGen(true).addTags(BlockTags.CLIMBABLE).sound(BlockSoundGroup.LADDER);
+		teien.create("ladder").addSub(BlockType.PILLAR, ModelType.LADDER, GenericBlockSet.HitBox.CARPET).setTransparency(Transparency.CUTOUT).disableGen(true).addTags(BlockTags.CLIMBABLE).sound(SoundType.LADDER);
 		teien.add("scaffolding", Transparency.CUTOUT, BlockType.SIMPLE).disableGen(true);
 		teien.create("oak_trapdoor", "iron_trapdoor", "birch_trapdoor", "spruce_trapdoor").addSub(BlockType.TRAPDOOR).setTransparency(Transparency.CUTOUT);
 		sets.add(teien);
@@ -195,7 +194,7 @@ public class GenericBlocks {
 		diams.create("computer_portable").addSub(BlockType.PILLAR, ModelType.SLAB, HitBox.FIXED_SLAB).togglable().setTransparency(Transparency.NOTFULL).disableGen(true).addGroup("computer");
 		diams.create(allColors("computer_big_")).addSub(BlockType.PILLAR).setTransparency(Transparency.NOTFULL).disableGen(true).addGroup("computer");
 		//atm
-		diams.create("atm").addSub(BlockType.PILLAR).setTransparency(Transparency.OPAQUE).disableGen(true).sound(BlockSoundGroup.METAL);
+		diams.create("atm").addSub(BlockType.PILLAR).setTransparency(Transparency.OPAQUE).disableGen(true).sound(SoundType.METAL);
 
 		diams.create("ladder_tall_foldable").addSub(BlockType.PILLAR).setTransparency(Transparency.NOTFULL).disableGen(true);
 		diams.create("paint_bucket_blue_red").addSub(BlockType.PILLAR, ModelType.PILLAR, HitBox.CARPET_FIXED).setTransparency(Transparency.CUTOUT).disableGen(true);
@@ -230,7 +229,7 @@ public class GenericBlocks {
 		diams.create(simpleList("book_horizontal_", "", "a", "b", "c", "d", "e")).addSub(BlockType.PILLAR, ModelType.PILLAR, HitBox.CARPET_FIXED).setTransparency(Transparency.CUTOUT).addGroup("book_horizontal").disableGen(true);
 		diams.create("cutting_board").addSub(BlockType.PILLAR, ModelType.PILLAR, HitBox.CARPET_FIXED).setTransparency(Transparency.CUTOUT).disableGen(true);
 		//ladders
-		diams.create("ladder_metal_up", "ladder_metal").addSub(BlockType.PILLAR, ModelType.LADDER, GenericBlockSet.HitBox.CARPET).setTransparency(Transparency.CUTOUT).addTags(BlockTags.CLIMBABLE).sound(BlockSoundGroup.LADDER).disableGen(true);
+		diams.create("ladder_metal_up", "ladder_metal").addSub(BlockType.PILLAR, ModelType.LADDER, GenericBlockSet.HitBox.CARPET).setTransparency(Transparency.CUTOUT).addTags(BlockTags.CLIMBABLE).sound(SoundType.LADDER).disableGen(true);
 		diams.create("glass_trapdoor", "broken_glass_trapdoor").addSub(BlockType.TRAPDOOR).setTransparency(Transparency.TRANSPARENT).disableGen(false);
 		//fences
 		diams.create("barrier_plastic").addSub(BlockType.CONNECTED_PILLAR).setTransparency(Transparency.NOTFULL).disableGen(true);
@@ -301,7 +300,7 @@ public class GenericBlocks {
 	static GenericBlockSet conquest = new GenericBlockSet("conquest");
 
 	static {
-		conquest.create("dark_green_sphagnum_moss", "elegant_sunburst_lichen", "maritime_sunburst_lichen", "wolf_lichen", "reindeer_lichen", "red_sphagnum_moss", "yellow_sphagnum_moss", "green_sphagnum_moss", "glow_lichen").addSub(BlockType.ALL_SIDE_PANEL).disableGen(false).sound(BlockSoundGroup.VINE).setTransparency(Transparency.CUTOUT).addGroup("lichen");
+		conquest.create("dark_green_sphagnum_moss", "elegant_sunburst_lichen", "maritime_sunburst_lichen", "wolf_lichen", "reindeer_lichen", "red_sphagnum_moss", "yellow_sphagnum_moss", "green_sphagnum_moss", "glow_lichen").addSub(BlockType.ALL_SIDE_PANEL).disableGen(false).sound(SoundType.VINE).setTransparency(Transparency.CUTOUT).addGroup("lichen");
 		sets.add(conquest);
 	}
 
@@ -318,7 +317,7 @@ public class GenericBlocks {
 		last_days.create("quartz_block").addSub(BlockType.SIMPLE).addSub(BlockType.OMNI_BLOCK, ModelType.SLAB, SubBlock.SLAB).addSub(BlockType.STAIRS).variant(16);
 		last_days.create("chiseled_quartz_block").addSub(BlockType.SIMPLE).addSub(BlockType.OMNI_BLOCK, ModelType.SLAB, SubBlock.SLAB).addSub(BlockType.STAIRS).variant(33);
 		last_days.create("smooth_quartz").addSub(BlockType.SIMPLE).addSub(BlockType.OMNI_BLOCK, ModelType.SLAB, SubBlock.SLAB).addSub(BlockType.STAIRS);
-		last_days.create("ladder").addSub(BlockType.PILLAR, ModelType.LADDER, GenericBlockSet.HitBox.CARPET).setTransparency(Transparency.CUTOUT).addTags(BlockTags.CLIMBABLE).sound(BlockSoundGroup.LADDER);
+		last_days.create("ladder").addSub(BlockType.PILLAR, ModelType.LADDER, GenericBlockSet.HitBox.CARPET).setTransparency(Transparency.CUTOUT).addTags(BlockTags.CLIMBABLE).sound(SoundType.LADDER);
 		last_days.create("oak_planks").addSub(BlockType.SIMPLE).addSub(BlockType.OMNI_BLOCK, ModelType.SLAB, SubBlock.SLAB).addSub(BlockType.STAIRS).addSub(BlockType.FENCE, ModelType.WALL).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET).variant(10);
 		last_days.create("oak_log").addSub(BlockType.SIMPLE, ModelType.PILLAR).addSub(BlockType.OMNI_BLOCK, ModelType.SLAB, SubBlock.SLAB).addSub(BlockType.STAIRS, ModelType.SIMPLE).addSub(BlockType.FENCE, ModelType.WALL).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, SubBlock.CARPET);
 		//BED

@@ -18,28 +18,26 @@ import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.player.Player;
 
 public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 
 	public static final String CHSHEET_ID = "character_sheet";
-	private final List<Pair<String, LayerDef[]>> layerBts = new ArrayList<>();
+	private final List<Tuple<String, LayerDef[]>> layerBts = new ArrayList<>();
 	private final boolean shouldShowOutifits;
-	private final Function<PlayerEntity, Map<String, Cloth>> equippedProvider;
+	private final Function<Player, Map<String, Cloth>> equippedProvider;
 
-	private Pair<String, LayerDef[]> currentLayer;
+	private Tuple<String, LayerDef[]> currentLayer;
 	private Map<String, Cloth> oldCloths;
 
 	private String lastSearch = "";
@@ -50,8 +48,8 @@ public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 		if(type == null || type.equals("default")) {
 			shouldShowOutifits = true;
 			layers = CharactersApi.clothing().getClothLayers();
-			layerBts.add(new Pair<>("all", layers.toArray(new LayerDef[0])));
-			layerBts.add(new Pair<>("current", layers.toArray(new LayerDef[0])));
+			layerBts.add(new Tuple<>("all", layers.toArray(new LayerDef[0])));
+			layerBts.add(new Tuple<>("current", layers.toArray(new LayerDef[0])));
 			equippedProvider = (p) -> ComponentManager.getPlayerDatas(p).getAppearence().getEquippedCloths();
 		} else {
 			shouldShowOutifits = false;
@@ -59,7 +57,7 @@ public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 			equippedProvider = (p) -> ComponentManager.getPlayerDatas(p).getAppearence().getEquippedLayers();
 		}
 		for(var l : layers) {
-			layerBts.add(new Pair<>(l.getId(), new LayerDef[]{l}));
+			layerBts.add(new Tuple<>(l.getId(), new LayerDef[]{l}));
 		}
 		currentLayer = layerBts.get(0);
 	}
@@ -71,10 +69,10 @@ public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 		oldCloths = equippedProvider.apply(player);
 		var equip = oldCloths.values().stream().filter(Objects::nonNull).toList();
 		List<Cloth> list;
-		if(currentLayer.getLeft().equals("current"))
+		if(currentLayer.getA().equals("current"))
 			list = equip;
 		else
-			list = CharactersApi.clothing().getAvailablesClothsCollectionForPlayer(MinecraftClient.getInstance().player, "all", currentLayer.getRight());
+			list = CharactersApi.clothing().getAvailablesClothsCollectionForPlayer(Minecraft.getInstance().player, "all", currentLayer.getB());
 		if(!filter.isEmpty())
 			list = list.stream().filter(v -> v.name().toLowerCase().contains(filter) || (!v.collection().equals("default") && v.collection().toLowerCase().contains(filter))).toList();
 		layout.clear();
@@ -84,7 +82,7 @@ public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 				var v = bt.getCloth();
 				if(oldCloths.containsValue(v)) {
 					dt.getAppearence().setCloth(v.layer().id, null);
-					CharactersApi.clothing().clientAskEquipCloth(new Identifier("null", "null"), v.layer().getId());
+					CharactersApi.clothing().clientAskEquipCloth(new ResourceLocation("null", "null"), v.layer().getId());
 				} else {
 					dt.getAppearence().setCloth(v.layer().id, v);
 					CharactersApi.clothing().clientAskEquipCloth(v.id(), v.layer().toString());
@@ -127,10 +125,10 @@ public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 		var sliderV = rootComponent.childById(SlimSliderComponent.class, "sliderV");
 		var player = playerComp.entity();
 		var dt = ComponentManager.getPlayerDatas(player);
-		dt.getAppearence().clonePlayerAppearance(MinecraftClient.getInstance().player);
+		dt.getAppearence().clonePlayerAppearance(Minecraft.getInstance().player);
 		loadCloths(wardLay, playerComp, "");
 		search.onChanged().subscribe(v -> loadCloths(wardLay, playerComp, v.toLowerCase()));
-		search.setPlaceholder(Text.translatable("gui." + GreenResurgence.ID + ".generic.search"));
+		search.setHint(net.minecraft.network.chat.Component.translatable("gui." + GreenResurgence.ID + ".generic.search"));
 		//this.setFocused(search);
 		wardLay.focusGained().subscribe(v -> {
 			this.setFocused(search);
@@ -150,13 +148,13 @@ public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 			c.surface(Surface.flat(0));
 		} else {
 			for(int i = 1; i <= 7; i++) {
-				var v = Text.translatable(CHSHEET_ID + ".wardrobe.outfitbt", i);
+				var v = net.minecraft.network.chat.Component.translatable(CHSHEET_ID + ".wardrobe.outfitbt", i);
 				final var i1 = i - 1;
 				if(i1 < outfits.size())
-					v = Text.literal(outfits.get(i1).getLeft());
-				var ar = new ArrayList<Text>();
+					v = net.minecraft.network.chat.Component.literal(outfits.get(i1).getA());
+				var ar = new ArrayList<net.minecraft.network.chat.Component>();
 				ar.add(v);
-				ar.add(Text.translatable(CHSHEET_ID + ".wardrobe.outfitbt.tooltip").formatted(Formatting.GRAY, Formatting.ITALIC));
+				ar.add(net.minecraft.network.chat.Component.translatable(CHSHEET_ID + ".wardrobe.outfitbt.tooltip").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
 				var bt = rootComponent.childById(RButtonComponent.class, "memory" + i);
 
 				bt.onPress(v1 -> {
@@ -173,19 +171,19 @@ public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 		}
 		if(flow != null) {
 			final List<RButtonComponent> bts = new ArrayList<>();
-			for(Pair<String, LayerDef[]> value : layerBts) {
-				var bt = new RButtonComponent(Text.empty(), (o) -> {
+			for(Tuple<String, LayerDef[]> value : layerBts) {
+				var bt = new RButtonComponent(net.minecraft.network.chat.Component.empty(), (o) -> {
 					for(var d : bts) {
 						d.activated(false);
 					}
 					o.activated(true);
 					currentLayer = value;
-					txt1.text(Text.translatable(GreenResurgence.ID + ".wardrobe.collection." + currentLayer.getLeft()));
+					txt1.text(net.minecraft.network.chat.Component.translatable(GreenResurgence.ID + ".wardrobe.collection." + currentLayer.getA()));
 					loadCloths(wardLay, playerComp, lastSearch);
 				});
-				if(value.getLeft().equals("all"))
+				if(value.getA().equals("all"))
 					bt.activated(true);
-				bt.icon(value.getLeft()).sizing(Sizing.fixed(20)).tooltip(Text.translatable(GreenResurgence.ID + ".wardrobe.layerbt." + value.getLeft())).margins(Insets.of(2, 0, 2, 0));
+				bt.icon(value.getA()).sizing(Sizing.fixed(20)).tooltip(net.minecraft.network.chat.Component.translatable(GreenResurgence.ID + ".wardrobe.layerbt." + value.getA())).margins(Insets.of(2, 0, 2, 0));
 				flow.child(bt);
 				bts.add(bt);
 
@@ -196,10 +194,10 @@ public class WardrobeGui extends BaseUIModelScreen<FlowLayout> {
 	}
 
 	private void createOutfitWindow(RButtonComponent bt, int index) {
-		MinecraftClient.getInstance().setScreen(new OutfitPopupGui(this, index, bt));
+		Minecraft.getInstance().setScreen(new OutfitPopupGui(this, index, bt));
 	}
 
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 }

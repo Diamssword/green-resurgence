@@ -4,40 +4,40 @@ import com.diamssword.greenresurgence.MItems;
 import com.diamssword.greenresurgence.containers.player.HoloStyle;
 import com.diamssword.greenresurgence.datagen.LangGenerator;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.BiConsumer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 public class HoloStyleFloppy extends Item {
 
-	private static final BiConsumer<Item, ItemGroup.Entries> generator = (i, e) -> {
+	private static final BiConsumer<Item, CreativeModeTab.Output> generator = (i, e) -> {
 		if(i instanceof HoloStyleEditableFloppy) {
-			e.add(new ItemStack(i));
+			e.accept(new ItemStack(i));
 		} else {
 			HoloStyles.getKeys().forEach(c -> {
 				var st = new ItemStack(i, 1);
-				st.getOrCreateNbt().putString("style", c);
-				e.add(st);
+				st.getOrCreateTag().putString("style", c);
+				e.accept(st);
 			});
 		}
 	};
 
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+	public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
 		var style = getHoloStyle(stack);
 		for(String key : HoloStyle.KEYS) {
 			var st = LangGenerator.autoLocalizeString(key.replace("Color", ""));
-			tooltip.add(Text.literal(st + ": ").append(Text.literal("#" + String.format("%08X", style.getFromKey(key).solid())).setStyle(Style.EMPTY.withColor(style.getFromKey(key).solid()))));
+			tooltip.add(Component.literal(st + ": ").append(Component.literal("#" + String.format("%08X", style.getFromKey(key).solid())).setStyle(Style.EMPTY.withColor(style.getFromKey(key).solid()))));
 		}
-		super.appendTooltip(stack, world, tooltip, context);
+		super.appendHoverText(stack, world, tooltip, context);
 	}
 
 	public HoloStyleFloppy() {
@@ -45,7 +45,7 @@ public class HoloStyleFloppy extends Item {
 	}
 
 	public HoloStyle getHoloStyle(ItemStack stack) {
-		var nbt = stack.getNbt();
+		var nbt = stack.getTag();
 		if(nbt != null && nbt.contains("style")) {
 			return HoloStyles.get(nbt.getString("style"));
 		}
@@ -53,21 +53,21 @@ public class HoloStyleFloppy extends Item {
 	}
 
 	@Override
-	public ItemStack getDefaultStack() {
-		var st = super.getDefaultStack();
+	public ItemStack getDefaultInstance() {
+		var st = super.getDefaultInstance();
 		var ls = HoloStyles.getKeys().stream().toList();
-		st.getOrCreateNbt().putString("style", ls.get((int) (Math.random() * ls.size())));
+		st.getOrCreateTag().putString("style", ls.get((int) (Math.random() * ls.size())));
 		return st;
 	}
 
 	@Override
-	public Text getName(ItemStack stack) {
-		var n = super.getTranslationKey(stack);
-		var nbt = stack.getNbt();
+	public Component getName(ItemStack stack) {
+		var n = super.getDescriptionId(stack);
+		var nbt = stack.getTag();
 		if(nbt != null && nbt.contains("style")) {
-			return Text.translatable(n, LangGenerator.autoLocalizeString(nbt.getString("style")));
+			return Component.translatable(n, LangGenerator.autoLocalizeString(nbt.getString("style")));
 		}
-		return Text.translatable(n, "");
+		return Component.translatable(n, "");
 
 	}
 

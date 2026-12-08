@@ -14,10 +14,9 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-
 import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
 public class FactionEditRoleGui extends BaseUIModelScreen<FlowLayout> implements IGuiPacketReceiver {
 
@@ -34,7 +33,7 @@ public class FactionEditRoleGui extends BaseUIModelScreen<FlowLayout> implements
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
@@ -48,7 +47,7 @@ public class FactionEditRoleGui extends BaseUIModelScreen<FlowLayout> implements
 		rootComponent.childById(ButtonComponent.class, "back").onPress(v -> Channels.MAIN.clientHandle().send(new GuildPackets.RequestGui("roles", id)));
 		rootComponent.childById(ButtonComponent.class, "confirm").onPress(v -> Channels.MAIN.clientHandle().send(new GuildPackets.PermEdit(id, this.perms)));
 		var name = rootComponent.childById(TextBoxComponent.class, "name");
-		name.setText(this.perms.getName());
+		name.setValue(this.perms.getName());
 		name.onChanged().subscribe(this.perms::setName);
 		var c = rootComponent.childById(FlowLayout.class, "list");
 		updateList(c);
@@ -60,13 +59,13 @@ public class FactionEditRoleGui extends BaseUIModelScreen<FlowLayout> implements
 			var l = new ClickableLayoutComponent(Sizing.fill(100), Sizing.fixed(20), FlowLayout.Algorithm.HORIZONTAL);
 			l.surface2(Surface.DARK_PANEL);
 
-			var c = Components.smallCheckbox(Text.literal(""));
+			var c = Components.smallCheckbox(Component.literal(""));
 			l.onPress(a -> c.checked(!c.checked()));
 			c.sizing(Sizing.fixed(15), Sizing.fixed(15));
 			c.onChanged().subscribe(v -> this.perms.setPerm(n, v));
 			l.child(c.checked(this.perms.isAllowed(n)));
 			l.gap(2).padding(Insets.horizontal(4));
-			l.child(Components.label(Text.literal(n.toString())).horizontalTextAlignment(HorizontalAlignment.CENTER).horizontalSizing(Sizing.fill(100)));
+			l.child(Components.label(Component.literal(n.toString())).horizontalTextAlignment(HorizontalAlignment.CENTER).horizontalSizing(Sizing.fill(100)));
 			l.surface(Surface.PANEL);
 			l.alignment(HorizontalAlignment.LEFT, VerticalAlignment.CENTER);
 			parent.child(l);
@@ -75,7 +74,7 @@ public class FactionEditRoleGui extends BaseUIModelScreen<FlowLayout> implements
 
 
 	@Override
-	public void receiveGuiPacket(PlayerEntity player, GuiPackets.GuiTileValue msg) {
+	public void receiveGuiPacket(Player player, GuiPackets.GuiTileValue msg) {
 		if(msg.key().startsWith("err"))
 			System.err.println(msg.asText());
 		else

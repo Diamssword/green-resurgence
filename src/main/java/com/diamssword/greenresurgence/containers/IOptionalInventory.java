@@ -1,8 +1,8 @@
 package com.diamssword.greenresurgence.containers;
 
-import net.minecraft.entity.RideableInventory;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.HasCustomInventoryScreen;
+import net.minecraft.world.entity.player.Player;
 
-public interface IOptionalInventory extends RideableInventory {
-	public boolean hasInventory(PlayerEntity player);
+public interface IOptionalInventory extends HasCustomInventoryScreen {
+	public boolean hasInventory(Player player);
 }

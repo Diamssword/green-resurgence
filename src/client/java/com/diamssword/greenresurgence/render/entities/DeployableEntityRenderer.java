@@ -2,33 +2,33 @@ package com.diamssword.greenresurgence.render.entities;
 
 import com.diamssword.greenresurgence.entities.deployable.DeployableEntity;
 import com.diamssword.greenresurgence.render.deployables.DeployableRenders;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.texture.SpriteAtlasTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.ResourceLocation;
 
 public class DeployableEntityRenderer extends EntityRenderer<DeployableEntity> {
 
-	public DeployableEntityRenderer(EntityRendererFactory.Context ctx) {
+	public DeployableEntityRenderer(EntityRendererProvider.Context ctx) {
 		super(ctx);
 	}
 
 	@Override
-	public void render(DeployableEntity entity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i) {
+	public void render(DeployableEntity entity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i) {
 		var dep = entity.getDeployable();
 		if(dep != null) {
-			matrixStack.push();
+			matrixStack.pushPose();
 			DeployableRenders.getRenderer(dep.id).render(dep, f, g, matrixStack, vertexConsumerProvider, i);
-			matrixStack.pop();
+			matrixStack.popPose();
 		}
 
 		super.render(entity, f, g, matrixStack, vertexConsumerProvider, i);
 	}
 
 	@Override
-	public Identifier getTexture(DeployableEntity entity) {
-		return SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE;
+	public ResourceLocation getTextureLocation(DeployableEntity entity) {
+		return TextureAtlas.LOCATION_BLOCKS;
 	}
 }

@@ -9,15 +9,15 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonParseException;
 import com.mojang.logging.LogUtils;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.block.Block;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.resource.ResourceManager;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.JsonHelper;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.world.level.block.Block;
 import org.slf4j.Logger;
 
 import java.io.BufferedReader;
@@ -46,29 +46,29 @@ public class LootablesReloader implements SimpleSynchronousResourceReloadListene
 	}
 
 	@Override
-	public Identifier getFabricId() {
+	public ResourceLocation getFabricId() {
 		return GreenResurgence.asRessource("lootables");
 	}
 
 	@Override
-	public void reload(ResourceManager manager) {
+	public void onResourceManagerReload(ResourceManager manager) {
 		lootables = new HashMap<>();
 		var id = GreenResurgence.asRessource("lootables.json");
-		var files = manager.getAllResources(id);
+		var files = manager.getResourceStack(id);
 		files.forEach(file -> {
 			try {
-				BufferedReader reader = file.getReader();
+				BufferedReader reader = file.openAsReader();
 				try {
-					JsonArray jsonElement = JsonHelper.deserialize(GSON, reader, JsonArray.class);
+					JsonArray jsonElement = GsonHelper.fromJson(GSON, reader, JsonArray.class);
 					jsonElement.forEach(v -> {
 						var ob = v.getAsJsonObject();
 						if(ob.has("block")) {
 							try {
-								Lootable table = new Lootable(new Identifier(ob.get("block").getAsString()), new Identifier(ob.get("empty").getAsString()));
+								Lootable table = new Lootable(new ResourceLocation(ob.get("block").getAsString()), new ResourceLocation(ob.get("empty").getAsString()));
 								if(ob.has("tables")) {
 									var tables = ob.get("tables").getAsJsonObject();
 									tables.keySet().forEach(k -> {
-										table.addTool(GreenResurgence.asRessource("lootable/tools/" + k), new Identifier(tables.get(k).getAsString()));
+										table.addTool(GreenResurgence.asRessource("lootable/tools/" + k), new ResourceLocation(tables.get(k).getAsString()));
 									});
 								}
 								if(ob.has("requirements")) {
@@ -84,7 +84,7 @@ public class LootablesReloader implements SimpleSynchronousResourceReloadListene
 									});
 								}
 								if(ob.has("connected")) {
-									table.setConnected(new Identifier(ob.get("connected").getAsString()));
+									table.setConnected(new ResourceLocation(ob.get("connected").getAsString()));
 								}
 								lootables.put(table.getBlock(), table);
 							} catch(Exception e) {
@@ -111,25 +111,25 @@ public class LootablesReloader implements SimpleSynchronousResourceReloadListene
 		}
 	}
 
-	public static void serializer(PacketByteBuf write, LootablesReloader val) {
-		NbtList list = new NbtList();
+	public static void serializer(FriendlyByteBuf write, LootablesReloader val) {
+		ListTag list = new ListTag();
 
 		val.lootables.forEach((u, v) -> {
 			list.add(v.toNBT());
 		});
-		var comp = new NbtCompound();
+		var comp = new CompoundTag();
 		comp.put("list", list);
 		write.writeNbt(comp);
 	}
 
-	public static LootablesReloader unserializer(PacketByteBuf read) {
+	public static LootablesReloader unserializer(FriendlyByteBuf read) {
 
 		LootablesReloader loader = new LootablesReloader();
 		var comp = read.readNbt();
-		var list = comp.getList("list", NbtElement.COMPOUND_TYPE);
+		var list = comp.getList("list", Tag.TAG_COMPOUND);
 		list.forEach(el -> {
 			try {
-				var t = Lootable.fromNBT((NbtCompound) el);
+				var t = Lootable.fromNBT((CompoundTag) el);
 				loader.lootables.put(t.getBlock(), t);
 			} catch(Exception e) {
 				LOGGER.error("Couldn't parse packet data for lootable: {}", el, e);

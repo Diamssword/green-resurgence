@@ -2,68 +2,70 @@ package com.diamssword.greenresurgence.render.cosmetics;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.model.*;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.Arm;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 
 @Environment(EnvType.CLIENT)
-public class ClothingModel<T extends LivingEntity> extends BipedEntityModel<T> {
+public class ClothingModel<T extends LivingEntity> extends HumanoidModel<T> {
     private final boolean thinArms;
 
     public ClothingModel( boolean thinArms,int layer,boolean altTexture) {
-        super(getTexturedModelData(new Dilation(0.04f+(layer*0.04f)),thinArms,altTexture).createModel(), RenderLayer::getEntityTranslucent);
+        super(getTexturedModelData(new CubeDeformation(0.04f+(layer*0.04f)),thinArms,altTexture).bakeRoot(), RenderType::entityTranslucent);
         this.thinArms = thinArms;
 
         this.hat.visible=false;
     }
 
-    public static TexturedModelData getTexturedModelData(Dilation dilation, boolean slim,boolean altTexture) {
-        ModelData modelData = new ModelData();
-        ModelPartData modelPartData = modelData.getRoot();
-        modelPartData.addChild("head", ModelPartBuilder.create().uv(altTexture?32:0, 0).cuboid(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, dilation), ModelTransform.pivot(0.0F, 0.0F , 0.0F));
-        modelPartData.addChild("hat", ModelPartBuilder.create().uv(32, 0).cuboid(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, dilation.add(0.5F)), ModelTransform.pivot(0.0F, 0.0F, 0.0F));
-        modelPartData.addChild("body", ModelPartBuilder.create().uv(16, altTexture?32:16).cuboid(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, dilation), ModelTransform.pivot(0.0F, 0.0F, 0.0F));
-        modelPartData.addChild("right_leg", ModelPartBuilder.create().uv(0, altTexture?32:16).cuboid(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, dilation), ModelTransform.pivot(-1.9F, 12.0F, 0.0F));
-        modelPartData.addChild("left_leg", ModelPartBuilder.create().uv(altTexture?0:16, 48).cuboid(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, dilation), ModelTransform.pivot(1.9F, 12.0F, 0.0F));
+    public static LayerDefinition getTexturedModelData(CubeDeformation dilation, boolean slim,boolean altTexture) {
+        MeshDefinition modelData = new MeshDefinition();
+        PartDefinition modelPartData = modelData.getRoot();
+        modelPartData.addOrReplaceChild("head", CubeListBuilder.create().texOffs(altTexture?32:0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, dilation), PartPose.offset(0.0F, 0.0F , 0.0F));
+        modelPartData.addOrReplaceChild("hat", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, dilation.extend(0.5F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+        modelPartData.addOrReplaceChild("body", CubeListBuilder.create().texOffs(16, altTexture?32:16).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, dilation), PartPose.offset(0.0F, 0.0F, 0.0F));
+        modelPartData.addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(0, altTexture?32:16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, dilation), PartPose.offset(-1.9F, 12.0F, 0.0F));
+        modelPartData.addOrReplaceChild("left_leg", CubeListBuilder.create().texOffs(altTexture?0:16, 48).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, dilation), PartPose.offset(1.9F, 12.0F, 0.0F));
         var dil=dilation;
-            dil=dil.add(slim?-0.25f:0.15f,0,0);
-            modelPartData.addChild("left_arm", ModelPartBuilder.create().uv(altTexture?48:32, 48).cuboid(-1.0f+(slim?-0.2f:0), -2.0F, -2.0F, 3.5F, 12.0F, 4.0F, dil), ModelTransform.pivot(5.0F, 2.5F, 0.0F));
-            modelPartData.addChild("right_arm", ModelPartBuilder.create().uv(40, altTexture?32:16).cuboid(-2.5f-(slim?-0.2f:0.15f), -2.0F, -2.0F, 3.5F, 12.0F, 4.0F, dil), ModelTransform.pivot(-5.0F, 2.5F, 0.0F));
+            dil=dil.extend(slim?-0.25f:0.15f,0,0);
+            modelPartData.addOrReplaceChild("left_arm", CubeListBuilder.create().texOffs(altTexture?48:32, 48).addBox(-1.0f+(slim?-0.2f:0), -2.0F, -2.0F, 3.5F, 12.0F, 4.0F, dil), PartPose.offset(5.0F, 2.5F, 0.0F));
+            modelPartData.addOrReplaceChild("right_arm", CubeListBuilder.create().texOffs(40, altTexture?32:16).addBox(-2.5f-(slim?-0.2f:0.15f), -2.0F, -2.0F, 3.5F, 12.0F, 4.0F, dil), PartPose.offset(-5.0F, 2.5F, 0.0F));
 
-        return TexturedModelData.of(modelData,64,64);
+        return LayerDefinition.create(modelData,64,64);
     }
 
-    protected Iterable<ModelPart> getBodyParts() {
-        return Iterables.concat(super.getBodyParts());
+    protected Iterable<ModelPart> bodyParts() {
+        return Iterables.concat(super.bodyParts());
     }
-    public void setAngles(T livingEntity, float f, float g, float h, float i, float j) {
-        super.setAngles(livingEntity, f, g, h, i, j);
+    public void setupAnim(T livingEntity, float f, float g, float h, float i, float j) {
+        super.setupAnim(livingEntity, f, g, h, i, j);
     }
 
-    public void setVisible(boolean visible) {
-        super.setVisible(visible);
+    public void setAllVisible(boolean visible) {
+        super.setAllVisible(visible);
         this.hat.visible=false;
     }
 
-    public void setArmAngle(Arm arm, MatrixStack matrices) {
+    public void translateToHand(HumanoidArm arm, PoseStack matrices) {
         ModelPart modelPart = this.getArm(arm);
         if (this.thinArms) {
-            float f = 0.5F * (float)(arm == Arm.RIGHT ? 1 : -1);
-            modelPart.pivotX += f;
-            modelPart.rotate(matrices);
-            modelPart.pivotX -= f;
+            float f = 0.5F * (float)(arm == HumanoidArm.RIGHT ? 1 : -1);
+            modelPart.x += f;
+            modelPart.translateAndRotate(matrices);
+            modelPart.x -= f;
         } else {
-            modelPart.rotate(matrices);
+            modelPart.translateAndRotate(matrices);
         }
 
     }

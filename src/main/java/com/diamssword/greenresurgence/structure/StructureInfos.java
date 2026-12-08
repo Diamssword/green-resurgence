@@ -4,26 +4,25 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.items.helpers.IStructureProvider;
 import com.diamssword.greenresurgence.network.Channels;
 import com.diamssword.greenresurgence.network.StructureSizePacket;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3i;
-
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class StructureInfos {
-	public final static Identifier PLACER_ENTRY = new Identifier("build:placer_entry");
-	private static Map<Identifier, Map<Direction, StructureInfo>> clientCache = new HashMap<>();
+	public final static ResourceLocation PLACER_ENTRY = new ResourceLocation("build:placer_entry");
+	private static Map<ResourceLocation, Map<Direction, StructureInfo>> clientCache = new HashMap<>();
 
 	public static void clearCache() {
 		GreenResurgence.LOGGER.info("Clearing the client StructureInfos Cache.");
 		clientCache.clear();
 	}
 
-	public static StructureInfo getInfos(Identifier structure, Direction dir, IStructureProvider.StructureType type) {
+	public static StructureInfo getInfos(ResourceLocation structure, Direction dir, IStructureProvider.StructureType type) {
 		if(clientCache.containsKey(structure)) {
 			StructureInfo inf = clientCache.get(structure).get(dir);
 
@@ -33,7 +32,7 @@ public class StructureInfos {
 		Map<Direction, StructureInfo> m = clientCache.getOrDefault(structure, new HashMap<>());
 
 		Channels.MAIN.clientHandle().send(new StructureSizePacket.StructureRequest(structure, dir, type));
-		m.put(dir, new StructureInfo(BlockPos.ORIGIN, new Vec3i(0, 0, 0), new HashMap<>()));
+		m.put(dir, new StructureInfo(BlockPos.ZERO, new Vec3i(0, 0, 0), new HashMap<>()));
 		clientCache.put(structure, m);
 		return getInfos(structure, dir, type);
 	}
@@ -62,22 +61,22 @@ public class StructureInfos {
 		return new int[]{-1, -1};
 	}
 
-	public static BlockRotation getRotation(Direction facing) {
+	public static Rotation getRotation(Direction facing) {
 		switch(facing) {
 			case DOWN, NORTH, UP -> {
-				return BlockRotation.CLOCKWISE_180;
+				return Rotation.CLOCKWISE_180;
 			}
 			case SOUTH -> {
-				return BlockRotation.NONE;
+				return Rotation.NONE;
 			}
 			case WEST -> {
-				return BlockRotation.CLOCKWISE_90;
+				return Rotation.CLOCKWISE_90;
 			}
 			case EAST -> {
-				return BlockRotation.COUNTERCLOCKWISE_90;
+				return Rotation.COUNTERCLOCKWISE_90;
 			}
 		}
-		return BlockRotation.NONE;
+		return Rotation.NONE;
 	}
 
 	public static record StructureInfo(BlockPos offset, Vec3i size, Map<BlockPos, BlockState> blocks) {}

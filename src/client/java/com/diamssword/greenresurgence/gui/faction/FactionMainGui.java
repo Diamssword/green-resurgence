@@ -21,7 +21,7 @@ public class FactionMainGui extends BaseUIModelScreen<FlowLayout> {
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 

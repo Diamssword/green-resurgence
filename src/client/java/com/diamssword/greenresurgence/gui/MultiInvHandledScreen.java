@@ -8,6 +8,7 @@ import com.diamssword.greenresurgence.gui.components.InventoryComponent;
 import com.diamssword.greenresurgence.systems.crafting.UniversalResource;
 import com.google.common.collect.Sets;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.datafixers.util.Pair;
 import io.wispforest.owo.Owo;
@@ -25,22 +26,20 @@ import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.util.UIErrorToast;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.ScreenHandlerProvider;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -51,7 +50,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Environment(value = EnvType.CLIENT)
-public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHandler<?>, R extends ParentComponent> extends Screen implements ScreenHandlerProvider<T> {
+public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHandler<?>, R extends ParentComponent> extends Screen implements MenuAccess<T> {
 	protected int backgroundWidth = 176;
 	protected int backgroundHeight = 166;
 	protected final T handler;
@@ -92,7 +91,7 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	protected final UIModel model;
 	protected final Class<R> rootComponentClass;
 
-	protected final @Nullable Identifier modelId;
+	protected final @Nullable ResourceLocation modelId;
 	/**
 	 * The UI adapter of this screen. This handles
 	 * all user input as well as setting up GL state for rendering
@@ -110,7 +109,7 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	private boolean enableInspector;
 
 	public MultiInvHandledScreen(T handler, Class<R> rootComponentClass, BaseUIModelScreen.DataSource source) {
-		super(Text.literal(""));
+		super(net.minecraft.network.chat.Component.literal(""));
 		this.handler = handler;
 		this.cancelNextRelease = true;
 		var providedModel = source.get();
@@ -130,7 +129,7 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 		});
 	}
 
-	protected MultiInvHandledScreen(T handler, Class<R> rootComponentClass, Identifier modelId) {
+	protected MultiInvHandledScreen(T handler, Class<R> rootComponentClass, ResourceLocation modelId) {
 		this(handler, rootComponentClass, BaseUIModelScreen.DataSource.asset(modelId));
 	}
 
@@ -146,7 +145,7 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 		if(this.uiAdapter != null) {
 			// If it was, only resize the adapter instead of recreating it - this preserves UI state
 			// Re-add it as a child to circumvent vanilla clearing them
-			this.addDrawableChild(this.uiAdapter);
+			this.addRenderableWidget(this.uiAdapter);
 			if(this.uiAdapter.rootComponent instanceof BaseParentComponent r && this.handler.isReady())
 				findInvComps(r);
 			this.uiAdapter.moveAndResize(0, 0, this.width, this.height);
@@ -215,17 +214,17 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 
 	}
 
-	protected void drawSlots(DrawContext context, int mouseX, int mouseY, float delta) {
+	protected void drawSlots(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		for(String id : invsComps.keySet()) {
 			List<Slot> slots = this.handler.getSlotForInventory(id);
 			for(Slot slot : slots) {
-				if(slot.isEnabled()) {
+				if(slot.isActive()) {
 					this.drawSlot(context, slot, id);
 				}
-				if(!this.isPointOverSlot(slot, mouseX, mouseY) || !slot.isEnabled()) continue;
+				if(!this.isPointOverSlot(slot, mouseX, mouseY) || !slot.isActive()) continue;
 				this.focusedSlot = slot;
 				var pos = getSlotPosition(slot, id);
-				if(!this.focusedSlot.canBeHighlighted()) continue;
+				if(!this.focusedSlot.isHighlightable()) continue;
 				MultiInvHandledScreen.drawSlotHighlight(context, pos.getFirst(), pos.getSecond(), 0);
 			}
 
@@ -233,25 +232,25 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	}
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		if(this.invalid) {
-			this.close();
+			this.onClose();
 			return;
 		}
 		var context1 = OwoUIDrawContext.of(context);
 		if(this.uiAdapter.enableInspector) {
-			context1.getMatrices().translate(0, 0, 500);
+			context1.pose().translate(0, 0, 500);
 			int i = 0;
 			for(String id : invsComps.keySet()) {
 				List<Slot> slots = this.handler.getSlotForInventory(id);
 				for(Slot slot : slots) {
-					if(slot.isEnabled()) {
+					if(slot.isActive()) {
 						var pos = getSlotPosition(slot, id);
-						context1.drawText(Text.literal("H:" + i),
+						context1.drawText(net.minecraft.network.chat.Component.literal("H:" + i),
 								this.x + pos.getFirst() + 15, this.y + pos.getSecond() + 9, .5f, 0x0096FF,
 								OwoUIDrawContext.TextAnchor.BOTTOM_RIGHT
 						);
-						context1.drawText(Text.literal("I:" + slot.getIndex()),
+						context1.drawText(net.minecraft.network.chat.Component.literal("I:" + slot.getContainerSlot()),
 								this.x + pos.getFirst() + 15, this.y + pos.getSecond() + 15, .5f, 0x5800FF,
 								OwoUIDrawContext.TextAnchor.BOTTOM_RIGHT
 						);
@@ -260,7 +259,7 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 				}
 
 			}
-			context.getMatrices().translate(0, 0, -500);
+			context.pose().translate(0, 0, -500);
 		}
 		ItemStack itemStack;
 		int l;
@@ -268,28 +267,28 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 		int j = this.y;
 		this.drawBackground(context, delta, mouseX, mouseY);
 		RenderSystem.disableDepthTest();
-		context.draw();
+		context.flush();
 		uiAdapter.render(context, mouseX, mouseY, delta);
 		//super.render(context, mouseX, mouseY, delta);
-		context.draw();
-		context.getMatrices().push();
-		context.getMatrices().translate(i, j, 0.0f);
+		context.flush();
+		context.pose().pushPose();
+		context.pose().translate(i, j, 0.0f);
 		this.focusedSlot = null;
 		drawSlots(context, mouseX, mouseY, delta);
 		this.drawForeground(context, mouseX, mouseY);
-		itemStack = this.touchDragStack.isEmpty() ? this.handler.getCursorStack() : this.touchDragStack;
+		itemStack = this.touchDragStack.isEmpty() ? this.handler.getCarried() : this.touchDragStack;
 		if(!itemStack.isEmpty()) {
 			l = this.touchDragStack.isEmpty() ? 8 : 16;
 			String string = null;
 			if(!this.touchDragStack.isEmpty() && this.touchIsRightClickDrag) {
-				itemStack = itemStack.copyWithCount(MathHelper.ceil((float) itemStack.getCount() / 2.0f));
+				itemStack = itemStack.copyWithCount(Mth.ceil((float) itemStack.getCount() / 2.0f));
 			} else if(this.cursorDragging && this.cursorDragSlots.size() > 1 && (itemStack = itemStack.copyWithCount(this.draggedStackRemainder)).isEmpty()) {
-				string = Formatting.YELLOW + "0";
+				string = ChatFormatting.YELLOW + "0";
 			}
 			this.drawItem(context, itemStack, mouseX - i - 8, mouseY - j - l, string);
 		}
 		if(!this.touchDropReturningStack.isEmpty()) {
-			float f = (float) (Util.getMeasuringTimeMs() - this.touchDropTime) / 100.0f;
+			float f = (float) (Util.getMillis() - this.touchDropTime) / 100.0f;
 			if(f >= 1.0f) {
 				f = 1.0f;
 				this.touchDropReturningStack = ItemStack.EMPTY;
@@ -300,16 +299,16 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 			int p = this.touchDropY + (int) ((float) m * f);
 			this.drawItem(context, this.touchDropReturningStack, o, p, null);
 		}
-		context.getMatrices().pop();
+		context.pose().popPose();
 		RenderSystem.enableDepthTest();
 		if(this.enableInspector) {
-			context.getMatrices().translate(0, 0, 1000);
+			context.pose().translate(0, 0, 1000);
 			context1.drawInspector(this.uiAdapter.rootComponent, mouseX, mouseY, !this.globalInspector);
-			context.getMatrices().translate(0, 0, -1000);
+			context.pose().translate(0, 0, -1000);
 		}
 		this.drawMouseoverTooltip(context, mouseX, mouseY);
 		if(this.uiAdapter != null && this.uiAdapter.rootComponent != null) {
-			this.uiAdapter.rootComponent.drawTooltip(context1, mouseX, mouseY, MinecraftClient.getInstance().getLastFrameDuration(), delta);
+			this.uiAdapter.rootComponent.drawTooltip(context1, mouseX, mouseY, Minecraft.getInstance().getDeltaFrameTime(), delta);
 		}
 	}
 
@@ -321,22 +320,22 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 		}
 
 		@Override
-		public void render(DrawContext context, int mouseX, int mouseY, float partialTicks) {
+		public void render(GuiGraphics context, int mouseX, int mouseY, float partialTicks) {
 			if(!(context instanceof OwoUIDrawContext)) context = OwoUIDrawContext.of(context);
 			var owoContext = (OwoUIDrawContext) context;
 			try {
 
 				if(this.captureFrame) RenderDoc.startFrameCapture();
 
-				final var delta = MinecraftClient.getInstance().getLastFrameDuration();
-				final var window = MinecraftClient.getInstance().getWindow();
+				final var delta = Minecraft.getInstance().getDeltaFrameTime();
+				final var window = Minecraft.getInstance().getWindow();
 
 				this.rootComponent.update(delta, mouseX, mouseY);
 
 				RenderSystem.enableDepthTest();
 				GlStateManager._enableScissorTest();
 
-				GlStateManager._scissorBox(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
+				GlStateManager._scissorBox(0, 0, window.getWidth(), window.getHeight());
 				this.rootComponent.draw(owoContext, mouseX, mouseY, partialTicks, delta);
 
 				GlStateManager._disableScissorTest();
@@ -350,9 +349,9 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 				}
 
 				if(this.enableInspector) {
-					context.getMatrices().translate(0, 0, this.inspectorZOffset);
+					context.pose().translate(0, 0, this.inspectorZOffset);
 					owoContext.drawInspector(this.rootComponent, mouseX, mouseY, !this.globalInspector);
-					context.getMatrices().translate(0, 0, -this.inspectorZOffset);
+					context.pose().translate(0, 0, -this.inspectorZOffset);
 				}
 
 				if(this.captureFrame) RenderDoc.endFrameCapture();
@@ -362,46 +361,46 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 		}
 	}
 
-	public static void drawSlotHighlight(DrawContext context, int x, int y, int z) {
-		context.fillGradient(RenderLayer.getGuiOverlay(), x, y, x + 16, y + 16, -2130706433, -2130706433, z);
+	public static void drawSlotHighlight(GuiGraphics context, int x, int y, int z) {
+		context.fillGradient(RenderType.guiOverlay(), x, y, x + 16, y + 16, -2130706433, -2130706433, z);
 	}
 
-	protected void drawMouseoverTooltip(DrawContext context, int x, int y) {
-		if(this.handler.getCursorStack().isEmpty() && this.focusedSlot != null && this.focusedSlot.hasStack()) {
-			ItemStack itemStack = this.focusedSlot.getStack();
-			context.drawTooltip(this.textRenderer, this.getTooltipFromItem(itemStack), itemStack.getTooltipData(), x, y);
+	protected void drawMouseoverTooltip(GuiGraphics context, int x, int y) {
+		if(this.handler.getCarried().isEmpty() && this.focusedSlot != null && this.focusedSlot.hasItem()) {
+			ItemStack itemStack = this.focusedSlot.getItem();
+			context.renderTooltip(this.font, this.getTooltipFromItem(itemStack), itemStack.getTooltipImage(), x, y);
 		}
 	}
 
-	protected List<Text> getTooltipFromItem(ItemStack stack) {
-		return MultiInvHandledScreen.getTooltipFromItem(this.client, stack);
+	protected List<net.minecraft.network.chat.Component> getTooltipFromItem(ItemStack stack) {
+		return MultiInvHandledScreen.getTooltipFromItem(this.minecraft, stack);
 	}
 
-	private void drawItem(DrawContext context, ItemStack stack, int x, int y, String amountText) {
-		context.getMatrices().push();
-		context.getMatrices().translate(0.0f, 0.0f, 232.0f);
-		context.drawItem(stack, x, y);
+	private void drawItem(GuiGraphics context, ItemStack stack, int x, int y, String amountText) {
+		context.pose().pushPose();
+		context.pose().translate(0.0f, 0.0f, 232.0f);
+		context.renderItem(stack, x, y);
 		if(amountText != null)
-			context.drawItemInSlot(this.textRenderer, stack, x, y - (this.touchDragStack.isEmpty() ? 0 : 8), amountText);
+			context.renderItemDecorations(this.font, stack, x, y - (this.touchDragStack.isEmpty() ? 0 : 8), amountText);
 		else if(!stack.isEmpty() && stack.getCount() > 1)
 			RessourceGuiHelper.drawRessourceExtra(context, UniversalResource.fromItemOpti(stack), x, y, 0, 16777215);
-		context.getMatrices().pop();
+		context.pose().popPose();
 	}
 
-	protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
+	protected void drawForeground(GuiGraphics context, int mouseX, int mouseY) {
 
 	}
 
-	protected abstract void drawBackground(DrawContext ctx, float delta, int mouseX, int mouseY);
+	protected abstract void drawBackground(GuiGraphics ctx, float delta, int mouseX, int mouseY);
 
-	protected void drawSlot(DrawContext context, Slot slot, String inventory) {
+	protected void drawSlot(GuiGraphics context, Slot slot, String inventory) {
 
 		Pair pair;
 		var pos = getSlotPosition(slot, inventory);
-		ItemStack itemStack = slot.getStack();
+		ItemStack itemStack = slot.getItem();
 		boolean bl = false;
 		boolean bl2 = slot == this.touchDragSlotStart && !this.touchDragStack.isEmpty() && !this.touchIsRightClickDrag;
-		ItemStack itemStack2 = this.handler.getCursorStack();
+		ItemStack itemStack2 = this.handler.getCarried();
 		String string = null;
 		if(slot == this.touchDragSlotStart && !this.touchDragStack.isEmpty() && this.touchIsRightClickDrag && !itemStack.isEmpty()) {
 			itemStack = itemStack.copyWithCount(itemStack.getCount() / 2);
@@ -409,14 +408,14 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 			if(this.cursorDragSlots.size() == 1) {
 				return;
 			}
-			if(ScreenHandler.canInsertItemIntoSlot(slot, itemStack2, true) && this.handler.canInsertIntoSlot(slot)) {
+			if(AbstractContainerMenu.canItemQuickReplace(slot, itemStack2, true) && this.handler.canTakeItemForPickAll(itemStack2, slot)) {
 				bl = true;
-				int k = Math.min(itemStack2.getMaxCount(), slot.getMaxItemCount(itemStack2));
-				int l = slot.getStack().isEmpty() ? 0 : slot.getStack().getCount();
-				int m = ScreenHandler.calculateStackSize(this.cursorDragSlots, this.heldButtonType, itemStack2) + l;
+				int k = Math.min(itemStack2.getMaxStackSize(), slot.getMaxStackSize(itemStack2));
+				int l = slot.getItem().isEmpty() ? 0 : slot.getItem().getCount();
+				int m = AbstractContainerMenu.getQuickCraftPlaceCount(this.cursorDragSlots, this.heldButtonType, itemStack2) + l;
 				if(m > k) {
 					m = k;
-					string = Formatting.YELLOW.toString() + k;
+					string = ChatFormatting.YELLOW.toString() + k;
 				}
 				itemStack = itemStack2.copyWithCount(m);
 			} else {
@@ -424,12 +423,12 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 				this.calculateOffset();
 			}
 		}
-		context.getMatrices().push();
-		context.getMatrices().translate(0.0f, 0.0f, 100.0f);
-		if(itemStack.isEmpty() && slot.isEnabled() && (pair = slot.getBackgroundSprite()) != null) {
-			Sprite sprite = this.client.getSpriteAtlas((Identifier) pair.getFirst()).apply((Identifier) pair.getSecond());
+		context.pose().pushPose();
+		context.pose().translate(0.0f, 0.0f, 100.0f);
+		if(itemStack.isEmpty() && slot.isActive() && (pair = slot.getNoItemIcon()) != null) {
+			TextureAtlasSprite sprite = this.minecraft.getTextureAtlas((ResourceLocation) pair.getFirst()).apply((ResourceLocation) pair.getSecond());
 
-			context.drawSprite(pos.getFirst(), pos.getSecond(), 0, 16, 16, sprite);
+			context.blit(pos.getFirst(), pos.getSecond(), 0, 16, 16, sprite);
 			bl2 = true;
 		}
 		drawSlotExtra(context, pos.getFirst(), pos.getSecond(), slot, inventory);
@@ -437,37 +436,37 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 			if(bl) {
 				context.fill(pos.getFirst(), pos.getSecond(), pos.getFirst() + 16, pos.getSecond() + 16, -2130706433);
 			}
-			context.drawItem(itemStack, pos.getFirst(), pos.getSecond(), pos.getFirst() + pos.getSecond() * this.backgroundWidth);
-			context.getMatrices().push();
-			if(string != null || itemStack.isItemBarVisible())
-				context.drawItemInSlot(this.textRenderer, itemStack, pos.getFirst(), pos.getSecond(), string);
+			context.renderItem(itemStack, pos.getFirst(), pos.getSecond(), pos.getFirst() + pos.getSecond() * this.backgroundWidth);
+			context.pose().pushPose();
+			if(string != null || itemStack.isBarVisible())
+				context.renderItemDecorations(this.font, itemStack, pos.getFirst(), pos.getSecond(), string);
 			else if(!itemStack.isEmpty() && itemStack.getCount() > 1)
 				RessourceGuiHelper.drawRessourceExtra(context, UniversalResource.fromItemOpti(itemStack), pos.getFirst(), pos.getSecond(), 0, 16777215);
 			context.pop();
 		}
-		context.getMatrices().pop();
+		context.pose().popPose();
 	}
 
 
-	protected void drawSlotExtra(DrawContext ctx, int x, int y, Slot slot, String inventory) {
+	protected void drawSlotExtra(GuiGraphics ctx, int x, int y, Slot slot, String inventory) {
 
 	}
 
 	protected void calculateOffset() {
-		ItemStack itemStack = this.handler.getCursorStack();
+		ItemStack itemStack = this.handler.getCarried();
 		if(itemStack.isEmpty() || !this.cursorDragging) {
 			return;
 		}
 		if(this.heldButtonType == 2) {
-			this.draggedStackRemainder = itemStack.getMaxCount();
+			this.draggedStackRemainder = itemStack.getMaxStackSize();
 			return;
 		}
 		this.draggedStackRemainder = itemStack.getCount();
 		for(Slot slot : this.cursorDragSlots) {
-			ItemStack itemStack2 = slot.getStack();
+			ItemStack itemStack2 = slot.getItem();
 			int i = itemStack2.isEmpty() ? 0 : itemStack2.getCount();
-			int j = Math.min(itemStack.getMaxCount(), slot.getMaxItemCount(itemStack));
-			int k = Math.min(ScreenHandler.calculateStackSize(this.cursorDragSlots, this.heldButtonType, itemStack) + i, j);
+			int j = Math.min(itemStack.getMaxStackSize(), slot.getMaxStackSize(itemStack));
+			int k = Math.min(AbstractContainerMenu.getQuickCraftPlaceCount(this.cursorDragSlots, this.heldButtonType, itemStack) + i, j);
 			this.draggedStackRemainder -= k - i;
 		}
 	}
@@ -476,7 +475,7 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	protected Slot getSlotAt(double x, double y) {
 		for(int i = 0; i < this.handler.slots.size(); ++i) {
 			Slot slot = this.handler.slots.get(i);
-			if(!this.isPointOverSlot(slot, x, y) || !slot.isEnabled()) continue;
+			if(!this.isPointOverSlot(slot, x, y) || !slot.isActive()) continue;
 			return slot;
 		}
 		return null;
@@ -487,9 +486,9 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 		if(super.mouseClicked(mouseX, mouseY, button)) {
 			return true;
 		}
-		boolean bl = this.client.options.pickItemKey.matchesMouse(button) && this.client.interactionManager.hasCreativeInventory();
+		boolean bl = this.minecraft.options.keyPickItem.matchesMouse(button) && this.minecraft.gameMode.hasInfiniteItems();
 		Slot slot = this.getSlotAt(mouseX, mouseY);
-		long l = Util.getMeasuringTimeMs();
+		long l = Util.getMillis();
 		this.doubleClicking = this.lastClickedSlot == slot && l - this.lastButtonClickTime < 250L && this.lastClickedButton == button;
 		this.cancelNextRelease = false;
 		if(button == 0 || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT || bl) {
@@ -498,18 +497,18 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 			boolean bl2 = this.isClickOutsideBounds(mouseX, mouseY, i, j, button);
 			int k = -1;
 			if(slot != null) {
-				k = slot.id;
+				k = slot.index;
 			}
 			if(bl2) {
 				k = -999;
 			}
-			if(this.client.options.getTouchscreen().getValue().booleanValue() && bl2 && this.handler.getCursorStack().isEmpty()) {
-				this.close();
+			if(this.minecraft.options.touchscreen().get().booleanValue() && bl2 && this.handler.getCarried().isEmpty()) {
+				this.onClose();
 				return true;
 			}
 			if(k != -1) {
-				if(this.client.options.getTouchscreen().getValue().booleanValue()) {
-					if(slot != null && slot.hasStack()) {
+				if(this.minecraft.options.touchscreen().get().booleanValue()) {
+					if(slot != null && slot.hasItem()) {
 						this.touchDragSlotStart = slot;
 						this.touchDragStack = ItemStack.EMPTY;
 						this.touchIsRightClickDrag = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
@@ -517,17 +516,17 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 						this.touchDragSlotStart = null;
 					}
 				} else if(!this.cursorDragging) {
-					if(this.handler.getCursorStack().isEmpty()) {
+					if(this.handler.getCarried().isEmpty()) {
 						if(bl) {
-							this.onMouseClick(slot, k, button, SlotActionType.CLONE);
+							this.onMouseClick(slot, k, button, ClickType.CLONE);
 						} else {
-							boolean bl3 = k != -999 && (InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT));
-							SlotActionType slotActionType = SlotActionType.PICKUP;
+							boolean bl3 = k != -999 && (InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT));
+							ClickType slotActionType = ClickType.PICKUP;
 							if(bl3) {
-								this.quickMovingStack = slot != null && slot.hasStack() ? slot.getStack().copy() : ItemStack.EMPTY;
-								slotActionType = SlotActionType.QUICK_MOVE;
+								this.quickMovingStack = slot != null && slot.hasItem() ? slot.getItem().copy() : ItemStack.EMPTY;
+								slotActionType = ClickType.QUICK_MOVE;
 							} else if(k == -999) {
-								slotActionType = SlotActionType.THROW;
+								slotActionType = ClickType.THROW;
 							}
 							this.onMouseClick(slot, k, button, slotActionType);
 						}
@@ -556,14 +555,14 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	}
 
 	private void onMouseClick(int button) {
-		if(this.focusedSlot != null && this.handler.getCursorStack().isEmpty()) {
-			if(this.client.options.swapHandsKey.matchesMouse(button)) {
-				this.onMouseClick(this.focusedSlot, this.focusedSlot.id, 40, SlotActionType.SWAP);
+		if(this.focusedSlot != null && this.handler.getCarried().isEmpty()) {
+			if(this.minecraft.options.keySwapOffhand.matchesMouse(button)) {
+				this.onMouseClick(this.focusedSlot, this.focusedSlot.index, 40, ClickType.SWAP);
 				return;
 			}
 			for(int i = 0; i < 9; ++i) {
-				if(!this.client.options.hotbarKeys[i].matchesMouse(button)) continue;
-				this.onMouseClick(this.focusedSlot, this.focusedSlot.id, i, SlotActionType.SWAP);
+				if(!this.minecraft.options.keyHotbarSlots[i].matchesMouse(button)) continue;
+				this.onMouseClick(this.focusedSlot, this.focusedSlot.index, i, ClickType.SWAP);
 			}
 		}
 	}
@@ -582,22 +581,22 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 		if(this.uiAdapter.mouseDragged(mouseX, mouseY, button, deltaX, deltaY))
 			return true;
 		Slot slot = this.getSlotAt(mouseX, mouseY);
-		ItemStack itemStack = this.handler.getCursorStack();
-		if(this.touchDragSlotStart != null && this.client.options.getTouchscreen().getValue().booleanValue()) {
+		ItemStack itemStack = this.handler.getCarried();
+		if(this.touchDragSlotStart != null && this.minecraft.options.touchscreen().get().booleanValue()) {
 			if(button == 0 || button == 1) {
 				if(this.touchDragStack.isEmpty()) {
-					if(slot != this.touchDragSlotStart && !this.touchDragSlotStart.getStack().isEmpty()) {
-						this.touchDragStack = this.touchDragSlotStart.getStack().copy();
+					if(slot != this.touchDragSlotStart && !this.touchDragSlotStart.getItem().isEmpty()) {
+						this.touchDragStack = this.touchDragSlotStart.getItem().copy();
 					}
-				} else if(this.touchDragStack.getCount() > 1 && slot != null && ScreenHandler.canInsertItemIntoSlot(slot, this.touchDragStack, false)) {
-					long l = Util.getMeasuringTimeMs();
+				} else if(this.touchDragStack.getCount() > 1 && slot != null && AbstractContainerMenu.canItemQuickReplace(slot, this.touchDragStack, false)) {
+					long l = Util.getMillis();
 					if(this.touchHoveredSlot == slot) {
 						if(l - this.touchDropTimer > 500L) {
-							this.onMouseClick(this.touchDragSlotStart, this.touchDragSlotStart.id, 0, SlotActionType.PICKUP);
-							this.onMouseClick(slot, slot.id, 1, SlotActionType.PICKUP);
-							this.onMouseClick(this.touchDragSlotStart, this.touchDragSlotStart.id, 0, SlotActionType.PICKUP);
+							this.onMouseClick(this.touchDragSlotStart, this.touchDragSlotStart.index, 0, ClickType.PICKUP);
+							this.onMouseClick(slot, slot.index, 1, ClickType.PICKUP);
+							this.onMouseClick(this.touchDragSlotStart, this.touchDragSlotStart.index, 0, ClickType.PICKUP);
 							this.touchDropTimer = l + 750L;
-							this.touchDragStack.decrement(1);
+							this.touchDragStack.shrink(1);
 						}
 					} else {
 						this.touchHoveredSlot = slot;
@@ -605,7 +604,7 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 					}
 				}
 			}
-		} else if(this.cursorDragging && slot != null && !itemStack.isEmpty() && (itemStack.getCount() > this.cursorDragSlots.size() || this.heldButtonType == 2) && ScreenHandler.canInsertItemIntoSlot(slot, itemStack, true) && slot.canInsert(itemStack) && this.handler.canInsertIntoSlot(slot)) {
+		} else if(this.cursorDragging && slot != null && !itemStack.isEmpty() && (itemStack.getCount() > this.cursorDragSlots.size() || this.heldButtonType == 2) && AbstractContainerMenu.canItemQuickReplace(slot, itemStack, true) && slot.mayPlace(itemStack) && this.handler.canTakeItemForPickAll(itemStack, slot)) {
 			this.cursorDragSlots.add(slot);
 			this.calculateOffset();
 		}
@@ -620,22 +619,22 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 		boolean bl = this.isClickOutsideBounds(mouseX, mouseY, i, j, button);
 		int k = GLFW.GLFW_KEY_UNKNOWN;
 		if(slot != null) {
-			k = slot.id;
+			k = slot.index;
 		}
 		if(bl) {
 			k = -999;
 		}
-		if(this.doubleClicking && slot != null && button == 0 && this.handler.canInsertIntoSlot(ItemStack.EMPTY, slot)) {
+		if(this.doubleClicking && slot != null && button == 0 && this.handler.canTakeItemForPickAll(ItemStack.EMPTY, slot)) {
 			if(MultiInvHandledScreen.hasShiftDown()) {
 				if(!this.quickMovingStack.isEmpty()) {
 					for(Slot slot2 : this.handler.slots) {
-						if(slot2 == null || !slot2.canTakeItems(this.client.player) || !slot2.hasStack() || slot2.inventory != slot.inventory || !ScreenHandler.canInsertItemIntoSlot(slot2, this.quickMovingStack, true))
+						if(slot2 == null || !slot2.mayPickup(this.minecraft.player) || !slot2.hasItem() || slot2.container != slot.container || !AbstractContainerMenu.canItemQuickReplace(slot2, this.quickMovingStack, true))
 							continue;
-						this.onMouseClick(slot2, slot2.id, button, SlotActionType.QUICK_MOVE);
+						this.onMouseClick(slot2, slot2.index, button, ClickType.QUICK_MOVE);
 					}
 				}
 			} else {
-				this.onMouseClick(slot, k, button, SlotActionType.PICKUP_ALL);
+				this.onMouseClick(slot, k, button, ClickType.PICKUP_ALL);
 			}
 			this.doubleClicking = false;
 			this.lastButtonClickTime = 0L;
@@ -650,49 +649,49 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 				this.cancelNextRelease = false;
 				return true;
 			}
-			if(this.touchDragSlotStart != null && this.client.options.getTouchscreen().getValue().booleanValue()) {
+			if(this.touchDragSlotStart != null && this.minecraft.options.touchscreen().get().booleanValue()) {
 				if(button == 0 || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
 					if(this.touchDragStack.isEmpty() && slot != this.touchDragSlotStart) {
-						this.touchDragStack = this.touchDragSlotStart.getStack();
+						this.touchDragStack = this.touchDragSlotStart.getItem();
 					}
-					boolean bl2 = ScreenHandler.canInsertItemIntoSlot(slot, this.touchDragStack, false);
+					boolean bl2 = AbstractContainerMenu.canItemQuickReplace(slot, this.touchDragStack, false);
 					if(k != GLFW.GLFW_KEY_UNKNOWN && !this.touchDragStack.isEmpty() && bl2) {
-						this.onMouseClick(this.touchDragSlotStart, this.touchDragSlotStart.id, button, SlotActionType.PICKUP);
-						this.onMouseClick(slot, k, 0, SlotActionType.PICKUP);
-						if(this.handler.getCursorStack().isEmpty()) {
+						this.onMouseClick(this.touchDragSlotStart, this.touchDragSlotStart.index, button, ClickType.PICKUP);
+						this.onMouseClick(slot, k, 0, ClickType.PICKUP);
+						if(this.handler.getCarried().isEmpty()) {
 							this.touchDropReturningStack = ItemStack.EMPTY;
 						} else {
-							this.onMouseClick(this.touchDragSlotStart, this.touchDragSlotStart.id, button, SlotActionType.PICKUP);
-							this.touchDropX = MathHelper.floor(mouseX - (double) i);
-							this.touchDropY = MathHelper.floor(mouseY - (double) j);
+							this.onMouseClick(this.touchDragSlotStart, this.touchDragSlotStart.index, button, ClickType.PICKUP);
+							this.touchDropX = Mth.floor(mouseX - (double) i);
+							this.touchDropY = Mth.floor(mouseY - (double) j);
 							this.touchDropOriginSlot = this.touchDragSlotStart;
 							this.touchDropReturningStack = this.touchDragStack;
-							this.touchDropTime = Util.getMeasuringTimeMs();
+							this.touchDropTime = Util.getMillis();
 						}
 					} else if(!this.touchDragStack.isEmpty()) {
-						this.touchDropX = MathHelper.floor(mouseX - (double) i);
-						this.touchDropY = MathHelper.floor(mouseY - (double) j);
+						this.touchDropX = Mth.floor(mouseX - (double) i);
+						this.touchDropY = Mth.floor(mouseY - (double) j);
 						this.touchDropOriginSlot = this.touchDragSlotStart;
 						this.touchDropReturningStack = this.touchDragStack;
-						this.touchDropTime = Util.getMeasuringTimeMs();
+						this.touchDropTime = Util.getMillis();
 					}
 					this.endTouchDrag();
 				}
 			} else if(this.cursorDragging && !this.cursorDragSlots.isEmpty()) {
-				this.onMouseClick(null, -999, ScreenHandler.packQuickCraftData(0, this.heldButtonType), SlotActionType.QUICK_CRAFT);
+				this.onMouseClick(null, -999, AbstractContainerMenu.getQuickcraftMask(0, this.heldButtonType), ClickType.QUICK_CRAFT);
 				for(Slot slot2 : this.cursorDragSlots) {
-					this.onMouseClick(slot2, slot2.id, ScreenHandler.packQuickCraftData(1, this.heldButtonType), SlotActionType.QUICK_CRAFT);
+					this.onMouseClick(slot2, slot2.index, AbstractContainerMenu.getQuickcraftMask(1, this.heldButtonType), ClickType.QUICK_CRAFT);
 				}
-				this.onMouseClick(null, -999, ScreenHandler.packQuickCraftData(2, this.heldButtonType), SlotActionType.QUICK_CRAFT);
-			} else if(!this.handler.getCursorStack().isEmpty()) {
-				if(this.client.options.pickItemKey.matchesMouse(button)) {
-					this.onMouseClick(slot, k, button, SlotActionType.CLONE);
+				this.onMouseClick(null, -999, AbstractContainerMenu.getQuickcraftMask(2, this.heldButtonType), ClickType.QUICK_CRAFT);
+			} else if(!this.handler.getCarried().isEmpty()) {
+				if(this.minecraft.options.keyPickItem.matchesMouse(button)) {
+					this.onMouseClick(slot, k, button, ClickType.CLONE);
 				} else {
-					this.onMouseClick(slot, k, button, SlotActionType.PICKUP);
+					this.onMouseClick(slot, k, button, ClickType.PICKUP);
 				}
 			}
 		}
-		if(this.handler.getCursorStack().isEmpty()) {
+		if(this.handler.getCarried().isEmpty()) {
 			this.lastButtonClickTime = 0L;
 		}
 		this.cursorDragging = false;
@@ -721,13 +720,13 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	}
 
 	/**
-	 * @see net.minecraft.screen.ScreenHandler#onSlotClick(int, int, net.minecraft.screen.slot.SlotActionType, net.minecraft.entity.player.PlayerEntity)
+	 * @see net.minecraft.world.inventory.AbstractContainerMenu#clicked(int, int, net.minecraft.world.inventory.ClickType, net.minecraft.world.entity.player.Player)
 	 */
-	protected void onMouseClick(Slot slot, int slotId, int button, SlotActionType actionType) {
+	protected void onMouseClick(Slot slot, int slotId, int button, ClickType actionType) {
 		if(slot != null) {
-			slotId = slot.id;
+			slotId = slot.index;
 		}
-		this.client.interactionManager.clickSlot(this.handler.syncId, slotId, button, actionType, this.client.player);
+		this.minecraft.gameMode.handleInventoryMouseClick(this.handler.containerId, slotId, button, actionType, this.minecraft.player);
 	}
 
 	public boolean toggleInspector() {
@@ -745,7 +744,7 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 		if(Owo.DEBUG && this.modelId != null && keyCode == GLFW.GLFW_KEY_F5 && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-			this.client.setScreen(new ConfigureHotReloadScreen(this.modelId, this));
+			this.minecraft.setScreen(new ConfigureHotReloadScreen(this.modelId, this));
 			return true;
 		}
 		if(Owo.DEBUG && keyCode == GLFW.GLFW_KEY_LEFT_SHIFT) {
@@ -759,20 +758,20 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 			return true;
 		}
 
-		if(this.client.options.inventoryKey.matchesKey(keyCode, scanCode)) {
+		if(this.minecraft.options.keyInventory.matches(keyCode, scanCode)) {
 
 			var el = this.uiAdapter.rootComponent.focusHandler().focused();
 			if(el == null || !shouldFocusedComponentBlockEscape(el)) {
-				this.close();
+				this.onClose();
 			}
 			return true;
 		}
 		this.handleHotbarKeyPressed(keyCode, scanCode);
-		if(this.focusedSlot != null && this.focusedSlot.hasStack()) {
-			if(this.client.options.pickItemKey.matchesKey(keyCode, scanCode)) {
-				this.onMouseClick(this.focusedSlot, this.focusedSlot.id, 0, SlotActionType.CLONE);
-			} else if(this.client.options.dropKey.matchesKey(keyCode, scanCode)) {
-				this.onMouseClick(this.focusedSlot, this.focusedSlot.id, MultiInvHandledScreen.hasControlDown() ? 1 : 0, SlotActionType.THROW);
+		if(this.focusedSlot != null && this.focusedSlot.hasItem()) {
+			if(this.minecraft.options.keyPickItem.matches(keyCode, scanCode)) {
+				this.onMouseClick(this.focusedSlot, this.focusedSlot.index, 0, ClickType.CLONE);
+			} else if(this.minecraft.options.keyDrop.matches(keyCode, scanCode)) {
+				this.onMouseClick(this.focusedSlot, this.focusedSlot.index, MultiInvHandledScreen.hasControlDown() ? 1 : 0, ClickType.THROW);
 			}
 		}
 		return true;
@@ -786,14 +785,14 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	}
 
 	protected boolean handleHotbarKeyPressed(int keyCode, int scanCode) {
-		if(this.handler.getCursorStack().isEmpty() && this.focusedSlot != null) {
-			if(this.client.options.swapHandsKey.matchesKey(keyCode, scanCode)) {
-				this.onMouseClick(this.focusedSlot, this.focusedSlot.id, 40, SlotActionType.SWAP);
+		if(this.handler.getCarried().isEmpty() && this.focusedSlot != null) {
+			if(this.minecraft.options.keySwapOffhand.matches(keyCode, scanCode)) {
+				this.onMouseClick(this.focusedSlot, this.focusedSlot.index, 40, ClickType.SWAP);
 				return true;
 			}
 			for(int i = 0; i < 9; ++i) {
-				if(!this.client.options.hotbarKeys[i].matchesKey(keyCode, scanCode)) continue;
-				this.onMouseClick(this.focusedSlot, this.focusedSlot.id, i, SlotActionType.SWAP);
+				if(!this.minecraft.options.keyHotbarSlots[i].matches(keyCode, scanCode)) continue;
+				this.onMouseClick(this.focusedSlot, this.focusedSlot.index, i, ClickType.SWAP);
 				return true;
 			}
 		}
@@ -802,22 +801,22 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 
 	@Override
 	public void removed() {
-		if(this.client.player == null) {
+		if(this.minecraft.player == null) {
 			return;
 		}
-		this.handler.onClosed(this.client.player);
+		this.handler.removed(this.minecraft.player);
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
 	@Override
 	public final void tick() {
 		super.tick();
-		if(!this.client.player.isAlive() || this.client.player.isRemoved()) {
-			this.client.player.closeHandledScreen();
+		if(!this.minecraft.player.isAlive() || this.minecraft.player.isRemoved()) {
+			this.minecraft.player.closeContainer();
 		} else {
 			this.handledScreenTick();
 		}
@@ -827,14 +826,14 @@ public abstract class MultiInvHandledScreen<T extends AbstractMultiInvScreenHand
 	}
 
 	@Override
-	public T getScreenHandler() {
+	public T getMenu() {
 		return this.handler;
 	}
 
 	@Override
-	public void close() {
-		this.client.player.closeHandledScreen();
-		super.close();
+	public void onClose() {
+		this.minecraft.player.closeContainer();
+		super.onClose();
 	}
 }
 

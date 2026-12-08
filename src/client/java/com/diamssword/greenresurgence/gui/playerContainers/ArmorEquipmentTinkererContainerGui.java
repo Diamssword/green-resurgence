@@ -12,22 +12,22 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.GridLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 public class ArmorEquipmentTinkererContainerGui extends PlayerBasedGui<ArmorTinkererBlockEntity.Container> {
 	private static final EquipmentSlot[] SLOTS = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 	public ItemStack stack;
-	private @Nullable BetterEntityComponent<ArmorStandEntity> stackDp;
+	private @Nullable BetterEntityComponent<ArmorStand> stackDp;
 
-	public ArmorEquipmentTinkererContainerGui(ArmorTinkererBlockEntity.Container handler, PlayerInventory inv, Text title) {
+	public ArmorEquipmentTinkererContainerGui(ArmorTinkererBlockEntity.Container handler, Inventory inv, Component title) {
 		super(handler, "survival/armor_tinkerer");
 		this.setSubScreenSize(50);
 	}
@@ -38,24 +38,24 @@ public class ArmorEquipmentTinkererContainerGui extends PlayerBasedGui<ArmorTink
 		if(handler.isReady() && stackDp != null) {
 			var inv1 = handler.getInventory("tool_slot").getInventory();
 			for(int i = 0; i < SLOTS.length; i++) {
-				var s = inv1.getStack(i);
+				var s = inv1.getItem(i);
 				if(s.getItem() instanceof IEquipmentBlueprint bp) {
 					s = new ItemStack(bp.getEquipment().getEquipmentItem(), 1);
 					var inv = handler.getInventory(i + "_equipment_" + Equipments.P_SKIN);
 					if(inv != null) {
-						var d = inv.getInventory().getStack(0);
+						var d = inv.getInventory().getItem(0);
 						if(d.getItem() instanceof EquipmentSkinItem) {
 							var sk = EquipmentSkinItem.getSkin(d);
 							if(!sk.isEmpty())
-								s.getOrCreateNbt().putString("skin", EquipmentSkinItem.getSkin(d));
+								s.getOrCreateTag().putString("skin", EquipmentSkinItem.getSkin(d));
 							else
-								s.getOrCreateNbt().putString("skin", EquipmentSkins.getDefault(bp.getEquipment().getEquipmentItem()).orElse(""));
+								s.getOrCreateTag().putString("skin", EquipmentSkins.getDefault(bp.getEquipment().getEquipmentItem()).orElse(""));
 						} else
-							s.getOrCreateNbt().putString("skin", EquipmentSkins.getDefault(bp.getEquipment().getEquipmentItem()).orElse(""));
+							s.getOrCreateTag().putString("skin", EquipmentSkins.getDefault(bp.getEquipment().getEquipmentItem()).orElse(""));
 					}
 
 				}
-				stackDp.entity().equipStack(SLOTS[i], s);
+				stackDp.entity().setItemSlot(SLOTS[i], s);
 			}
 			stackDp.entity().setShowArms(true);
 		}
@@ -80,8 +80,8 @@ public class ArmorEquipmentTinkererContainerGui extends PlayerBasedGui<ArmorTink
 	}
 
 	@Override
-	protected void drawSlotExtra(DrawContext ctx, int x, int y, Slot slot, String inventory) {
-		var st = this.handler.getCursorStack();
+	protected void drawSlotExtra(GuiGraphics ctx, int x, int y, Slot slot, String inventory) {
+		var st = this.handler.getCarried();
 		if(!st.isEmpty()) {
 			if(st.getItem() instanceof IEquipmentUpgrade eq) {
 				var name = this.handler.getInventoryForSlot(slot);
@@ -96,15 +96,15 @@ public class ArmorEquipmentTinkererContainerGui extends PlayerBasedGui<ArmorTink
 	}
 
 	@Override
-	protected void drawMouseoverTooltip(DrawContext context, int x, int y) {
-		if(this.handler.getCursorStack().isEmpty() && this.focusedSlot != null) {
-			if(this.focusedSlot.hasStack()) {
-				ItemStack itemStack = this.focusedSlot.getStack();
-				context.drawTooltip(this.textRenderer, this.getTooltipFromItem(itemStack), itemStack.getTooltipData(), x, y);
+	protected void drawMouseoverTooltip(GuiGraphics context, int x, int y) {
+		if(this.handler.getCarried().isEmpty() && this.focusedSlot != null) {
+			if(this.focusedSlot.hasItem()) {
+				ItemStack itemStack = this.focusedSlot.getItem();
+				context.renderTooltip(this.font, this.getTooltipFromItem(itemStack), itemStack.getTooltipImage(), x, y);
 			} else {
 				var name = this.handler.getInventoryForSlot(this.focusedSlot);
 				if(name.contains("equipment_"))
-					context.drawTooltip(this.textRenderer, Text.translatable("equipment." + GreenResurgence.ID + ".gui." + name.substring("0_equipment_".length())).formatted(Formatting.GRAY, Formatting.ITALIC), x, y);
+					context.renderTooltip(this.font, Component.translatable("equipment." + GreenResurgence.ID + ".gui." + name.substring("0_equipment_".length())).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), x, y);
 			}
 		}
 	}

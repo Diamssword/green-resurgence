@@ -1,13 +1,13 @@
 package com.diamssword.greenresurgence.items;
 
 import com.diamssword.greenresurgence.items.materials.Materials;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public class MedicalSatchelItem extends SatchelItem {
 
-	public MedicalSatchelItem(Settings settings, int w, int h) {
+	public MedicalSatchelItem(Properties settings, int w, int h) {
 		super(settings, w, h);
 
 	}
@@ -16,10 +16,10 @@ public class MedicalSatchelItem extends SatchelItem {
 	public IGridContainerRule getContainerRules() {
 		return new IGridContainerRule() {
 			@Override
-			public Slot createSlotFor(Inventory inventory, int index, int x, int y) {
+			public Slot createSlotFor(Container inventory, int index, int x, int y) {
 				return new Slot(inventory, index, x, y) {
 					@Override
-					public boolean canInsert(ItemStack stack) {
+					public boolean mayPlace(ItemStack stack) {
 						return Materials.medicine.getItems().contains(stack.getItem());
 					}
 				};

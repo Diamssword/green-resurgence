@@ -1,48 +1,49 @@
 package com.diamssword.greenresurgence.render.blockEntityRenderer;
 
+import net.minecraft.util.Mth;
+
 import com.diamssword.greenresurgence.blockEntities.DeployableMachineBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
 
 @Environment(EnvType.CLIENT)
 public class DeployableBlockEntityRenderer implements BlockEntityRenderer<DeployableMachineBlockEntity> {
 
-	private final BlockRenderManager blockRenderManager;
+	private final BlockRenderDispatcher blockRenderManager;
 
-	public DeployableBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
+	public DeployableBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
 
-		this.blockRenderManager = ctx.getRenderManager();
+		this.blockRenderManager = ctx.getBlockRenderDispatcher();
 	}
 
 	@Override
-	public void render(DeployableMachineBlockEntity blockEntity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
+	public void render(DeployableMachineBlockEntity blockEntity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
 
 
 		BlockState blockState = blockEntity.getDisplayBlock();
-		if(blockState == null || blockState.getRenderType() != BlockRenderType.MODEL) {
+		if(blockState == null || blockState.getRenderShape() != RenderShape.MODEL) {
 			return;
 		}
-		World world = blockEntity.getWorld();
-		Random rand = world != null ? world.random : Random.create();
-		matrices.push();
-		this.blockRenderManager.getModelRenderer().render(world, this.blockRenderManager.getModel(blockState), blockState, blockEntity.getPos(), matrices, vertexConsumers.getBuffer(RenderLayers.getBlockLayer(blockState)), false, rand, blockState.getRenderingSeed(blockEntity.getPos()), OverlayTexture.DEFAULT_UV);
+		Level world = blockEntity.getLevel();
+		RandomSource rand = world != null ? world.random : RandomSource.create();
+		matrices.pushPose();
+		this.blockRenderManager.getModelRenderer().tesselateBlock(world, this.blockRenderManager.getBlockModel(blockState), blockState, blockEntity.getBlockPos(), matrices, vertexConsumers.getBuffer(ItemBlockRenderTypes.getChunkRenderType(blockState)), false, rand, blockState.getSeed(blockEntity.getBlockPos()), OverlayTexture.NO_OVERLAY);
 		var ls = blockEntity.getMachine().getCurrentAnimated();
 		if(ls != null) {
 			ls.forEach(a -> {
 				if(a.animation().tickLength() > 0) {
-					matrices.push();
+					matrices.pushPose();
 					matrices.scale(0.999f, 0.999f, 0.999f);
 					var from = blockEntity.getMachine().rotatedCoordinate(a.animation().from());
 					var to = blockEntity.getMachine().rotatedCoordinate(a.animation().to());
@@ -52,15 +53,15 @@ public class DeployableBlockEntityRenderer implements BlockEntityRenderer<Deploy
 						to = f1;
 					}
 					float progress = Math.min(1, Math.max(0, ((float) blockEntity.getMachine().getCurrentTick() + tickDelta) / (float) a.animation().tickLength()));
-					double x = MathHelper.lerp(progress, (float) from.getX(), (float) to.getX());
-					double y = MathHelper.lerp(progress, (float) from.getY(), (float) to.getY());
-					double z = MathHelper.lerp(progress, (float) from.getZ(), (float) to.getZ());
+					double x = Mth.lerp(progress, (float) from.getX(), (float) to.getX());
+					double y = Mth.lerp(progress, (float) from.getY(), (float) to.getY());
+					double z = Mth.lerp(progress, (float) from.getZ(), (float) to.getZ());
 					matrices.translate(x, y, z);
-					this.blockRenderManager.getModelRenderer().render(world, this.blockRenderManager.getModel(a.blockState()), a.blockState(), a.animation().to(), matrices, vertexConsumers.getBuffer(RenderLayers.getBlockLayer(a.blockState())), false, rand, a.blockState().getRenderingSeed(blockEntity.getPos()), OverlayTexture.DEFAULT_UV);
-					matrices.pop();
+					this.blockRenderManager.getModelRenderer().tesselateBlock(world, this.blockRenderManager.getBlockModel(a.blockState()), a.blockState(), a.animation().to(), matrices, vertexConsumers.getBuffer(ItemBlockRenderTypes.getRenderType(a.blockState(), false)), false, rand, a.blockState().getSeed(blockEntity.getBlockPos()), OverlayTexture.NO_OVERLAY);
+					matrices.popPose();
 				}
 			});
 		}
-		matrices.pop();
+		matrices.popPose();
 	}
 }

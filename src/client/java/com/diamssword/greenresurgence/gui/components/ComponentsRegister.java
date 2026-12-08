@@ -3,12 +3,12 @@ package com.diamssword.greenresurgence.gui.components;
 import com.diamssword.greenresurgence.gui.components.hud.*;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 public class ComponentsRegister {
 	public static void init() {
-		MinecraftClient mc = MinecraftClient.getInstance();
+		Minecraft mc = Minecraft.getInstance();
 
 		UIParsing.registerFactory("player", PlayerComponent::parse);
 		UIParsing.registerFactory("inventory", InventoryComponent::parse);
@@ -16,7 +16,7 @@ public class ComponentsRegister {
 		UIParsing.registerFactory("buttoninventory", ButtonInventoryComponent::parse);
 		UIParsing.registerFactory("character", CharacterComponent::parse);
 		UIParsing.registerFactory("separator", SeparatorComponent::parse);
-		UIParsing.registerFactory("rbutton", (a) -> new RButtonComponent(Text.empty(), (RButtonComponent button) -> {
+		UIParsing.registerFactory("rbutton", (a) -> new RButtonComponent(Component.empty(), (RButtonComponent button) -> {
 		}));
 		UIParsing.registerFactory("arrowbutton", (a) -> new ArrowButtonComponent((ArrowButtonComponent button) -> {
 		}));
@@ -34,7 +34,7 @@ public class ComponentsRegister {
 		UIParsing.registerFactory("search-box", (e) -> new SearchBoxComponent(Sizing.content()));
 		UIParsing.registerFactory("freerowgrid", FreeRowGridLayout::parse);
 		UIParsing.registerFactory("bentity", BetterEntityComponent::parse);
-		UIParsing.registerFactory("alabel", element -> new AdaptiveLabelComponent(Text.empty()));
+		UIParsing.registerFactory("alabel", element -> new AdaptiveLabelComponent(Component.empty()));
 
 
 	}

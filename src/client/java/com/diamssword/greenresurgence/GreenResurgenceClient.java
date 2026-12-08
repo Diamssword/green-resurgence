@@ -1,6 +1,7 @@
 package com.diamssword.greenresurgence;
 
 import com.diamssword.characters.api.CharactersApi;
+import com.diamssword.greenresurgence.compat.DiegesisClientCompat;
 import com.diamssword.greenresurgence.gui.character_sheet.BodyPartEditorGui;
 import com.diamssword.greenresurgence.gui.character_sheet.WardrobeGui;
 import com.diamssword.greenresurgence.gui.components.ComponentsRegister;
@@ -14,9 +15,10 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.ModelIdentifier;
-import net.minecraft.item.Item;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Item;
 
 public class GreenResurgenceClient implements ClientModInitializer {
 	public static Item[] MARKER_ITEMS = {
@@ -32,6 +34,9 @@ public class GreenResurgenceClient implements ClientModInitializer {
 		RenderersRegister.init();
 		ClientNetwork.initialize();
 		ClientEvents.initialize();
+		if(FabricLoader.getInstance().isModLoaded("diegesis")) {
+			DiegesisClientCompat.init();
+		}
 		ItemModelOverrideProvider.init();
 		VignetteItemsRegistry.init();
 		ScreenHandlers.init();
@@ -41,10 +46,10 @@ public class GreenResurgenceClient implements ClientModInitializer {
 		ModelLoadingPlugin.register(pluginContext -> {
 			EquipmentSkins.skins.values().forEach(v -> {
 				v.values().forEach(c -> {
-					pluginContext.addModels(new ModelIdentifier(c.getVanillaPath(), "inventory"));
+					pluginContext.addModels(new ModelResourceLocation(c.getVanillaPath(), "inventory"));
 				});
 			});
-			pluginContext.addModels(new ModelIdentifier(GeckoToolEquipmentRenderer.BP_BG, "inventory"));
+			pluginContext.addModels(new ModelResourceLocation(GeckoToolEquipmentRenderer.BP_BG, "inventory"));
 		});
 		GreenResurgence.clientHelper = new ClientSideHelperImp();
 		CharactersApi.onReady(api -> {
@@ -54,7 +59,7 @@ public class GreenResurgenceClient implements ClientModInitializer {
 	}
 
 	@Environment(EnvType.CLIENT)
-	private static void postInit(MinecraftClient client) {
+	private static void postInit(Minecraft client) {
 	}
 
 }

@@ -14,10 +14,6 @@ import io.wispforest.owo.ui.parsing.UIParsing;
 import io.wispforest.owo.ui.util.UISounds;
 import io.wispforest.owo.util.EventSource;
 import io.wispforest.owo.util.EventStream;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Identifier;
 import org.w3c.dom.Element;
 
 import java.util.ArrayList;
@@ -25,12 +21,16 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 
 public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> extends BaseComponent {
 	private final int slotSize = 18;
-	public static final Identifier SLOT_TEXTURE = GreenResurgence.asRessource("textures/gui/highlight.png");
+	public static final ResourceLocation SLOT_TEXTURE = GreenResurgence.asRessource("textures/gui/highlight.png");
 	private final EventStream<ItemPicked<T>> onPicked = ItemPicked.newPickStream();
-	public Identifier collectionID;
+	public ResourceLocation collectionID;
 	private UniversalResource hovered;
 	private int columns = 3;
 	private List<T> items = new ArrayList<>();
@@ -39,7 +39,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 	protected boolean blend = false;
 	private float time = 0;
 
-	protected ButtonInventoryComponent(Sizing size, Identifier collectionID) {
+	protected ButtonInventoryComponent(Sizing size, ResourceLocation collectionID) {
 		this.collectionID = collectionID;
 		items = getItems();
 		this.horizontalSizing(size);
@@ -62,7 +62,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 		});
 	}
 
-	public void setCollection(Identifier id) {
+	public void setCollection(ResourceLocation id) {
 		this.collectionID = id;
 		refreshSearch();
 	}
@@ -82,7 +82,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 	}
 
 	public void refreshSearch() {
-		PlayerEntity pl = MinecraftClient.getInstance().player;
+		Player pl = Minecraft.getInstance().player;
 		if(this.lastResearch.isBlank())
 			this.items = getItems();
 		else
@@ -132,19 +132,19 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 			RenderSystem.enableBlend();
 			RenderSystem.defaultBlendFunc();
 		}
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 		matrices.translate(x, y, 0);
 		int i = 0;
 		int j = 0;
 		hovered = null;
 		for(T item : items) {
-			UniversalResource it = item.getDisplay(MinecraftClient.getInstance().player);
+			UniversalResource it = item.getDisplay(Minecraft.getInstance().player);
 			var w1 = (i * slotSize);
 			var h1 = (j * slotSize);
 			if(mouseX >= this.x + w1 && mouseX <= this.x + w1 + slotSize - 1 && mouseY >= this.y + h1 && mouseY <= this.y + h1 + slotSize - 1) {
 				hovered = it;
-				context.drawTexture(SLOT_TEXTURE, w1, h1, 0, 0, slotSize, slotSize, 32, 32);
+				context.blit(SLOT_TEXTURE, w1, h1, 0, 0, slotSize, slotSize, 32, 32);
 			}
 			drawResource(it, context, w1 + 1, h1 + 1);
 			i++;
@@ -158,7 +158,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 			RenderSystem.disableBlend();
 		}
 
-		matrices.pop();
+		matrices.popPose();
 	}
 
 	protected void drawResource(UniversalResource resource, OwoUIDrawContext context, int x, int y) {
@@ -181,15 +181,15 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 	public static class RecipeListComponent extends ButtonInventoryComponent<SimpleRecipe> {
 		RecipeCollection collection;
 
-		protected RecipeListComponent(Sizing size, Identifier collectionID) {
+		protected RecipeListComponent(Sizing size, ResourceLocation collectionID) {
 			super(size, collectionID);
-			this.collection = Recipes.get(collectionID).orElse(new RecipeCollection(new Identifier("void")));
+			this.collection = Recipes.get(collectionID).orElse(new RecipeCollection(new ResourceLocation("void")));
 		}
 
 		@Override
-		public void setCollection(Identifier id) {
+		public void setCollection(ResourceLocation id) {
 			super.setCollection(id);
-			this.collection = Recipes.get(id).orElse(new RecipeCollection(new Identifier("void")));
+			this.collection = Recipes.get(id).orElse(new RecipeCollection(new ResourceLocation("void")));
 			refreshSearch();
 		}
 
@@ -197,7 +197,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 		public List<SimpleRecipe> getItems() {
 			if(this.collection == null)
 				return List.of();
-			return this.collection.getRecipes(MinecraftClient.getInstance().player);
+			return this.collection.getRecipes(Minecraft.getInstance().player);
 		}
 	}
 
@@ -205,7 +205,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 
 		private Supplier<List<UniversalResource>> supplier = List::of;
 
-		protected SimpleResourceListComponent(Sizing size, Identifier collectionID) {
+		protected SimpleResourceListComponent(Sizing size, ResourceLocation collectionID) {
 			super(size, collectionID);
 		}
 
@@ -226,7 +226,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 		private IStoneCutterTypeRecipe cutter;
 		private UniversalResource input;
 
-		protected StoneCutterListComponent(Sizing size, Identifier collectionID) {
+		protected StoneCutterListComponent(Sizing size, ResourceLocation collectionID) {
 			super(size, collectionID);
 			this.cutter = Recipes.getStoneCutter(collectionID).orElse(null);
 		}
@@ -237,7 +237,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 		}
 
 		@Override
-		public void setCollection(Identifier id) {
+		public void setCollection(ResourceLocation id) {
 			super.setCollection(id);
 			this.cutter = Recipes.getStoneCutter(id).orElse(null);
 		}
@@ -250,7 +250,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 		@Override
 		public List<UniversalResource> getItems() {
 			if(cutter != null && input != null)
-				return cutter.getResultForInput(input, MinecraftClient.getInstance().player);
+				return cutter.getResultForInput(input, Minecraft.getInstance().player);
 			return List.of();
 		}
 	}
@@ -260,7 +260,7 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 		var type = "recipe";
 		if(element.hasAttribute("type"))
 			type = element.getAttribute("type");
-		var invId = new Identifier("empty");
+		var invId = new ResourceLocation("empty");
 		if(element.hasAttribute("collection"))
 			invId = UIParsing.parseIdentifier(element.getAttributeNode("collection"));
 		return switch(type) {
@@ -271,10 +271,10 @@ public abstract class ButtonInventoryComponent<T extends IRessourceDisplay> exte
 	}
 
 	public interface ItemPicked<T extends IRessourceDisplay> {
-		boolean onPicked(T picked, Identifier collectionID);
+		boolean onPicked(T picked, ResourceLocation collectionID);
 
 		static <T extends IRessourceDisplay> EventStream<ItemPicked<T>> newPickStream() {
-			return new EventStream<>(subscribers -> (T picked, Identifier collectionID) -> {
+			return new EventStream<>(subscribers -> (T picked, ResourceLocation collectionID) -> {
 				var anyTriggered = false;
 				for(var subscriber : subscribers) {
 					anyTriggered |= subscriber.onPicked(picked, collectionID);

@@ -4,15 +4,15 @@ import com.diamssword.greenresurgence.containers.AbstractMultiInvScreenHandler;
 import com.diamssword.greenresurgence.containers.player.CustomPlayerInventory;
 import com.diamssword.greenresurgence.containers.player.compatibility.RoutedSlot;
 import com.diamssword.greenresurgence.systems.Components;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.core.NonNullList;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,23 +22,23 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(ScreenHandler.class)
+@Mixin(AbstractContainerMenu.class)
 public class ScreenHandlerMixin {
 	@Unique
 	private boolean markForRouting = false;
 	@Shadow
 	@Final
-	public DefaultedList<Slot> slots;
+	public NonNullList<Slot> slots;
 
 	@Inject(
-			method = "internalOnSlotClick",
+			method = "doClick",
 			at = @At(
 					value = "INVOKE",
-					target = "Lnet/minecraft/entity/player/PlayerInventory;getStack(I)Lnet/minecraft/item/ItemStack;"
+					target = "Lnet/minecraft/world/entity/player/Inventory;getItem(I)Lnet/minecraft/world/item/ItemStack;"
 			),
 			cancellable = true
 	)
-	private void preventHiddenSlotSwap(int slotIndex, int button, SlotActionType actionType, PlayerEntity player, CallbackInfo ci) {
+	private void preventHiddenSlotSwap(int slotIndex, int button, ClickType actionType, Player player, CallbackInfo ci) {
 		if(CustomPlayerInventory.getHotbarSlotCount(player) <= button) {
 			ci.cancel();
 		}
@@ -46,30 +46,30 @@ public class ScreenHandlerMixin {
 
 	@Inject(method = "addSlot", at = @At("HEAD"))
 	private void replacePlayerSlot(Slot slot, CallbackInfoReturnable<Slot> cir) {
-		if(!markForRouting && slot.inventory instanceof PlayerInventory pl && pl.player instanceof ServerPlayerEntity) {
-			markForRouting = (Object) this != pl.player.playerScreenHandler && !((Object) this instanceof PlayerScreenHandler) && !((Object) this instanceof AbstractMultiInvScreenHandler<?>);
+		if(!markForRouting && slot.container instanceof Inventory pl && pl.player instanceof ServerPlayer) {
+			markForRouting = (Object) this != pl.player.inventoryMenu && !((Object) this instanceof InventoryMenu) && !((Object) this instanceof AbstractMultiInvScreenHandler<?>);
 		}
 	}
 
 	@Unique
 	private void replaceSlots() {
 		markForRouting = false;
-		SimpleInventory overflow = null;
-		DefaultedList<Slot> l = DefaultedList.of();
+		SimpleContainer overflow = null;
+		NonNullList<Slot> l = NonNullList.create();
 		for(Slot s : slots) {
-			if(s.inventory instanceof PlayerInventory pl) {
+			if(s.container instanceof Inventory pl) {
 				if(pl.player.isCreative())
 					return;
 				if(overflow == null) {
-					overflow = new SimpleInventory(pl.size());
+					overflow = new SimpleContainer(pl.getContainerSize());
 					overflow.addListener(in -> {
-						for(int i = 0; i < in.size(); i++) {
-							pl.player.dropItem(in.removeStack(i), true);
+						for(int i = 0; i < in.getContainerSize(); i++) {
+							pl.player.drop(in.removeItemNoUpdate(i), true);
 						}
 					});
 				}
 				var pinv = pl.player.getComponent(Components.PLAYER_INVENTORY);
-				l.add(RoutedSlot.createSlot(pinv.getInventory(), s.inventory, overflow, s.getIndex(), s.x, s.y));
+				l.add(RoutedSlot.createSlot(pinv.getInventory(), s.container, overflow, s.getContainerSlot(), s.x, s.y));
 			} else
 				l.add(s);
 		}
@@ -77,13 +77,13 @@ public class ScreenHandlerMixin {
 		slots.addAll(l);
 	}
 
-	@Inject(at = @At("HEAD"), method = "sendContentUpdates")
+	@Inject(at = @At("HEAD"), method = "broadcastChanges")
 	private void sendContentUpdates(CallbackInfo ci) {
 		if(markForRouting)
 			replaceSlots();
 	}
 
-	@Inject(at = @At("HEAD"), method = "updateToClient")
+	@Inject(at = @At("HEAD"), method = "broadcastFullState")
 	private void updateToClient(CallbackInfo ci) {
 		if(markForRouting)
 			replaceSlots();

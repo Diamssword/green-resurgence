@@ -3,7 +3,7 @@ package com.diamssword.greenresurgence.events;
 import com.diamssword.greenresurgence.systems.faction.perimeter.components.FactionGuild;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 public interface BaseEventCallBack {
 	Event<BaseEventCallBack> ENTER = EventFactory.createArrayBacked(BaseEventCallBack.class,
@@ -28,9 +28,9 @@ public interface BaseEventCallBack {
 				}
 			});
 
-	void enterOrLeave(ServerPlayerEntity player, FactionGuild base);
+	void enterOrLeave(ServerPlayer player, FactionGuild base);
 
 	public interface BaseEventTickCallBack {
-		void tick(ServerPlayerEntity player, FactionGuild base);
+		void tick(ServerPlayer player, FactionGuild base);
 	}
 }

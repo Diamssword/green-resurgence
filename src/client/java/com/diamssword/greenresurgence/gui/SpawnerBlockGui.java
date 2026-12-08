@@ -11,15 +11,15 @@ import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class SpawnerBlockGui extends MultiInvHandledScreen<SpawnerBlock.ScreenHandler, FlowLayout> {
 	private SpawnerBlockEntity tile;
 	private boolean locked = false;
 
-	public SpawnerBlockGui(SpawnerBlock.ScreenHandler handler, PlayerInventory inv, Text title) {
+	public SpawnerBlockGui(SpawnerBlock.ScreenHandler handler, Inventory inv, Component title) {
 		super(handler, FlowLayout.class, BaseUIModelScreen.DataSource.asset(GreenResurgence.asRessource("spawner_block_gui")));
 		handler.onReady(v -> {
 			tile = ClientGuiPacket.getTile(SpawnerBlockEntity.class, v.getPos());
@@ -30,7 +30,7 @@ public class SpawnerBlockGui extends MultiInvHandledScreen<SpawnerBlock.ScreenHa
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
@@ -40,7 +40,7 @@ public class SpawnerBlockGui extends MultiInvHandledScreen<SpawnerBlock.ScreenHa
 	}
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
 	}
 
@@ -54,23 +54,23 @@ public class SpawnerBlockGui extends MultiInvHandledScreen<SpawnerBlock.ScreenHa
 		this.bindNumber("radius", tile.getLogic().getSpawnRange(), 512);
 		this.bindNumber("height", tile.getLogic().getSpawnHeight(), 256);
 		var bt = this.component(ButtonComponent.class, "lock");
-		bt.setMessage(Text.literal(locked ? "Locked" : "Unlocked"));
+		bt.setMessage(Component.literal(locked ? "Locked" : "Unlocked"));
 		bt.onPress(p -> {
 			this.locked = !locked;
-			Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getPos(), "lock", locked));
-			bt.setMessage(Text.literal(locked ? "Locked" : "Unlocked"));
+			Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getBlockPos(), "lock", locked));
+			bt.setMessage(Component.literal(locked ? "Locked" : "Unlocked"));
 		});
 		var fc = this.component(CheckboxComponent.class, "in_floor");
 		fc.checked(tile.getLogic().isFloorCheck());
 		fc.onChanged(c -> {
-			Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getPos(), "floor", c));
+			Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getBlockPos(), "floor", c));
 		});
 
 	}
 
 	private void bindNumber(String name, int base, int max) {
 		var t = this.component(TextBoxComponent.class, "in_" + name);
-		t.setTextPredicate(s -> {
+		t.setFilter(s -> {
 			if(s.isEmpty())
 				return true;
 			try {
@@ -81,7 +81,7 @@ public class SpawnerBlockGui extends MultiInvHandledScreen<SpawnerBlock.ScreenHa
 			}
 		});
 		t.text(base + "").onChanged().subscribe(v -> {
-			Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getPos(), name, v));
+			Channels.MAIN.clientHandle().send(new GuiPackets.GuiTileValue(tile.getBlockPos(), name, v));
 		});
 	}
 }

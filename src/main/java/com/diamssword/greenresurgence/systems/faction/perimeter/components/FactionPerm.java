@@ -1,12 +1,11 @@
 package com.diamssword.greenresurgence.systems.faction.perimeter.components;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.PacketByteBuf;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 
 public class FactionPerm {
 
@@ -44,14 +43,14 @@ public class FactionPerm {
 		return new HashSet<>(allowed).containsAll(Arrays.stream(perm).toList());
 	}
 
-	public NbtCompound toNBT() {
-		var tag = new NbtCompound();
+	public CompoundTag toNBT() {
+		var tag = new CompoundTag();
 		tag.putString("name", name);
 		tag.putIntArray("perms", toIntArray());
 		return tag;
 	}
 
-	public static FactionPerm fromNBT(NbtCompound tag) {
+	public static FactionPerm fromNBT(CompoundTag tag) {
 		var name = tag.getString("name");
 		if (name != null) {
 			var f = new FactionPerm(name);
@@ -90,15 +89,15 @@ public class FactionPerm {
 
 	}
 
-	public static void serializer(PacketByteBuf write, FactionPerm val) {
-		write.writeString(val.name);
-		write.writeIntArray(val.toIntArray());
+	public static void serializer(FriendlyByteBuf write, FactionPerm val) {
+		write.writeUtf(val.name);
+		write.writeVarIntArray(val.toIntArray());
 
 	}
 
-	public static FactionPerm unserializer(PacketByteBuf read) {
-		var p = new FactionPerm(read.readString());
-		p.fromIntArray(read.readIntArray());
+	public static FactionPerm unserializer(FriendlyByteBuf read) {
+		var p = new FactionPerm(read.readUtf());
+		p.fromIntArray(read.readVarIntArray());
 		return p;
 	}
 }

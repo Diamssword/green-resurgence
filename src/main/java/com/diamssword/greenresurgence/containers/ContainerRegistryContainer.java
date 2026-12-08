@@ -1,19 +1,19 @@
 package com.diamssword.greenresurgence.containers;
 
 import io.wispforest.owo.registration.reflect.AutoRegistryContainer;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.inventory.MenuType;
 
-public interface ContainerRegistryContainer extends AutoRegistryContainer<ScreenHandlerType<?>> {
+public interface ContainerRegistryContainer extends AutoRegistryContainer<MenuType<?>> {
 
         @Override
-        default Registry<ScreenHandlerType<?>> getRegistry() {
-            return Registries.SCREEN_HANDLER;
+        default Registry<MenuType<?>> getRegistry() {
+            return BuiltInRegistries.MENU;
         }
 
         @Override
-        default Class<ScreenHandlerType<?>> getTargetFieldType() {
-            return AutoRegistryContainer.conform(ScreenHandlerType.class);
+        default Class<MenuType<?>> getTargetFieldType() {
+            return AutoRegistryContainer.conform(MenuType.class);
         }
     }

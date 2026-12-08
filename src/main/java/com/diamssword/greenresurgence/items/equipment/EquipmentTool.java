@@ -9,34 +9,34 @@ import com.diamssword.greenresurgence.systems.equipement.effects.ThrowableEffect
 import com.google.common.collect.Multimap;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
 import net.fabricmc.fabric.api.item.v1.FabricItem;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.PersistentProjectileEntity;
-import net.minecraft.item.Equipment;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.stat.Stats;
-import net.minecraft.text.Text;
-import net.minecraft.util.ClickType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.UseAction;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -44,17 +44,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
-public class EquipmentTool extends StackBasedGeckoItem implements Equipment, FabricItem, IEquipementItem {
+public class EquipmentTool extends StackBasedGeckoItem implements Equipable, FabricItem, IEquipementItem {
 
 	public final String category;
 	public final String subCategory;
 	protected Map<String, EffectLevel> baseUpgrades = new HashMap<>();
-	private static final BiConsumer<Item, ItemGroup.Entries> generator = (i, e) -> {
+	private static final BiConsumer<Item, CreativeModeTab.Output> generator = (i, e) -> {
 
-		var st = i.getDefaultStack();
+		var st = i.getDefaultInstance();
 		var skin = EquipmentSkins.getDefault(i);
-		skin.ifPresent(s -> st.getOrCreateNbt().putString("skin", s));
-		e.add(st);
+		skin.ifPresent(s -> st.getOrCreateTag().putString("skin", s));
+		e.accept(st);
 	};
 
 	public EquipmentTool(String category, String subCategory) {
@@ -71,7 +71,7 @@ public class EquipmentTool extends StackBasedGeckoItem implements Equipment, Fab
 	}
 
 	@Override
-	public boolean canMine(BlockState state, World world, BlockPos pos, PlayerEntity miner) {
+	public boolean canAttackBlock(BlockState state, Level world, BlockPos pos, Player miner) {
 		return !miner.isCreative();
 	}
 
@@ -83,69 +83,69 @@ public class EquipmentTool extends StackBasedGeckoItem implements Equipment, Fab
 	}
 
 	@Override
-	public UseAction getUseAction(ItemStack stack) {
+	public UseAnim getUseAnimation(ItemStack stack) {
 		if(getEffectLevel(stack, EquipmentEffects.THROWABLE) > 0)
-			return UseAction.SPEAR;
-		return super.getUseAction(stack);
+			return UseAnim.SPEAR;
+		return super.getUseAnimation(stack);
 	}
 
 	@Override
-	public int getMaxUseTime(ItemStack stack) {
-		return getEffectLevel(stack, EquipmentEffects.THROWABLE) > 0 ? 72000 : super.getMaxUseTime(stack);
+	public int getUseDuration(ItemStack stack) {
+		return getEffectLevel(stack, EquipmentEffects.THROWABLE) > 0 ? 72000 : super.getUseDuration(stack);
 	}
 
 	@Override
-	public void onStoppedUsing(ItemStack stack, World world, LivingEntity user, int remainingUseTicks) {
+	public void releaseUsing(ItemStack stack, Level world, LivingEntity user, int remainingUseTicks) {
 		var effl = getEquipmentStack(stack).getEffects().get(EquipmentEffects.THROWABLE);
 
-		if(user instanceof PlayerEntity playerEntity && effl.getLevel() > 0) {
+		if(user instanceof Player playerEntity && effl.getLevel() > 0) {
 			var loy = effl.getLevel(ThrowableEffectUpgrade.MAGNETISM, 0f);
-			int i = this.getMaxUseTime(stack) - remainingUseTicks;
+			int i = this.getUseDuration(stack) - remainingUseTicks;
 			if(i >= 10) {
 				int speedBoost = 1;
-				if(!world.isClient) {
-					stack.damage(1, playerEntity, p -> p.sendToolBreakStatus(user.getActiveHand()));
+				if(!world.isClientSide) {
+					stack.hurtAndBreak(1, playerEntity, p -> p.broadcastBreakEvent(user.getUsedItemHand()));
 
 					ThrownWeaponEntity tridentEntity = new ThrownWeaponEntity(world, playerEntity, stack, (int) loy);
-					tridentEntity.setVelocity(playerEntity, playerEntity.getPitch(), playerEntity.getYaw(), 0.0F, 2.5F + speedBoost * 0.5F, 1.0F);
-					if(playerEntity.getAbilities().creativeMode) {
-						tridentEntity.pickupType = PersistentProjectileEntity.PickupPermission.CREATIVE_ONLY;
+					tridentEntity.shootFromRotation(playerEntity, playerEntity.getXRot(), playerEntity.getYRot(), 0.0F, 2.5F + speedBoost * 0.5F, 1.0F);
+					if(playerEntity.getAbilities().instabuild) {
+						tridentEntity.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
 					}
 
-					world.spawnEntity(tridentEntity);
-					world.playSoundFromEntity(null, tridentEntity, SoundEvents.ITEM_TRIDENT_THROW, SoundCategory.PLAYERS, 1.0F, 1.0F);
-					if(!playerEntity.getAbilities().creativeMode) {
-						playerEntity.getInventory().removeOne(stack);
+					world.addFreshEntity(tridentEntity);
+					world.playSound(null, tridentEntity, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.0F, 1.0F);
+					if(!playerEntity.getAbilities().instabuild) {
+						playerEntity.getInventory().removeItem(stack);
 					}
 				}
-				playerEntity.incrementStat(Stats.USED.getOrCreateStat(this));
+				playerEntity.awardStat(Stats.ITEM_USED.get(this));
 			}
 		}
 	}
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
 
-		ItemStack itemStack = user.getStackInHand(hand);
+		ItemStack itemStack = user.getItemInHand(hand);
 		if(getEffectLevel(itemStack, EquipmentEffects.THROWABLE) == 0)
 			return super.use(world, user, hand);
 		else {
 
 
-			user.setCurrentHand(hand);
-			return TypedActionResult.consume(itemStack);
+			user.startUsingItem(hand);
+			return InteractionResultHolder.consume(itemStack);
 		}
 	}
 
 	@Override
-	public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
+	public void inventoryTick(ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
 		super.inventoryTick(stack, world, entity, slot, selected);
-		if(!world.isClient && entity.age % 10 == 0) {
+		if(!world.isClientSide && entity.tickCount % 10 == 0) {
 			var eslot = AdvEquipmentSlot.UNKNOWN;
 			if(entity instanceof LivingEntity pl) {
-				if(pl.getMainHandStack() == stack)
+				if(pl.getMainHandItem() == stack)
 					eslot = AdvEquipmentSlot.MAINHAND;
-				else if(pl.getOffHandStack() == stack)
+				else if(pl.getOffhandItem() == stack)
 					eslot = AdvEquipmentSlot.OFFHAND;
 
 			}
@@ -155,45 +155,45 @@ public class EquipmentTool extends StackBasedGeckoItem implements Equipment, Fab
 	}
 
 	@Override
-	public boolean onStackClicked(ItemStack stack, Slot slot, ClickType clickType, PlayerEntity player) {
+	public boolean overrideStackedOnOther(ItemStack stack, Slot slot, ClickAction clickType, Player player) {
 		var binding = getEquipmentStack(stack).getUpgradeItem(Equipments.P_BINDING_EXTRA);
 		if(binding.getItem() instanceof EquipmentHidenSlotUpgrade ids) {
-			return ids.onStackClicked(binding, slot, clickType, player);
+			return ids.overrideStackedOnOther(binding, slot, clickType, player);
 		} else
-			return super.onStackClicked(stack, slot, clickType, player);
+			return super.overrideStackedOnOther(stack, slot, clickType, player);
 	}
 
 	@Override
-	public ItemStack getDefaultStack() {
+	public ItemStack getDefaultInstance() {
 		ItemStack stack = new ItemStack(this);
-		stack.addHideFlag(ItemStack.TooltipSection.MODIFIERS);
+		stack.hideTooltipPart(ItemStack.TooltipPart.MODIFIERS);
 		return stack;
 	}
 
 	@Override
-	public Multimap<EntityAttribute, EntityAttributeModifier> getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
+	public Multimap<Attribute, AttributeModifier> getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
 		return getEquipmentStack(stack).getAttributeModifiers(AdvEquipmentSlot.fromVanilla(slot), null);
 	}
 
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+	public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
 		getEquipmentStack(stack).appendTooltip(tooltip);
 	}
 
 	@Override
-	public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+	public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		var equipment = getEquipmentStack(stack);
-		if(attacker instanceof PlayerEntity pl)
+		if(attacker instanceof Player pl)
 			equipment.onInteraction(pl, AdvEquipmentSlot.MAINHAND, IEquipmentUpgrade.InteractType.POST_ATTACK, new EntityHitResult(target));
 		var broken = equipment.onToolDamage(attacker, AdvEquipmentSlot.MAINHAND, 1f);
 		if(broken) {
-			attacker.sendEquipmentBreakStatus(EquipmentSlot.MAINHAND);
+			attacker.broadcastBreakEvent(EquipmentSlot.MAINHAND);
 			Item item = stack.getItem();
-			stack.decrement(1);
-			if(attacker instanceof PlayerEntity) {
-				((PlayerEntity) attacker).incrementStat(Stats.BROKEN.getOrCreateStat(item));
+			stack.shrink(1);
+			if(attacker instanceof Player) {
+				((Player) attacker).awardStat(Stats.ITEM_BROKEN.get(item));
 			}
-			stack.setDamage(0);
+			stack.setDamageValue(0);
 		} else
 			equipment.save();
 
@@ -201,19 +201,19 @@ public class EquipmentTool extends StackBasedGeckoItem implements Equipment, Fab
 	}
 
 	@Override
-	public boolean postMine(ItemStack stack, World world, BlockState state, BlockPos pos, LivingEntity miner) {
+	public boolean mineBlock(ItemStack stack, Level world, BlockState state, BlockPos pos, LivingEntity miner) {
 		var equipment = getEquipmentStack(stack);
-		if(miner instanceof PlayerEntity pl)
-			equipment.onInteraction(pl, AdvEquipmentSlot.MAINHAND, IEquipmentUpgrade.InteractType.INTERACT, new BlockHitResult(pos.toCenterPos(), Direction.UP, pos, true));
+		if(miner instanceof Player pl)
+			equipment.onInteraction(pl, AdvEquipmentSlot.MAINHAND, IEquipmentUpgrade.InteractType.INTERACT, new BlockHitResult(pos.getCenter(), Direction.UP, pos, true));
 		var broken = equipment.onToolDamage(miner, AdvEquipmentSlot.MAINHAND, 1f);
 		if(broken) {
-			miner.sendEquipmentBreakStatus(EquipmentSlot.MAINHAND);
+			miner.broadcastBreakEvent(EquipmentSlot.MAINHAND);
 			Item item = stack.getItem();
-			stack.decrement(1);
-			if(miner instanceof PlayerEntity) {
-				((PlayerEntity) miner).incrementStat(Stats.BROKEN.getOrCreateStat(item));
+			stack.shrink(1);
+			if(miner instanceof Player) {
+				((Player) miner).awardStat(Stats.ITEM_BROKEN.get(item));
 			}
-			stack.setDamage(0);
+			stack.setDamageValue(0);
 		} else
 			equipment.save();
 
@@ -234,12 +234,12 @@ public class EquipmentTool extends StackBasedGeckoItem implements Equipment, Fab
 	}
 
 	@Override
-	public boolean isItemBarVisible(ItemStack stack) {
+	public boolean isBarVisible(ItemStack stack) {
 		return true;
 	}
 
 	@Override
-	public int getItemBarStep(ItemStack stack) {
+	public int getBarWidth(ItemStack stack) {
 		return Math.round(getDurabilityProgress(stack) * 13f);
 	}
 
@@ -248,12 +248,12 @@ public class EquipmentTool extends StackBasedGeckoItem implements Equipment, Fab
 	}
 
 	@Override
-	public int getItemBarColor(ItemStack stack) {
-		return MathHelper.hsvToRgb(getDurabilityProgress(stack) / 3.0F, 1.0F, 1.0F);
+	public int getBarColor(ItemStack stack) {
+		return Mth.hsvToRgb(getDurabilityProgress(stack) / 3.0F, 1.0F, 1.0F);
 	}
 
 	@Override
-	public EquipmentSlot getSlotType() {
+	public EquipmentSlot getEquipmentSlot() {
 		return EquipmentSlot.MAINHAND;
 	}
 }

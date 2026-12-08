@@ -5,31 +5,20 @@ import com.diamssword.greenresurgence.systems.lootables.TableHelper;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootTableProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.SimpleFabricLootTableProvider;
-import net.minecraft.item.Items;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.LootTable;
-import net.minecraft.loot.condition.MatchToolLootCondition;
-import net.minecraft.loot.context.LootContextType;
-import net.minecraft.loot.context.LootContextTypes;
-import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.function.EnchantWithLevelsLootFunction;
-import net.minecraft.loot.function.SetCountLootFunction;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
-import net.minecraft.loot.provider.number.UniformLootNumberProvider;
-import net.minecraft.predicate.item.ItemPredicate;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import java.util.function.BiConsumer;
 
 public class LootTableGenerator extends SimpleFabricLootTableProvider {
 
 
     public LootTableGenerator(FabricDataOutput output) {
-        super(output, LootContextTypes.ADVANCEMENT_LOCATION);
+        super(output, LootContextParamSets.ADVANCEMENT_LOCATION);
     }
 
     @Override
-    public void accept(BiConsumer<Identifier, LootTable.Builder> exporter) {
+    public void generate(BiConsumer<ResourceLocation, LootTable.Builder> exporter) {
         TableHelper.generate(exporter);
         /*exporter.accept(PLANKS, LootTable.builder()
                 .pool(

@@ -1,7 +1,7 @@
 package com.diamssword.greenresurgence.items.helpers;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 public interface ISecondaryDurabilityBar {
 
@@ -16,6 +16,6 @@ public interface ISecondaryDurabilityBar {
 	public float getSecondDurabilityProgress(ItemStack stack);
 
 	default int getSecondItemBarColor(ItemStack stack) {
-		return MathHelper.hsvToRgb(getSecondDurabilityProgress(stack) / 3.0F, 1.0F, 1.0F);
+		return Mth.hsvToRgb(getSecondDurabilityProgress(stack) / 3.0F, 1.0F, 1.0F);
 	}
 }

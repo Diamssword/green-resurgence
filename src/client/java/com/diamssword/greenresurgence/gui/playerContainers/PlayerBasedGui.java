@@ -11,7 +11,7 @@ import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -59,7 +59,7 @@ public class PlayerBasedGui<T extends MultiInvScreenHandler> extends MultiInvHan
 	}
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		if(needResize) {
 			updateLayout(uiAdapter.rootComponent);
 			needResize = false;
@@ -92,7 +92,7 @@ public class PlayerBasedGui<T extends MultiInvScreenHandler> extends MultiInvHan
 	}
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
 	}
 

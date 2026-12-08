@@ -6,8 +6,8 @@ import com.diamssword.greenresurgence.gui.components.RButtonComponent;
 import io.wispforest.owo.ui.base.BaseUIModelScreen;
 import io.wispforest.owo.ui.component.TextAreaComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 public class OutfitPopupGui extends BaseUIModelScreen<FlowLayout> {
 
@@ -26,18 +26,18 @@ public class OutfitPopupGui extends BaseUIModelScreen<FlowLayout> {
 	protected void build(FlowLayout rootComponent) {
 		rootComponent.childById(RButtonComponent.class, "button").onPress(v -> {
 			var text = rootComponent.childById(TextAreaComponent.class, "text");
-			if(!text.getText().isEmpty()) {
-				CharactersApi.clothing().clientAskSaveOutfit(text.getText(), index);
-				bt.tooltip(Text.literal(text.getText()));
-				MinecraftClient.getInstance().setScreen(parent);
+			if(!text.getValue().isEmpty()) {
+				CharactersApi.clothing().clientAskSaveOutfit(text.getValue(), index);
+				bt.tooltip(Component.literal(text.getValue()));
+				Minecraft.getInstance().setScreen(parent);
 			}
 		});
 		rootComponent.childById(RButtonComponent.class, "cancel").onPress(v -> {
-			MinecraftClient.getInstance().setScreen(parent);
+			Minecraft.getInstance().setScreen(parent);
 		});
 	}
 
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 }

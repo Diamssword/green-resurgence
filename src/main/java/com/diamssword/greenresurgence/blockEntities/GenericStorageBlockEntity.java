@@ -1,67 +1,67 @@
 package com.diamssword.greenresurgence.blockEntities;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventories;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.InventoryChangedListener;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.ContainerListener;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 
-public class GenericStorageBlockEntity extends BlockEntity implements Inventory {
+public class GenericStorageBlockEntity extends BlockEntity implements Container {
 	private int size = 9;
-	private SimpleInventory inventory;
+	private SimpleContainer inventory;
 
 	public GenericStorageBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
-		this.inventory = new SimpleInventory(size);
+		this.inventory = new SimpleContainer(size);
 		this.inventory.addListener(l -> {
-			markDirty();
+			setChanged();
 		});
 	}
 
 	public GenericStorageBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int size) {
 		super(type, pos, state);
 		this.size = size;
-		this.inventory = new SimpleInventory(size);
+		this.inventory = new SimpleContainer(size);
 		this.inventory.addListener(l -> {
-			markDirty();
+			setChanged();
 		});
 	}
 
-	public void addListener(InventoryChangedListener l) {
+	public void addListener(ContainerListener l) {
 		this.inventory.addListener(l);
 	}
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
+	public void saveAdditional(CompoundTag nbt) {
 		// Save the current value of the number to the nbt
 		nbt.putInt("size", size);
-		Inventories.writeNbt(nbt, inventory.stacks);
-		super.writeNbt(nbt);
+		ContainerHelper.saveAllItems(nbt, inventory.items);
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
 
 		if(nbt.contains("size")) {
 			this.size = nbt.getInt("size");
-			inventory = new SimpleInventory(size);
+			inventory = new SimpleContainer(size);
 			this.inventory.addListener(l -> {
-				markDirty();
+				setChanged();
 			});
 		}
-		Inventories.readNbt(nbt, inventory.stacks);
+		ContainerHelper.loadAllItems(nbt, inventory.items);
 	}
 
 	@Override
-	public int size() {
-		return inventory.size();
+	public int getContainerSize() {
+		return inventory.getContainerSize();
 	}
 
 	@Override
@@ -70,32 +70,32 @@ public class GenericStorageBlockEntity extends BlockEntity implements Inventory 
 	}
 
 	@Override
-	public ItemStack getStack(int slot) {
-		return inventory.getStack(slot);
+	public ItemStack getItem(int slot) {
+		return inventory.getItem(slot);
 	}
 
 	@Override
-	public ItemStack removeStack(int slot, int amount) {
-		return inventory.removeStack(slot, amount);
+	public ItemStack removeItem(int slot, int amount) {
+		return inventory.removeItem(slot, amount);
 	}
 
 	@Override
-	public ItemStack removeStack(int slot) {
-		return inventory.removeStack(slot);
+	public ItemStack removeItemNoUpdate(int slot) {
+		return inventory.removeItemNoUpdate(slot);
 	}
 
 	@Override
-	public void setStack(int slot, ItemStack stack) {
-		inventory.setStack(slot, stack);
+	public void setItem(int slot, ItemStack stack) {
+		inventory.setItem(slot, stack);
 	}
 
 	@Override
-	public boolean canPlayerUse(PlayerEntity player) {
-		return inventory.canPlayerUse(player);
+	public boolean stillValid(Player player) {
+		return inventory.stillValid(player);
 	}
 
 	@Override
-	public void clear() {
-		inventory.clear();
+	public void clearContent() {
+		inventory.clearContent();
 	}
 }

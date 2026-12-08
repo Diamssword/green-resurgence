@@ -3,17 +3,17 @@ package com.diamssword.greenresurgence.dynamicLight;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import dev.lambdaurora.lambdynlights.api.behavior.DynamicLightBehavior;
 import net.createmod.catnip.math.VecHelper;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 
 public class CreateDynLightSource implements DynamicLightBehavior {
 	protected final AbstractContraptionEntity contraptionEntity;
 	protected final BlockPos localPos;
-	protected Vec3d position;
+	protected Vec3 position;
 	protected int luminance;
 
 	@SuppressWarnings({"FieldCanBeLocal", "unused"})
@@ -32,12 +32,12 @@ public class CreateDynLightSource implements DynamicLightBehavior {
 		setPosition(worldPos);
 	}
 
-	protected void setPosition(Vec3d position) {
+	protected void setPosition(Vec3 position) {
 		this.position = position;
 
-		int x = MathHelper.floor(position.x);
-		int y = MathHelper.floor(position.y);
-		int z = MathHelper.floor(position.z);
+		int x = Mth.floor(position.x);
+		int y = Mth.floor(position.y);
+		int z = Mth.floor(position.z);
 		blockPos = new BlockPos(x, y, z);
 	}
 
@@ -51,13 +51,13 @@ public class CreateDynLightSource implements DynamicLightBehavior {
 
 
 	public void syncPositionAndLuminance() {
-		if(contraptionEntity.getWorld() == MinecraftClient.getInstance().world) {
+		if(contraptionEntity.level() == Minecraft.getInstance().level) {
 			var newPosition = contraptionEntity.toGlobalVector(VecHelper.getCenterOf(localPos), 1);
 			setPosition(newPosition);
 
 			var blockInfo = contraptionEntity.getContraption().getBlocks().get(localPos);
 			if(blockInfo != null) {
-				var newLuminance = blockInfo.state().getLuminance();
+				var newLuminance = blockInfo.state().getLightEmission();
 				if(newLuminance != luminance) {
 					luminance = newLuminance;
 				}

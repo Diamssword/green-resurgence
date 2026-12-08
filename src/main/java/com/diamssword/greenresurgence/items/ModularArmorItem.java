@@ -5,29 +5,33 @@ import com.diamssword.greenresurgence.systems.equipement.*;
 import com.google.common.collect.Multimap;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
 import net.fabricmc.fabric.api.item.v1.FabricItem;
-import net.minecraft.block.DispenserBlock;
-import net.minecraft.block.dispenser.DispenserBehavior;
-import net.minecraft.block.dispenser.ItemDispenserBehavior;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.*;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.stat.Stats;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.math.BlockPointer;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockSource;
+import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseItemBehavior;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.phys.EntityHitResult;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.constant.DataTickets;
@@ -45,12 +49,12 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-public class ModularArmorItem extends Item implements Equipment, FabricItem, GeoItem, IEquipementItem {
+public class ModularArmorItem extends Item implements Equipable, FabricItem, GeoItem, IEquipementItem {
 	public static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
 	public static final RawAnimation FULL = RawAnimation.begin().thenLoop("full");
-	public static final DispenserBehavior DISPENSER_BEHAVIOR = new ItemDispenserBehavior() {
-		protected ItemStack dispenseSilently(BlockPointer pointer, ItemStack stack) {
-			return ArmorItem.dispenseArmor(pointer, stack) ? stack : super.dispenseSilently(pointer, stack);
+	public static final DispenseItemBehavior DISPENSER_BEHAVIOR = new DefaultDispenseItemBehavior() {
+		protected ItemStack execute(BlockSource pointer, ItemStack stack) {
+			return ArmorItem.dispenseArmor(pointer, stack) ? stack : super.execute(pointer, stack);
 		}
 	};
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -61,12 +65,12 @@ public class ModularArmorItem extends Item implements Equipment, FabricItem, Geo
 	public final String category;
 	public final String subCategory;
 	protected Map<String, EffectLevel> baseUpgrades = new HashMap<>();
-	private static final BiConsumer<Item, ItemGroup.Entries> generator = (i, e) -> {
+	private static final BiConsumer<Item, CreativeModeTab.Output> generator = (i, e) -> {
 
-		var st = i.getDefaultStack();
+		var st = i.getDefaultInstance();
 		var skin = EquipmentSkins.getDefault(i);
-		skin.ifPresent(s -> st.getOrCreateNbt().putString("skin", s));
-		e.add(st);
+		skin.ifPresent(s -> st.getOrCreateTag().putString("skin", s));
+		e.accept(st);
 	};
 
 	public ModularArmorItem(String category, String subCategory, ArmorItem.Type type) {
@@ -111,34 +115,34 @@ public class ModularArmorItem extends Item implements Equipment, FabricItem, Geo
 		return this.type;
 	}
 
-	public boolean canRepair(ItemStack stack, ItemStack ingredient) {
+	public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
 		return false;//this.material.getRepairIngredient().test(ingredient) || super.canRepair(stack, ingredient);
 	}
 
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-		return this.equipAndSwap(this, world, user, hand);
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
+		return this.swapWithEquipmentSlot(this, world, user, hand);
 	}
 
-	public EquipmentSlot getSlotType() {
-		return this.type.getEquipmentSlot();
+	public EquipmentSlot getEquipmentSlot() {
+		return this.type.getSlot();
 	}
 
 	public SoundEvent getEquipSound() {
-		return SoundEvents.ITEM_ARMOR_EQUIP_IRON;
+		return SoundEvents.ARMOR_EQUIP_IRON;
 	}
 
 	@Override
-	public Multimap<EntityAttribute, EntityAttributeModifier> getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
+	public Multimap<Attribute, AttributeModifier> getAttributeModifiers(ItemStack stack, EquipmentSlot slot) {
 		return getEquipmentStack(stack).getAttributeModifiers(AdvEquipmentSlot.fromVanilla(slot), null);
 	}
 
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+	public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
 		getEquipmentStack(stack).appendTooltip(tooltip);
 
 		if(context.isAdvanced()) {
 			var pair = getEquipmentStack(stack).getDurabilityAndMax();
-			tooltip.add(Text.translatable("item.durability", pair.getRight() - pair.getLeft(), pair.getRight()));
+			tooltip.add(Component.translatable("item.durability", pair.getB() - pair.getA(), pair.getB()));
 
 		}
 	}
@@ -158,12 +162,12 @@ public class ModularArmorItem extends Item implements Equipment, FabricItem, Geo
 	}
 
 	@Override
-	public boolean isItemBarVisible(ItemStack stack) {
+	public boolean isBarVisible(ItemStack stack) {
 		return true;
 	}
 
 	@Override
-	public int getItemBarStep(ItemStack stack) {
+	public int getBarWidth(ItemStack stack) {
 		return Math.round(getDurabilityProgress(stack) * 13f);
 	}
 
@@ -172,8 +176,8 @@ public class ModularArmorItem extends Item implements Equipment, FabricItem, Geo
 	}
 
 	@Override
-	public int getItemBarColor(ItemStack stack) {
-		return MathHelper.hsvToRgb(getDurabilityProgress(stack) / 3.0F, 1.0F, 1.0F);
+	public int getBarColor(ItemStack stack) {
+		return Mth.hsvToRgb(getDurabilityProgress(stack) / 3.0F, 1.0F, 1.0F);
 	}
 
 	@Override
@@ -199,11 +203,11 @@ public class ModularArmorItem extends Item implements Equipment, FabricItem, Geo
 			if(entity == null)
 				return PlayState.STOP;
 			// We'll just have ArmorStands always animate, so we can return here
-			if(entity instanceof ArmorStandEntity)
+			if(entity instanceof ArmorStand)
 				return PlayState.CONTINUE;
 
 			var count = 0;
-			for(ItemStack stack : entity.getArmorItems()) {
+			for(ItemStack stack : entity.getArmorSlots()) {
 				// We can stop immediately if any of the slots are empty
 				if(!stack.isEmpty() && (stack.getItem() instanceof ModularArmorItem))
 					count++;
@@ -218,26 +222,26 @@ public class ModularArmorItem extends Item implements Equipment, FabricItem, Geo
 
 	public void onWearerDamaged(ItemStack stack, LivingEntity owner, DamageSource source, float amount) {
 		var equipment = getEquipmentStack(stack);
-		var sl = AdvEquipmentSlot.fromVanilla(this.getSlotType());
-		if(owner instanceof PlayerEntity pl)
-			equipment.onInteraction(pl, sl, IEquipmentUpgrade.InteractType.ATTACKED, source.getAttacker() != null ? new EntityHitResult(source.getAttacker()) : null);
+		var sl = AdvEquipmentSlot.fromVanilla(this.getEquipmentSlot());
+		if(owner instanceof Player pl)
+			equipment.onInteraction(pl, sl, IEquipmentUpgrade.InteractType.ATTACKED, source.getEntity() != null ? new EntityHitResult(source.getEntity()) : null);
 		var broken = equipment.onToolDamage(owner, sl, amount);
 		if(broken) {
-			owner.sendEquipmentBreakStatus(EquipmentSlot.MAINHAND);
+			owner.broadcastBreakEvent(EquipmentSlot.MAINHAND);
 			Item item = stack.getItem();
-			stack.decrement(1);
-			if(owner instanceof PlayerEntity) {
-				((PlayerEntity) owner).incrementStat(Stats.BROKEN.getOrCreateStat(item));
+			stack.shrink(1);
+			if(owner instanceof Player) {
+				((Player) owner).awardStat(Stats.ITEM_BROKEN.get(item));
 			}
-			stack.setDamage(0);
+			stack.setDamageValue(0);
 		} else
 			equipment.save();
 	}
 
 	@Override
-	public ItemStack getDefaultStack() {
+	public ItemStack getDefaultInstance() {
 		ItemStack stack = new ItemStack(this);
-		stack.addHideFlag(ItemStack.TooltipSection.MODIFIERS);
+		stack.hideTooltipPart(ItemStack.TooltipPart.MODIFIERS);
 		return stack;
 	}
 

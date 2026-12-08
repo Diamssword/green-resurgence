@@ -1,8 +1,7 @@
 package com.diamssword.greenresurgence.containers;
 
-import net.minecraft.item.ItemStack;
-
 import java.util.function.BiFunction;
+import net.minecraft.world.item.ItemStack;
 
 public class FilteredInventory extends SlotedSimpleInventory {
 
@@ -38,12 +37,12 @@ public class FilteredInventory extends SlotedSimpleInventory {
 
 
 	@Override
-	public boolean canInsert(ItemStack stack) {
+	public boolean canAddItem(ItemStack stack) {
 		return filter.apply(this, stack);
 	}
 
 	@Override
-	public ItemStack addStack(ItemStack stack) {
+	public ItemStack addItem(ItemStack stack) {
 
 		if(stack.isEmpty()) {
 			return ItemStack.EMPTY;
@@ -53,11 +52,11 @@ public class FilteredInventory extends SlotedSimpleInventory {
 
 			if(filter.apply(this, itemStack)) {
 				if(!singleItem)
-					this.addToExistingSlot(itemStack);
+					this.moveItemToOccupiedSlotsWithSameType(itemStack);
 				if(itemStack.isEmpty()) {
 					return ItemStack.EMPTY;
 				} else {
-					this.addToNewSlot(itemStack);
+					this.moveItemToEmptySlots(itemStack);
 					return itemStack.isEmpty() ? ItemStack.EMPTY : itemStack;
 				}
 			}
@@ -65,11 +64,11 @@ public class FilteredInventory extends SlotedSimpleInventory {
 		}
 	}
 
-	private void addToExistingSlot(ItemStack stack) {
-		for(int i = 0; i < this.size(); i++) {
-			ItemStack itemStack = this.getStack(i);
-			if(ItemStack.canCombine(itemStack, stack)) {
-				this.transfer(stack, itemStack);
+	private void moveItemToOccupiedSlotsWithSameType(ItemStack stack) {
+		for(int i = 0; i < this.getContainerSize(); i++) {
+			ItemStack itemStack = this.getItem(i);
+			if(ItemStack.isSameItemSameTags(itemStack, stack)) {
+				this.moveItemsBetweenStacks(stack, itemStack);
 				if(stack.isEmpty()) {
 					return;
 				}
@@ -78,25 +77,25 @@ public class FilteredInventory extends SlotedSimpleInventory {
 	}
 
 	@Override
-	public int getMaxCountPerStack() {
+	public int getMaxStackSize() {
 		return this.singleItem ? 1 : 64;
 	}
 
-	private void transfer(ItemStack source, ItemStack target) {
-		int i = Math.min(this.getMaxCountPerStack(), target.getMaxCount());
+	private void moveItemsBetweenStacks(ItemStack source, ItemStack target) {
+		int i = Math.min(this.getMaxStackSize(), target.getMaxStackSize());
 		int j = Math.min(source.getCount(), i - target.getCount());
 		if(j > 0) {
-			target.increment(j);
-			source.decrement(j);
-			this.markDirty();
+			target.grow(j);
+			source.shrink(j);
+			this.setChanged();
 		}
 	}
 
-	private void addToNewSlot(ItemStack stack) {
-		for(int i = 0; i < this.size(); i++) {
-			ItemStack itemStack = this.getStack(i);
+	private void moveItemToEmptySlots(ItemStack stack) {
+		for(int i = 0; i < this.getContainerSize(); i++) {
+			ItemStack itemStack = this.getItem(i);
 			if(itemStack.isEmpty()) {
-				this.setStack(i, stack.copyAndEmpty());
+				this.setItem(i, stack.copyAndClear());
 				return;
 			}
 		}

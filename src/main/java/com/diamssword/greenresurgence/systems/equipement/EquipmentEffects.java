@@ -4,12 +4,10 @@ import com.diamssword.greenresurgence.effects.ResurgenceEffects;
 import com.diamssword.greenresurgence.systems.attributs.Attributes;
 import com.diamssword.greenresurgence.systems.equipement.effects.*;
 import com.diamssword.greenresurgence.systems.lootables.Lootables;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.effect.StatusEffects;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.world.effect.MobEffects;
 
 public class EquipmentEffects {
 
@@ -46,25 +44,25 @@ public class EquipmentEffects {
 
 	public static void init() {
 		register(SWEEPING, new SweepingEffectUpgrade());
-		register(ATTACK_SPEED, SimpleAttributeEffect.addition(ATTACK_SPEED, EntityAttributes.GENERIC_ATTACK_SPEED, EquipmentValues.ATTACK_SPEED_MODIFIER_ID));
-		register(ATTACK_DAMAGE, SimpleAttributeEffect.addition(ATTACK_DAMAGE, EntityAttributes.GENERIC_ATTACK_DAMAGE, EquipmentValues.ATTACK_DAMAGE_MODIFIER_ID));
-		register(POWERED_DAMAGE, new PoweredUpgradeWrapper(SimpleAttributeEffect.addition(POWERED_DAMAGE, EntityAttributes.GENERIC_ATTACK_DAMAGE, EquipmentValues.POWERED_ATTACK_DAMAGE_MODIFIER_ID)));
+		register(ATTACK_SPEED, SimpleAttributeEffect.addition(ATTACK_SPEED, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED, EquipmentValues.ATTACK_SPEED_MODIFIER_ID));
+		register(ATTACK_DAMAGE, SimpleAttributeEffect.addition(ATTACK_DAMAGE, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, EquipmentValues.ATTACK_DAMAGE_MODIFIER_ID));
+		register(POWERED_DAMAGE, new PoweredUpgradeWrapper(SimpleAttributeEffect.addition(POWERED_DAMAGE, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, EquipmentValues.POWERED_ATTACK_DAMAGE_MODIFIER_ID)));
 		register(ATTACK_RANGE, new AttackRangeEffectUpgrade());
 		register(CRITICAL_HIT, new CriticalHitEffectUpgrade());
 		register(BASE_DAMAGE_MOD, new DamageModifierEffectUpgrade());
 		register(OPENING, new PotionApplierEffectUpgrade(OPENING, ResurgenceEffects.HAMMER_OPENING));
-		register(POISON, new PotionApplierEffectUpgrade(POISON, StatusEffects.POISON));
-		register(WITHER, new PotionApplierEffectUpgrade(WITHER, StatusEffects.WITHER));
+		register(POISON, new PotionApplierEffectUpgrade(POISON, MobEffects.POISON));
+		register(WITHER, new PotionApplierEffectUpgrade(WITHER, MobEffects.WITHER));
 		register(BLEEDING, new PotionApplierEffectUpgrade(BLEEDING, ResurgenceEffects.BLEEDING));
 		register(TOOL_HAMMER, new LootingToolEffect(Lootables.HAMMER, "hammer"));
 		register(TOOL_WRENCH, new LootingToolEffect(Lootables.WRENCH, "wrench"));
-		register(MOVE_SPEED, SimpleAttributeEffect.multiplyBase(MOVE_SPEED, EntityAttributes.GENERIC_MOVEMENT_SPEED, EquipmentValues.MOVE_SPEED_MODIFIER_ID).workOnAllSlot());
-		register(WEAPON_ARMOR_TOUGHNESS, SimpleAttributeEffect.addition(WEAPON_ARMOR_TOUGHNESS, EntityAttributes.GENERIC_ARMOR_TOUGHNESS, EquipmentValues.ARMOR_TOUGHNESS_MODIFIER_ID));
+		register(MOVE_SPEED, SimpleAttributeEffect.multiplyBase(MOVE_SPEED, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, EquipmentValues.MOVE_SPEED_MODIFIER_ID).workOnAllSlot());
+		register(WEAPON_ARMOR_TOUGHNESS, SimpleAttributeEffect.addition(WEAPON_ARMOR_TOUGHNESS, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS, EquipmentValues.ARMOR_TOUGHNESS_MODIFIER_ID));
 		register(CONTAMINATION_REDUCTION, SimpleAttributeEffect.addition(CONTAMINATION_REDUCTION, Attributes.CONTAMINATION_REDUCTION, EquipmentValues.CONTAMINATION_REDUCTION_MODIFIER_ID));
 		register(THROWABLE, new ThrowableEffectUpgrade());
 		register(COMMANDER_BANNER, new RadiusEffect(COMMANDER_BANNER, ResurgenceEffects.PERCENT_STRENGTH, 10f));
 		register(SHIELD_BOOST, SimpleAttributeEffect.addition(SHIELD_BOOST, Attributes.MAX_SHIELD, EquipmentValues.MAX_SHIELD_MODIFIER_ID));
-		register(KNOCKBACK_RESISTANCE, SimpleAttributeEffect.addition(KNOCKBACK_RESISTANCE, EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, EquipmentValues.KNOCKBACK_RESISTANCE_MODIFIER_ID).workOnAllSlot());
+		register(KNOCKBACK_RESISTANCE, SimpleAttributeEffect.addition(KNOCKBACK_RESISTANCE, net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE, EquipmentValues.KNOCKBACK_RESISTANCE_MODIFIER_ID).workOnAllSlot());
 		register(FALL_RESISTANCE, SimpleAttributeEffect.addition(FALL_RESISTANCE, Attributes.FALL_DAMAGE_REDUCTION, EquipmentValues.FALL_RESISTANCE_MODIFIER_ID).workOnAllSlot());
 		register(KNOCKBACK, SimpleAttributeEffect.addition(KNOCKBACK, Attributes.PLAYER_KNOCKBACK, EquipmentValues.KNOCKBACK_MODIFIER_ID));
 		register(THREAT_MODIFIER, SimpleAttributeEffect.addition(THREAT_MODIFIER, Attributes.THREAT_MULTIPLIER, EquipmentValues.THREAT_MODIFIER_ID));

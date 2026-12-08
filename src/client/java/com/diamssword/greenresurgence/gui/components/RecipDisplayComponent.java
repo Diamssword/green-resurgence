@@ -10,16 +10,16 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 import org.w3c.dom.Element;
 
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 
 public class RecipDisplayComponent extends BaseComponent {
 	private final int slotSize = 18;
@@ -75,13 +75,13 @@ public class RecipDisplayComponent extends BaseComponent {
 		if(!Screen.hasControlDown()) {
 			this.time += delta;
 		}
-		var mc = MinecraftClient.getInstance();
+		var mc = Minecraft.getInstance();
 		RenderSystem.enableDepthTest();
 
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		var matrices = context.getMatrices();
-		matrices.push();
+		var matrices = context.pose();
+		matrices.pushPose();
 		matrices.translate(x, y, 0);
 		if(recipe != null) {
 
@@ -101,14 +101,14 @@ public class RecipDisplayComponent extends BaseComponent {
 			}
 		}
 		RenderSystem.disableBlend();
-		matrices.pop();
+		matrices.popPose();
 	}
 
 	protected void drawResource(UniversalResource resource, OwoUIDrawContext context, int x, int y, boolean big) {
-		context.getMatrices().push();
+		context.pose().pushPose();
 		if(big) {
-			context.getMatrices().scale(2f, 2f, 2f);
-			context.getMatrices().translate(0, 0, 1);
+			context.pose().scale(2f, 2f, 2f);
+			context.pose().translate(0, 0, 1);
 			x = x / 4;
 			y = y / 4;
 		}
@@ -120,7 +120,7 @@ public class RecipDisplayComponent extends BaseComponent {
 		}
 		RessourceGuiHelper.drawRessource(context, resource, x, y, time);
 		RessourceGuiHelper.drawRessourceExtra(context, resource, x, y, time, color);
-		context.getMatrices().pop();
+		context.pose().popPose();
 	}
 
 	public void drawTooltip(OwoUIDrawContext context, int mouseX, int mouseY, float partialTicks, float delta) {
@@ -129,34 +129,34 @@ public class RecipDisplayComponent extends BaseComponent {
 	}
 
 	public void drawItemInSlot(OwoUIDrawContext ctx, ItemStack stack, int x, int y, int color, @Nullable String countOverride) {
-		var textRenderer = MinecraftClient.getInstance().textRenderer;
+		var textRenderer = Minecraft.getInstance().font;
 		if(!stack.isEmpty()) {
-			ctx.getMatrices().push();
+			ctx.pose().pushPose();
 			if(stack.getCount() != 0 || countOverride != null) {
 				String string = countOverride == null ? String.valueOf(stack.getCount()) : countOverride;
-				ctx.getMatrices().translate(0.0F, 0.0F, 200.0F);
-				ctx.drawText(textRenderer, string, x + 19 - 2 - textRenderer.getWidth(string), y + 6 + 3, color, true);
+				ctx.pose().translate(0.0F, 0.0F, 200.0F);
+				ctx.drawString(textRenderer, string, x + 19 - 2 - textRenderer.width(string), y + 6 + 3, color, true);
 			}
 			int k;
 			int l;
-			if(stack.isItemBarVisible()) {
-				int i = stack.getItemBarStep();
-				int j = stack.getItemBarColor();
+			if(stack.isBarVisible()) {
+				int i = stack.getBarWidth();
+				int j = stack.getBarColor();
 				k = x + 2;
 				l = y + 13;
-				ctx.fill(RenderLayer.getGuiOverlay(), k, l, k + 13, l + 2, -16777216);
-				ctx.fill(RenderLayer.getGuiOverlay(), k, l, k + i, l + 1, j | -16777216);
+				ctx.fill(RenderType.guiOverlay(), k, l, k + 13, l + 2, -16777216);
+				ctx.fill(RenderType.guiOverlay(), k, l, k + i, l + 1, j | -16777216);
 			}
 
-			ClientPlayerEntity clientPlayerEntity = MinecraftClient.getInstance().player;
-			float f = clientPlayerEntity == null ? 0.0F : clientPlayerEntity.getItemCooldownManager().getCooldownProgress(stack.getItem(), MinecraftClient.getInstance().getTickDelta());
+			LocalPlayer clientPlayerEntity = Minecraft.getInstance().player;
+			float f = clientPlayerEntity == null ? 0.0F : clientPlayerEntity.getCooldowns().getCooldownPercent(stack.getItem(), Minecraft.getInstance().getFrameTime());
 			if(f > 0.0F) {
-				k = y + MathHelper.floor(16.0F * (1.0F - f));
-				l = k + MathHelper.ceil(16.0F * f);
-				ctx.fill(RenderLayer.getGuiOverlay(), x, k, x + 16, l, Integer.MAX_VALUE);
+				k = y + Mth.floor(16.0F * (1.0F - f));
+				l = k + Mth.ceil(16.0F * f);
+				ctx.fill(RenderType.guiOverlay(), x, k, x + 16, l, Integer.MAX_VALUE);
 			}
 
-			ctx.getMatrices().pop();
+			ctx.pose().popPose();
 		}
 	}
 

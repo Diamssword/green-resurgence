@@ -3,14 +3,14 @@ package com.diamssword.greenresurgence.gui.playerContainers;
 import com.diamssword.greenresurgence.containers.GenericContainer;
 import com.diamssword.greenresurgence.gui.components.InventoryComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class GenericContainerGui extends PlayerBasedGui<GenericContainer> {
-	private final Text title;
+	private final Component title;
 
-	public GenericContainerGui(GenericContainer handler, PlayerInventory inv, Text title) {
+	public GenericContainerGui(GenericContainer handler, Inventory inv, Component title) {
 		super(handler, "survival/generic_container");
 		this.title = title;
 
@@ -26,7 +26,7 @@ public class GenericContainerGui extends PlayerBasedGui<GenericContainer> {
 	}
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
 	}
 }

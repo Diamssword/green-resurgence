@@ -1,26 +1,25 @@
 package com.diamssword.greenresurgence.systems.lootables;
 
 import com.diamssword.characters.api.ComponentManager;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-
 import java.util.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 public class Lootable {
-	private final Map<Identifier, Identifier> tables = new HashMap<>();
-	private final Map<Identifier, List<Pair<String, Integer>>> statRequirement = new HashMap<>();
+	private final Map<ResourceLocation, ResourceLocation> tables = new HashMap<>();
+	private final Map<ResourceLocation, List<Tuple<String, Integer>>> statRequirement = new HashMap<>();
 	private final Block block;
 	private final Block empty;
 	private Block connected = null;
 
-	public Lootable(Identifier block, Identifier empty) throws Exception {
-		Block b = Registries.BLOCK.get(block);
-		Block b1 = Registries.BLOCK.get(empty);
+	public Lootable(ResourceLocation block, ResourceLocation empty) throws Exception {
+		Block b = BuiltInRegistries.BLOCK.get(block);
+		Block b1 = BuiltInRegistries.BLOCK.get(empty);
 		if(b == null || b == Blocks.AIR)
 			throw new Exception();
 		this.block = b;
@@ -34,8 +33,8 @@ public class Lootable {
 		this.empty = empty;
 	}
 
-	public Lootable setConnected(Identifier block) {
-		this.connected = Registries.BLOCK.get(block);
+	public Lootable setConnected(ResourceLocation block) {
+		this.connected = BuiltInRegistries.BLOCK.get(block);
 		return this;
 	}
 
@@ -43,7 +42,7 @@ public class Lootable {
 		return this.connected;
 	}
 
-	public boolean asTool(Identifier id) {
+	public boolean asTool(ResourceLocation id) {
 		return tables.containsKey(id);
 	}
 
@@ -55,24 +54,24 @@ public class Lootable {
 		return block;
 	}
 
-	public Collection<Identifier> getTables() {
+	public Collection<ResourceLocation> getTables() {
 		return tables.values();
 	}
 
-	public Identifier getLootForTool(Identifier tool) {
+	public ResourceLocation getLootForTool(ResourceLocation tool) {
 		return tables.get(tool);
 	}
 
-	public Lootable addTool(Identifier tool, Identifier lootable) {
+	public Lootable addTool(ResourceLocation tool, ResourceLocation lootable) {
 		tables.put(tool, lootable);
 		return this;
 	}
 
-	public boolean playerMeetRequirement(Identifier tool, PlayerEntity player) {
+	public boolean playerMeetRequirement(ResourceLocation tool, Player player) {
 		var req = statRequirement.get(tool);
 		if(req != null) {
 			for(var v : req) {
-				if(v.getRight() <= ComponentManager.getPlayerDatas(player).getStats().getPalier(v.getLeft()))
+				if(v.getB() <= ComponentManager.getPlayerDatas(player).getStats().getPalier(v.getA()))
 					return true;
 			}
 			return req.isEmpty();
@@ -81,18 +80,18 @@ public class Lootable {
 
 	}
 
-	public Lootable addRequirement(Identifier tool, String classe, int min_level) {
+	public Lootable addRequirement(ResourceLocation tool, String classe, int min_level) {
 		if(!statRequirement.containsKey(tool))
 			statRequirement.put(tool, new ArrayList<>());
-		statRequirement.get(tool).add(new Pair<>(classe, min_level));
+		statRequirement.get(tool).add(new Tuple<>(classe, min_level));
 		return this;
 	}
 
-	public NbtCompound toNBT() {
-		var comp = new NbtCompound();
-		comp.putString("block", Registries.BLOCK.getId(this.block).toString());
-		comp.putString("empty", Registries.BLOCK.getId(this.empty).toString());
-		var ls = new NbtCompound();
+	public CompoundTag toNBT() {
+		var comp = new CompoundTag();
+		comp.putString("block", BuiltInRegistries.BLOCK.getKey(this.block).toString());
+		comp.putString("empty", BuiltInRegistries.BLOCK.getKey(this.empty).toString());
+		var ls = new CompoundTag();
 		this.tables.forEach((v, t) -> {
 			ls.putString(v.toString(), t.toString());
 		});
@@ -100,13 +99,13 @@ public class Lootable {
 		return comp;
 	}
 
-	public static Lootable fromNBT(NbtCompound comp) throws Exception {
-		Identifier b = new Identifier(comp.getString("block"));
-		Identifier b1 = new Identifier(comp.getString("empty"));
+	public static Lootable fromNBT(CompoundTag comp) throws Exception {
+		ResourceLocation b = new ResourceLocation(comp.getString("block"));
+		ResourceLocation b1 = new ResourceLocation(comp.getString("empty"));
 		var res = new Lootable(b, b1);
 		var ls = comp.getCompound("tools");
-		ls.getKeys().forEach(k -> {
-			res.addTool(new Identifier(k), new Identifier(ls.getString(k)));
+		ls.getAllKeys().forEach(k -> {
+			res.addTool(new ResourceLocation(k), new ResourceLocation(ls.getString(k)));
 		});
 		return res;
 	}

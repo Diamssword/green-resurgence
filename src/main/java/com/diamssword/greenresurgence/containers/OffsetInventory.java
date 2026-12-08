@@ -1,82 +1,81 @@
 package com.diamssword.greenresurgence.containers;
 
 import com.diamssword.greenresurgence.utils.TriConsumer;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
-public class OffsetInventory implements Inventory {
+public class OffsetInventory implements Container {
 
-	public final Inventory parent;
+	public final Container parent;
 	private final int offset;
 	private final int length;
 	List<TriConsumer<Integer, ItemStack, ItemStack>> listeners = new ArrayList<>();
 
-	public OffsetInventory(Inventory parent, int offset, int length) {
+	public OffsetInventory(Container parent, int offset, int length) {
 		this.length = length;
 		this.offset = offset;
 		this.parent = parent;
 	}
 
 	@Override
-	public int size() {
+	public int getContainerSize() {
 		return length;
 	}
 
 	@Override
 	public boolean isEmpty() {
-		for(int i = 0; i < size(); i++) {
-			if(!getStack(i).isEmpty()) {return false;}
+		for(int i = 0; i < getContainerSize(); i++) {
+			if(!getItem(i).isEmpty()) {return false;}
 		}
 		return true;
 	}
 
 	@Override
-	public ItemStack getStack(int slot) {
-		return parent.getStack(slot + offset);
+	public ItemStack getItem(int slot) {
+		return parent.getItem(slot + offset);
 	}
 
 	@Override
-	public ItemStack removeStack(int slot, int amount) {
-		var r = parent.removeStack(slot + offset, amount);
+	public ItemStack removeItem(int slot, int amount) {
+		var r = parent.removeItem(slot + offset, amount);
 		triggerChange(slot, r);
 		return r;
 	}
 
 	@Override
-	public ItemStack removeStack(int slot) {
-		var r = parent.removeStack(slot + offset);
+	public ItemStack removeItemNoUpdate(int slot) {
+		var r = parent.removeItemNoUpdate(slot + offset);
 		triggerChange(slot, r);
 		return r;
 	}
 
 	private void triggerChange(int slot, ItemStack old) {
-		listeners.forEach(c -> c.accept(slot, old, this.getStack(slot)));
+		listeners.forEach(c -> c.accept(slot, old, this.getItem(slot)));
 	}
 
 	@Override
-	public void setStack(int slot, ItemStack stack) {
-		var old = getStack(slot);
-		parent.setStack(slot + offset, stack);
+	public void setItem(int slot, ItemStack stack) {
+		var old = getItem(slot);
+		parent.setItem(slot + offset, stack);
 		triggerChange(slot, old);
 	}
 
 	@Override
-	public void markDirty() {
-		parent.markDirty();
+	public void setChanged() {
+		parent.setChanged();
 	}
 
 	@Override
-	public boolean canPlayerUse(PlayerEntity player) {
-		return parent.canPlayerUse(player);
+	public boolean stillValid(Player player) {
+		return parent.stillValid(player);
 	}
 
 	@Override
-	public void clear() {
-		parent.clear();
+	public void clearContent() {
+		parent.clearContent();
 	}
 
 	/**

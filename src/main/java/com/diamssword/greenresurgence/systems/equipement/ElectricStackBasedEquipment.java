@@ -2,13 +2,13 @@ package com.diamssword.greenresurgence.systems.equipement;
 
 import com.diamssword.greenresurgence.items.equipment.EquipmentToolElectric;
 import com.diamssword.greenresurgence.items.helpers.ISimpleBatteryHolder;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Pair;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 public class ElectricStackBasedEquipment extends StackBasedEquipment {
 	public ElectricStackBasedEquipment(String category, String subcategory, ItemStack stack) {
@@ -27,20 +27,20 @@ public class ElectricStackBasedEquipment extends StackBasedEquipment {
 		return b;
 	}
 
-	public Optional<Pair<ISimpleBatteryHolder, ItemStack>> getBattery() {
+	public Optional<Tuple<ISimpleBatteryHolder, ItemStack>> getBattery() {
 		var st = getUpgradeItem(Equipments.P_BATTERY);
 		if(st.getItem() instanceof ISimpleBatteryHolder tiered) {
-			return Optional.of(new Pair<>(tiered, st));
+			return Optional.of(new Tuple<>(tiered, st));
 		}
 		return Optional.empty();
 	}
 
 	public float getBatteryProgress() {
 		return getBattery().map(pair -> {
-			var max = pair.getLeft().getEnergyCapacity(pair.getRight());
+			var max = pair.getA().getEnergyCapacity(pair.getB());
 			if(max <= 0)
 				return 0f;
-			return (pair.getLeft().getStoredEnergy(pair.getRight()) / (float) max);
+			return (pair.getA().getStoredEnergy(pair.getB()) / (float) max);
 		}).orElse(0f);
 	}
 }

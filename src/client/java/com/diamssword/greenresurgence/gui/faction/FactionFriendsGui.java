@@ -13,14 +13,13 @@ import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 public class FactionFriendsGui extends BaseUIModelScreen<FlowLayout> {
 
@@ -41,7 +40,7 @@ public class FactionFriendsGui extends BaseUIModelScreen<FlowLayout> {
 	}
 
 	@Override
-	public boolean shouldPause() {
+	public boolean isPauseScreen() {
 		return false;
 	}
 
@@ -55,7 +54,7 @@ public class FactionFriendsGui extends BaseUIModelScreen<FlowLayout> {
 		else
 			addBt.remove();
 		menu = rootComponent.childById(FlowLayout.class, "menu");
-		search.setPlaceholder(Text.translatable("gui." + GreenResurgence.ID + ".generic.search"));
+		search.setHint(Component.translatable("gui." + GreenResurgence.ID + ".generic.search"));
 		var c = rootComponent.childById(FlowLayout.class, "list");
 		search.onChanged().subscribe(v -> {
 			List<FactionMember> list = members.keySet().stream().toList();
@@ -75,17 +74,17 @@ public class FactionFriendsGui extends BaseUIModelScreen<FlowLayout> {
 
 	}
 
-	private void updateSelectedMenu(FactionMember member, Identifier texture) {
+	private void updateSelectedMenu(FactionMember member, ResourceLocation texture) {
 		menu.clearChildren();
 		menu.gap(4);
 		menu.horizontalAlignment(HorizontalAlignment.CENTER);
 		menu.child(Components.texture(texture, 0, 0, 8, 8, 8, 8).sizing(Sizing.fixed(32)));
-		var t = Components.label(Text.literal(member.getName()));
+		var t = Components.label(Component.literal(member.getName()));
 		if(member.getName().length() > 15)
 			t.horizontalSizing(Sizing.fill(100));
 		menu.child(t);
 		menu.allowOverflow(true);
-		menu.child(cutLongText(members.get(member), 20, (v) -> roleMenu(menu, v, member)).tooltip(Text.translatable("gui.green_resurgence.friend_gui.role")));
+		menu.child(cutLongText(members.get(member), 20, (v) -> roleMenu(menu, v, member)).tooltip(Component.translatable("gui.green_resurgence.friend_gui.role")));
 	}
 
 	public void roleMenu(FlowLayout menu, ButtonComponent bt, FactionMember member) {
@@ -93,7 +92,7 @@ public class FactionFriendsGui extends BaseUIModelScreen<FlowLayout> {
 		var scroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fill(50), flow);
 		var txt = bt.getMessage();
 		flow.surface(Surface.DARK_PANEL).padding(Insets.of(2));
-		bt.setMessage(Text.translatable("gui.green_resurgence.generic.cancel"));
+		bt.setMessage(Component.translatable("gui.green_resurgence.generic.cancel"));
 		bt.onPress((b) -> {
 			scroll.remove();
 			bt.setMessage(txt);
@@ -102,7 +101,7 @@ public class FactionFriendsGui extends BaseUIModelScreen<FlowLayout> {
 		for(var d : roles.keySet()) {
 			flow.child(cutLongText(d, 20, (b) -> {
 				scroll.remove();
-				bt.setMessage(Text.literal(d));
+				bt.setMessage(Component.literal(d));
 				bt.onPress(v -> roleMenu(menu, bt, member));
 				Channels.MAIN.clientHandle().send(new GuildPackets.ChangeRole(member, d));
 			}).horizontalSizing(Sizing.fill(100)));
@@ -111,11 +110,11 @@ public class FactionFriendsGui extends BaseUIModelScreen<FlowLayout> {
 	}
 
 	public static ButtonComponent cutLongText(String text, int max, Consumer<ButtonComponent> consumer) {
-		var comp = Components.button(Text.literal(text), consumer);
+		var comp = Components.button(Component.literal(text), consumer);
 		if(text.length() > max) {
 			var t1 = text.substring(0, max - 3) + "...";
-			comp.setMessage(Text.literal(t1));
-			comp.tooltip(Text.literal(text));
+			comp.setMessage(Component.literal(t1));
+			comp.tooltip(Component.literal(text));
 			return comp;
 		}
 		return comp;
@@ -125,15 +124,15 @@ public class FactionFriendsGui extends BaseUIModelScreen<FlowLayout> {
 		parent.clearChildren();
 		for(var n : names) {
 			var l = new ClickableLayoutComponent(Sizing.fill(100), Sizing.fixed(24), FlowLayout.Algorithm.HORIZONTAL);
-			AtomicReference<Identifier> texture = new AtomicReference<>(n.isGuild() ? FactionFriendAddGui.GUILD_HEAD : FactionFriendAddGui.MISSING_HEAD);
+			AtomicReference<ResourceLocation> texture = new AtomicReference<>(n.isGuild() ? FactionFriendAddGui.GUILD_HEAD : FactionFriendAddGui.MISSING_HEAD);
 			var icon = Components.texture(texture.get(), 0, 0, 8, 8, 8, 8).sizing(Sizing.fixed(16));
 			l.child(icon);
 
 			l.gap(4).padding(Insets.horizontal(4));
-			l.child(Components.label(Text.literal((n.isGuild() ? "#" : "") + n.getName())).horizontalSizing(Sizing.fill(50)));
+			l.child(Components.label(Component.literal((n.isGuild() ? "#" : "") + n.getName())).horizontalSizing(Sizing.fill(50)));
 			l.surface(Surface.PANEL);
 			l.surface2(Surface.DARK_PANEL);
-			l.child(Components.label(Text.literal(members.get(n))).horizontalTextAlignment(HorizontalAlignment.RIGHT).horizontalSizing(Sizing.fill(30)));
+			l.child(Components.label(Component.literal(members.get(n))).horizontalTextAlignment(HorizontalAlignment.RIGHT).horizontalSizing(Sizing.fill(30)));
 			l.alignment(HorizontalAlignment.LEFT, VerticalAlignment.CENTER);
 			l.onPress(v -> updateSelectedMenu(n, texture.get()));
 			if(n.isPlayer()) {

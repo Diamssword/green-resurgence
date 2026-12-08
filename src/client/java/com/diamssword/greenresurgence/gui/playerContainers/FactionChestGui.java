@@ -5,14 +5,14 @@ import com.diamssword.greenresurgence.blocks.BaseStorageBlock;
 import com.diamssword.greenresurgence.gui.components.InventoryComponent;
 import com.diamssword.greenresurgence.network.ClientGuiPacket;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 public class FactionChestGui extends PlayerBasedGui<BaseStorageBlock.ScreenHandler> {
 	private GenericStorageBlockEntity tile;
 
-	public FactionChestGui(BaseStorageBlock.ScreenHandler handler, PlayerInventory inv, Text title) {
+	public FactionChestGui(BaseStorageBlock.ScreenHandler handler, Inventory inv, Component title) {
 		super(handler, "survival/faction_chest");
 		handler.onReady(v -> {
 			tile = ClientGuiPacket.getTile(GenericStorageBlockEntity.class, v.getPos());
@@ -28,7 +28,7 @@ public class FactionChestGui extends PlayerBasedGui<BaseStorageBlock.ScreenHandl
 	}
 
 	@Override
-	protected void drawBackground(DrawContext var1, float var2, int var3, int var4) {
+	protected void drawBackground(GuiGraphics var1, float var2, int var3, int var4) {
 
 	}
 }

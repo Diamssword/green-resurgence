@@ -14,17 +14,17 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.logging.LogUtils;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.registry.Registries;
-import net.minecraft.resource.ResourceManager;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.JsonHelper;
-import net.minecraft.world.World;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.GsonHelper;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 
 import java.io.BufferedReader;
@@ -35,9 +35,9 @@ import java.util.function.Supplier;
 
 public class RecipeLoader implements SimpleSynchronousResourceReloadListener {
 
-	private final Map<Identifier, RecipeCollection> registry = new HashMap<>();
-	private final Map<Identifier, IStoneCutterTypeRecipe> stoneCuttersRegistry = new HashMap<>();
-	private final Map<Identifier, List<NbtCompound>> loadedProviders = new HashMap<>();
+	private final Map<ResourceLocation, RecipeCollection> registry = new HashMap<>();
+	private final Map<ResourceLocation, IStoneCutterTypeRecipe> stoneCuttersRegistry = new HashMap<>();
+	private final Map<ResourceLocation, List<CompoundTag>> loadedProviders = new HashMap<>();
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private boolean shouldSync = false;
@@ -52,26 +52,26 @@ public class RecipeLoader implements SimpleSynchronousResourceReloadListener {
 
 	}
 
-	public Optional<IStoneCutterTypeRecipe> getStoneCutter(Identifier id) {
+	public Optional<IStoneCutterTypeRecipe> getStoneCutter(ResourceLocation id) {
 		return Optional.ofNullable(stoneCuttersRegistry.get(id));
 	}
 
-	public Optional<RecipeCollection> getCollection(Identifier id) {
+	public Optional<RecipeCollection> getCollection(ResourceLocation id) {
 		return Optional.ofNullable(registry.get(id));
 	}
 
 	@Override
-	public Identifier getFabricId() {
+	public ResourceLocation getFabricId() {
 		return GreenResurgence.asRessource("grecipes");
 	}
 
-	public void compileRecipes(World world) {
+	public void compileRecipes(Level world) {
 		if(world != null) {
 			LOGGER.info("loading itemGroups content");
-			var ctx = new ItemGroup.DisplayContext(world.getEnabledFeatures(), false, world.getRegistryManager());
-			Registries.ITEM_GROUP.getKeys().forEach(k -> {
+			var ctx = new CreativeModeTab.ItemDisplayParameters(world.enabledFeatures(), false, world.registryAccess());
+			BuiltInRegistries.CREATIVE_MODE_TAB.registryKeySet().forEach(k -> {
 
-				Registries.ITEM_GROUP.get(k.getValue()).updateEntries(ctx);
+				BuiltInRegistries.CREATIVE_MODE_TAB.get(k.location()).buildContents(ctx);
 			});
 		}
 		loadedProviders.forEach((k, v) -> {
@@ -106,15 +106,15 @@ public class RecipeLoader implements SimpleSynchronousResourceReloadListener {
 	}
 
 	@Override
-	public void reload(ResourceManager manager) {
+	public void onResourceManagerReload(ResourceManager manager) {
 		registry.clear();
 		loadedProviders.clear();
 		BaseInteractions.allowedListRecipe.clear();
-		manager.findResources("grecipes", v -> v.getPath().endsWith(".json") && v.getPath().split("/").length > 2).forEach((id, re) -> {
+		manager.listResources("grecipes", v -> v.getPath().endsWith(".json") && v.getPath().split("/").length > 2).forEach((id, re) -> {
 			try {
-				BufferedReader reader = re.getReader();
+				BufferedReader reader = re.openAsReader();
 				try {
-					var jsonElement = JsonHelper.deserialize(GSON, reader, JsonObject.class);
+					var jsonElement = GsonHelper.fromJson(GSON, reader, JsonObject.class);
 					var recipeId = id.getPath().substring(id.getPath().lastIndexOf("/") + 1).replace(".json", "");
 					if(jsonElement.has("type")) {
 						var type = jsonElement.get("type").getAsString();
@@ -122,8 +122,8 @@ public class RecipeLoader implements SimpleSynchronousResourceReloadListener {
 						if(providerF != null) {
 							var provider = providerF.get();
 							provider.fromJson(jsonElement);
-							var id1 = new Identifier(id.getNamespace(), id.getPath().substring(id.getPath().indexOf("/") + 1));
-							id1 = new Identifier(id1.getNamespace(), id1.getPath().substring(0, id1.getPath().lastIndexOf("/")));
+							var id1 = new ResourceLocation(id.getNamespace(), id.getPath().substring(id.getPath().indexOf("/") + 1));
+							id1 = new ResourceLocation(id1.getNamespace(), id1.getPath().substring(0, id1.getPath().lastIndexOf("/")));
 							var nbt = provider.toNbt();
 							var ls = loadedProviders.computeIfAbsent(id1, _v -> new ArrayList<>());
 							nbt.putString("type", jsonElement.get("type").getAsString());
@@ -149,32 +149,32 @@ public class RecipeLoader implements SimpleSynchronousResourceReloadListener {
 	public void worldTick(MinecraftServer server) {
 		if(shouldSync) {
 			shouldSync = false;
-			compileRecipes(server.getOverworld());
+			compileRecipes(server.overworld());
 			Channels.serverHandle(server).send(new DictionaryPackets.RecipeList(this));
 		}
 	}
 
-	public static void serializer(PacketByteBuf write, RecipeLoader val) {
-		var ob = new NbtCompound();
+	public static void serializer(FriendlyByteBuf write, RecipeLoader val) {
+		var ob = new CompoundTag();
 		val.loadedProviders.forEach((k, v) -> {
-			var ls = new NbtList();
+			var ls = new ListTag();
 			ls.addAll(v);
 			ob.put(k.toString(), ls);
 		});
 		write.writeNbt(ob);
 	}
 
-	public static RecipeLoader unserializer(PacketByteBuf read) {
+	public static RecipeLoader unserializer(FriendlyByteBuf read) {
 		RecipeLoader loader = new RecipeLoader();
 		var ob = read.readNbt();
-		ob.getKeys().forEach(id -> {
+		ob.getAllKeys().forEach(id -> {
 			try {
-				var collection = new Identifier(id);
-				var lsR = new ArrayList<NbtCompound>();
+				var collection = new ResourceLocation(id);
+				var lsR = new ArrayList<CompoundTag>();
 				loader.loadedProviders.put(collection, lsR);
-				var ls = ob.getList(id, NbtElement.COMPOUND_TYPE);
+				var ls = ob.getList(id, Tag.TAG_COMPOUND);
 				ls.forEach(prov -> {
-					if(prov instanceof NbtCompound provO) {
+					if(prov instanceof CompoundTag provO) {
 						lsR.add(provO);
 					}
 

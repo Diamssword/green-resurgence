@@ -1,8 +1,8 @@
 package com.diamssword.greenresurgence.items.helpers;
 
 import com.diamssword.greenresurgence.MGas;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 public interface ISimpleGasCanisterHolder extends SimpleGasItem {
 
@@ -13,7 +13,7 @@ public interface ISimpleGasCanisterHolder extends SimpleGasItem {
 	}
 
 	@Override
-	default Identifier getStoredGasType(ItemStack stack) {
+	default ResourceLocation getStoredGasType(ItemStack stack) {
 		return getStoredGas(stack).id();
 	}
 
@@ -38,7 +38,7 @@ public interface ISimpleGasCanisterHolder extends SimpleGasItem {
 	}
 
 	@Override
-	default boolean setStoredGas(ItemStack stack, Identifier gas, long newAmount) {
+	default boolean setStoredGas(ItemStack stack, ResourceLocation gas, long newAmount) {
 		return false;
 	}
 

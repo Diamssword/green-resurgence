@@ -1,7 +1,7 @@
 package com.diamssword.greenresurgence.containers.player;
 
 import com.diamssword.greenresurgence.utils.ColorUtils;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 public class HoloStyle {
 	private final int bgAlpha;
@@ -55,8 +55,8 @@ public class HoloStyle {
 		return new HoloColor(this, col);
 	}
 
-	public NbtCompound toNBT() {
-		var t = new NbtCompound();
+	public CompoundTag toNBT() {
+		var t = new CompoundTag();
 		t.putInt("bgAlpha", bgAlpha);
 		t.putInt("baseAlpha", baseAlpha);
 		t.putInt(KEY_MAIN, mainColor);
@@ -66,7 +66,7 @@ public class HoloStyle {
 		return t;
 	}
 
-	private static int getNbtColorOr(NbtCompound tag, String key, int defaut) {
+	private static int getNbtColorOr(CompoundTag tag, String key, int defaut) {
 		if(tag.contains(key)) {
 			var v = tag.getInt(key);
 
@@ -75,7 +75,7 @@ public class HoloStyle {
 		return defaut;
 	}
 
-	public static HoloStyle fromNBT(NbtCompound tag) {
+	public static HoloStyle fromNBT(CompoundTag tag) {
 		var bgAlpha = getNbtColorOr(tag, "bgAlpha", 0x70);
 		var baseAlpha = getNbtColorOr(tag, "baseAlpha", 0xA0);
 		var mainColor = getNbtColorOr(tag, KEY_MAIN, ColorUtils.GREEN);
@@ -87,7 +87,7 @@ public class HoloStyle {
 
 	public static HoloStyle fromString(String stringified) {
 		var parts = stringified.split(";");
-		var style = fromNBT(new NbtCompound());
+		var style = fromNBT(new CompoundTag());
 		for(String part : parts) {
 			try {
 				var kv = part.split(":");

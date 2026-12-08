@@ -9,26 +9,26 @@ import com.diamssword.greenresurgence.systems.faction.perimeter.components.Facti
 import com.mojang.datafixers.util.Pair;
 import io.wispforest.owo.ui.base.BaseParentComponent;
 import io.wispforest.owo.ui.container.FlowLayout;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.ScreenHandler> {
 
-	public FactionStorageScreen(FactionTerrainStorage.ScreenHandler handler, PlayerInventory inv, Text title) {
+	public FactionStorageScreen(FactionTerrainStorage.ScreenHandler handler, Inventory inv, Component title) {
 		super(handler, "survival/faction_global_storage");
 
 	}
@@ -77,23 +77,23 @@ public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.S
 
 	}
 
-	protected void drawSlotList(List<Slot> slots, String id, DrawContext context, int mouseX, int mouseY) {
+	protected void drawSlotList(List<Slot> slots, String id, GuiGraphics context, int mouseX, int mouseY) {
 		for(Slot slot : slots) {
 
-			if(slot.isEnabled()) {
+			if(slot.isActive()) {
 
 				this.drawSlot(context, slot, id);
 			}
-			if(!this.isPointOverSlot(slot, mouseX, mouseY) || !slot.isEnabled()) continue;
+			if(!this.isPointOverSlot(slot, mouseX, mouseY) || !slot.isActive()) continue;
 			this.focusedSlot = slot;
 			var pos = getSlotPosition(slot, id);
-			if(!this.focusedSlot.canBeHighlighted()) continue;
+			if(!this.focusedSlot.isHighlightable()) continue;
 			MultiInvHandledScreen.drawSlotHighlight(context, pos.getFirst(), pos.getSecond(), 0);
 		}
 	}
 
 	@Override
-	protected void drawSlots(DrawContext context, int mouseX, int mouseY, float delta) {
+	protected void drawSlots(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		for(String id : invsComps.keySet()) {
 			drawSlotList(this.handler.getSlotForInventory(id), id, context, mouseX, mouseY);
 		}
@@ -101,7 +101,7 @@ public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.S
 	}
 
 	@Override
-	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		super.render(context, mouseX, mouseY, delta);
 
 	}
@@ -130,7 +130,7 @@ public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.S
 		}
 		for(int i = 0; i < this.handler.slots.size(); ++i) {
 			Slot slot = this.handler.slots.get(i);
-			if(!this.isPointOverSlot(slot, x, y) || !slot.isEnabled()) continue;
+			if(!this.isPointOverSlot(slot, x, y) || !slot.isActive()) continue;
 			return slot;
 		}
 
@@ -138,17 +138,17 @@ public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.S
 	}
 
 	@Override
-	protected void onMouseClick(Slot slot, int slotId, int button, SlotActionType actionType) {
+	protected void onMouseClick(Slot slot, int slotId, int button, ClickType actionType) {
 
 		if(slot != null) {
-			slotId = slot.id;
+			slotId = slot.index;
 		}
 		if(slot instanceof InventorySearchableComponent.FalseSlot) {
-			if(this.handler.getCursorStack().isEmpty())
+			if(this.handler.getCarried().isEmpty())
 				return;
-			slotId = this.handler.getSlotForInventory("storage").get(0).id;
+			slotId = this.handler.getSlotForInventory("storage").get(0).index;
 		}
-		this.client.interactionManager.clickSlot(this.handler.syncId, slotId, button, actionType, this.client.player);
+		this.minecraft.gameMode.handleInventoryMouseClick(this.handler.containerId, slotId, button, actionType, this.minecraft.player);
 	}
 
 	@Override
@@ -167,7 +167,7 @@ public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.S
 			List<Slot> slots = storage.getDisplayedSlots();
 			var i = slots.indexOf(s);
 			if(i >= 0)
-				return new Pair<>(((i % storage.getSlotsSize().getLeft()) * 18) + storage.x() - this.x, ((i / storage.getSlotsSize().getLeft()) * 18) + storage.y() - this.y + 20);
+				return new Pair<>(((i % storage.getSlotsSize().getA()) * 18) + storage.x() - this.x, ((i / storage.getSlotsSize().getA()) * 18) + storage.y() - this.y + 20);
 			return new Pair<>(0, 0);
 		} else
 			return super.getSlotPosition(s, inventory);
@@ -179,19 +179,19 @@ public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.S
 	}
 
 	@Override
-	protected void drawBackground(DrawContext ctx, float delta, int mouseY, int mouseX) {
+	protected void drawBackground(GuiGraphics ctx, float delta, int mouseY, int mouseX) {
 		//if(window!=null)
 		//   onWindow= this.window.isInBoundingBox(mouseX,mouseY);
 	}
 
 	@Override
-	protected void drawSlot(DrawContext context, Slot slot, String inventory) {
+	protected void drawSlot(GuiGraphics context, Slot slot, String inventory) {
 		Pair pair;
 		var pos = getSlotPosition(slot, inventory);
-		ItemStack itemStack = slot.getStack();
+		ItemStack itemStack = slot.getItem();
 		boolean bl = false;
 		boolean bl2 = slot == this.touchDragSlotStart && !this.touchDragStack.isEmpty() && !this.touchIsRightClickDrag;
-		ItemStack itemStack2 = this.handler.getCursorStack();
+		ItemStack itemStack2 = this.handler.getCarried();
 		String string = null;
 		if(slot == this.touchDragSlotStart && !this.touchDragStack.isEmpty() && this.touchIsRightClickDrag && !itemStack.isEmpty()) {
 			itemStack = itemStack.copyWithCount(itemStack.getCount() / 2);
@@ -199,14 +199,14 @@ public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.S
 			if(this.cursorDragSlots.size() == 1) {
 				return;
 			}
-			if(ScreenHandler.canInsertItemIntoSlot(slot, itemStack2, true) && this.handler.canInsertIntoSlot(slot)) {
+			if(AbstractContainerMenu.canItemQuickReplace(slot, itemStack2, true) && this.handler.canTakeItemForPickAll(itemStack2, slot)) {
 				bl = true;
-				int k = Math.min(itemStack2.getMaxCount(), slot.getMaxItemCount(itemStack2));
-				int l = slot.getStack().isEmpty() ? 0 : slot.getStack().getCount();
-				int m = ScreenHandler.calculateStackSize(this.cursorDragSlots, this.heldButtonType, itemStack2) + l;
+				int k = Math.min(itemStack2.getMaxStackSize(), slot.getMaxStackSize(itemStack2));
+				int l = slot.getItem().isEmpty() ? 0 : slot.getItem().getCount();
+				int m = AbstractContainerMenu.getQuickCraftPlaceCount(this.cursorDragSlots, this.heldButtonType, itemStack2) + l;
 				if(m > k) {
 					m = k;
-					string = Formatting.YELLOW.toString() + k;
+					string = ChatFormatting.YELLOW.toString() + k;
 				}
 				itemStack = itemStack2.copyWithCount(m);
 			} else {
@@ -214,54 +214,54 @@ public class FactionStorageScreen extends PlayerBasedGui<FactionTerrainStorage.S
 				this.calculateOffset();
 			}
 		}
-		context.getMatrices().push();
-		context.getMatrices().translate(0.0f, 0.0f, 100.0f);
-		if(itemStack.isEmpty() && slot.isEnabled() && (pair = slot.getBackgroundSprite()) != null) {
-			Sprite sprite = this.client.getSpriteAtlas((Identifier) pair.getFirst()).apply((Identifier) pair.getSecond());
-			context.drawSprite(pos.getFirst(), pos.getSecond(), 0, 16, 16, sprite);
+		context.pose().pushPose();
+		context.pose().translate(0.0f, 0.0f, 100.0f);
+		if(itemStack.isEmpty() && slot.isActive() && (pair = slot.getNoItemIcon()) != null) {
+			TextureAtlasSprite sprite = this.minecraft.getTextureAtlas((ResourceLocation) pair.getFirst()).apply((ResourceLocation) pair.getSecond());
+			context.blit(pos.getFirst(), pos.getSecond(), 0, 16, 16, sprite);
 			bl2 = true;
 		}
 		if(!bl2) {
 			if(bl) {
 				context.fill(pos.getFirst(), pos.getSecond(), pos.getFirst() + 16, pos.getSecond() + 16, -2130706433);
 			}
-			context.drawItem(itemStack, pos.getFirst(), pos.getSecond(), pos.getFirst() + pos.getSecond() * this.backgroundWidth);
+			context.renderItem(itemStack, pos.getFirst(), pos.getSecond(), pos.getFirst() + pos.getSecond() * this.backgroundWidth);
 			if(string != null)
-				context.drawItemInSlot(this.textRenderer, itemStack, pos.getFirst(), pos.getSecond(), string);
+				context.renderItemDecorations(this.font, itemStack, pos.getFirst(), pos.getSecond(), string);
 			else if(!itemStack.isEmpty() && itemStack.getCount() > 1)
 				RessourceGuiHelper.drawRessourceExtra(context, UniversalResource.fromItemOpti(itemStack), pos.getFirst(), pos.getSecond(), 0, 16777215);
 		}
-		context.getMatrices().pop();
+		context.pose().popPose();
 	}
 
-	public void drawItemInSlot(DrawContext ctx, ItemStack stack, int x, int y, @Nullable String countOverride) {
+	public void drawItemInSlot(GuiGraphics ctx, ItemStack stack, int x, int y, @Nullable String countOverride) {
 		if(!stack.isEmpty()) {
-			ctx.getMatrices().push();
+			ctx.pose().pushPose();
 			if(stack.getCount() != 1 || countOverride != null) {
 				String string = countOverride == null ? RessourceGuiHelper.getCountDisplay(stack.getCount(), false) : countOverride;
-				ctx.getMatrices().translate(0.0F, 0.0F, 200.0F);
-				ctx.drawText(textRenderer, string, x + 19 - 2 - textRenderer.getWidth(string), y + 6 + 3, 16777215, true);
+				ctx.pose().translate(0.0F, 0.0F, 200.0F);
+				ctx.drawString(font, string, x + 19 - 2 - font.width(string), y + 6 + 3, 16777215, true);
 			}
 
 			int k;
 			int l;
-			if(stack.isItemBarVisible()) {
-				int i = stack.getItemBarStep();
-				int j = stack.getItemBarColor();
+			if(stack.isBarVisible()) {
+				int i = stack.getBarWidth();
+				int j = stack.getBarColor();
 				k = x + 2;
 				l = y + 13;
-				ctx.fill(RenderLayer.getGuiOverlay(), k, l, k + 13, l + 2, -16777216);
-				ctx.fill(RenderLayer.getGuiOverlay(), k, l, k + i, l + 1, j | -16777216);
+				ctx.fill(RenderType.guiOverlay(), k, l, k + 13, l + 2, -16777216);
+				ctx.fill(RenderType.guiOverlay(), k, l, k + i, l + 1, j | -16777216);
 			}
 
-			ClientPlayerEntity clientPlayerEntity = this.client.player;
-			float f = clientPlayerEntity == null ? 0.0F : clientPlayerEntity.getItemCooldownManager().getCooldownProgress(stack.getItem(), this.client.getTickDelta());
+			LocalPlayer clientPlayerEntity = this.minecraft.player;
+			float f = clientPlayerEntity == null ? 0.0F : clientPlayerEntity.getCooldowns().getCooldownPercent(stack.getItem(), this.minecraft.getFrameTime());
 			if(f > 0.0F) {
-				k = y + MathHelper.floor(16.0F * (1.0F - f));
-				l = k + MathHelper.ceil(16.0F * f);
-				ctx.fill(RenderLayer.getGuiOverlay(), x, k, x + 16, l, Integer.MAX_VALUE);
+				k = y + Mth.floor(16.0F * (1.0F - f));
+				l = k + Mth.ceil(16.0F * f);
+				ctx.fill(RenderType.guiOverlay(), x, k, x + 16, l, Integer.MAX_VALUE);
 			}
-			ctx.getMatrices().pop();
+			ctx.pose().popPose();
 		}
 	}
 }

@@ -34,11 +34,11 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.registry.Registry;
-import net.minecraft.resource.ResourceType;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.util.Identifier;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,8 +48,8 @@ public class GreenResurgence implements ModInitializer {
 	public static final String ID = "green_resurgence";
 	public static final Logger LOGGER = LoggerFactory.getLogger("green_resurgence");
 
-	public static Identifier asRessource(String name) {
-		return new Identifier(ID, name);
+	public static ResourceLocation asRessource(String name) {
+		return new ResourceLocation(ID, name);
 	}
 
 	public static final com.diamssword.greenresurgence.ResurgenceConfig CONFIG = com.diamssword.greenresurgence.ResurgenceConfig.createAndLoad();
@@ -57,9 +57,9 @@ public class GreenResurgence implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(Lootables.loader);
-		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(Recipes.loader);
-		ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(ArmorLoader.loader);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(Lootables.loader);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(Recipes.loader);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ArmorLoader.loader);
 		FieldRegistrationHandler.register(MItems.class, ID, false);
 		registerSubCat(Shields.class, ID, "tools/shields/", false);
 		registerSubCat(EquipmentItems.class, ID, "equipments/", false);
@@ -98,7 +98,7 @@ public class GreenResurgence implements ModInitializer {
 			onPostInit();
 		});
 		ServerLifecycleEvents.SERVER_STARTED.register((server) -> {
-			GreenResurgence.clientHelper.setMainWorld(server.getOverworld());
+			GreenResurgence.clientHelper.setMainWorld(server.overworld());
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register((server) -> {
 			GreenResurgence.clientHelper.setMainWorld(null);
@@ -121,8 +121,8 @@ public class GreenResurgence implements ModInitializer {
 		}
 	}
 
-	public void registerCommand(String name, Consumer<LiteralArgumentBuilder<ServerCommandSource>> builder) {
-		LiteralArgumentBuilder<ServerCommandSource> l = CommandManager.literal(name);
+	public void registerCommand(String name, Consumer<LiteralArgumentBuilder<CommandSourceStack>> builder) {
+		LiteralArgumentBuilder<CommandSourceStack> l = Commands.literal(name);
 		builder.accept(l);
 		CommandRegistrationCallback.EVENT.register(((dispatcher, registryAccess, environment) -> dispatcher.register(l)));
 	}
@@ -131,7 +131,7 @@ public class GreenResurgence implements ModInitializer {
 		AutoRegistryContainer<T> container = ReflectionUtils.tryInstantiateWithNoArgs(clazz);
 
 		ReflectionUtils.iterateAccessibleStaticFields(clazz, container.getTargetFieldType(), createProcessor((fieldValue, identifier, field) -> {
-			Registry.register(container.getRegistry(), new Identifier(namespace, subname + identifier), fieldValue);
+			Registry.register(container.getRegistry(), new ResourceLocation(namespace, subname + identifier), fieldValue);
 			container.postProcessField(namespace, fieldValue, identifier, field);
 		}, container));
 

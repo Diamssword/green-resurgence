@@ -1,9 +1,8 @@
 package com.diamssword.greenresurgence.systems.equipement;
 
-import net.minecraft.item.ItemStack;
-
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.world.item.ItemStack;
 
 public interface IEquipmentUpgrade {
 	boolean canBeApplied(IEquipmentDef equipment, ItemStack stack);

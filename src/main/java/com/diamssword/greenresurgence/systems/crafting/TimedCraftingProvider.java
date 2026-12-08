@@ -1,10 +1,10 @@
 package com.diamssword.greenresurgence.systems.crafting;
 
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -24,17 +24,17 @@ public class TimedCraftingProvider extends CraftingProvider {
 
 	}
 
-	public TimedCraftingProvider(NbtCompound tag) {
+	public TimedCraftingProvider(CompoundTag tag) {
 		if(tag.contains("pending")) {
-			var ls = tag.getList("pending", NbtElement.COMPOUND_TYPE);
+			var ls = tag.getList("pending", Tag.TAG_COMPOUND);
 			ls.forEach(v -> {
-				if(v instanceof NbtCompound comp) {
+				if(v instanceof CompoundTag comp) {
 					if(comp.contains("recipe")) {
 						var re = Recipes.getRecipe(new ComposedIdentifier(comp.getString("recipe")));
 						if(re.isPresent()) {
 							var d = new PendingCraft(re.get());
 							if(comp.contains("stacks")) {
-								d.stacks.readNbtList(comp.getList("stacks", NbtElement.COMPOUND_TYPE));
+								d.stacks.fromTag(comp.getList("stacks", Tag.TAG_COMPOUND));
 							}
 							pendingCrafts.add(d);
 						}
@@ -50,17 +50,17 @@ public class TimedCraftingProvider extends CraftingProvider {
 
 	}
 
-	public NbtCompound toNBT() {
+	public CompoundTag toNBT() {
 		var ls = new ArrayList<PendingCraft>();
 		if(currentCraft != null)
 			ls.add(currentCraft);
 		ls.addAll(pendingCrafts);
-		var nbt = new NbtCompound();
-		var nbl = new NbtList();
+		var nbt = new CompoundTag();
+		var nbl = new ListTag();
 		ls.forEach(c -> {
-			var nbt1 = new NbtCompound();
+			var nbt1 = new CompoundTag();
 			nbt1.putString("recipe", c.recipe.getId().toString());
-			nbt1.put("stacks", c.stacks.toNbtList());
+			nbt1.put("stacks", c.stacks.createTag());
 			nbl.add(nbt1);
 		});
 		nbt.put("pending", nbl);
@@ -93,7 +93,7 @@ public class TimedCraftingProvider extends CraftingProvider {
 		onNewRecipeListener = consumer;
 	}
 
-	public void tick(PlayerEntity player) {
+	public void tick(Player player) {
 		if(currentCraft == null && !pendingCrafts.isEmpty()) {
 			currentCraft = pendingCrafts.remove(0);
 			updateNeeded++;
@@ -103,8 +103,8 @@ public class TimedCraftingProvider extends CraftingProvider {
 			if(elapsedTime >= totalTime) {
 				var res = currentCraft.recipe.result(player);
 				if(res.getType().isItem) {
-					if(!player.giveItemStack(res.asItem()))
-						player.dropStack(res.asItem());
+					if(!player.addItem(res.asItem()))
+						player.spawnAtLocation(res.asItem());
 				}
 				updateNeeded++;
 				currentCraft = null;
@@ -120,7 +120,7 @@ public class TimedCraftingProvider extends CraftingProvider {
 
 	}
 
-	public static int getCraftingTime(SimpleRecipe recipe, @Nullable PlayerEntity player) {
+	public static int getCraftingTime(SimpleRecipe recipe, @Nullable Player player) {
 		var time = 0;
 		var ingredients = recipe.ingredients(player);
 		for(var ing : ingredients) {
@@ -132,7 +132,7 @@ public class TimedCraftingProvider extends CraftingProvider {
 	}
 
 	@Override
-	public boolean craftRecipe(SimpleRecipe recipe, PlayerEntity player) {
+	public boolean craftRecipe(SimpleRecipe recipe, Player player) {
 
 		var pending = new PendingCraft(recipe);
 		var stackCopy = pending.getAsStorage();
@@ -165,7 +165,7 @@ public class TimedCraftingProvider extends CraftingProvider {
 		return false;
 	}
 
-	public CraftingResult getRecipeStatus(SimpleRecipe recipe, @Nullable PlayerEntity player) {
+	public CraftingResult getRecipeStatus(SimpleRecipe recipe, @Nullable Player player) {
 		Map<UniversalResource, Boolean> status = new HashMap<>();
 		var ingrs = recipe.ingredients(player);
 		var complete = true;
@@ -190,7 +190,7 @@ public class TimedCraftingProvider extends CraftingProvider {
 
 	}
 
-	public void tickClient(PlayerEntity player) {
+	public void tickClient(Player player) {
 		if(currentCraft == null && !pendingCrafts.isEmpty()) {
 			currentCraft = pendingCrafts.remove(0);
 			totalTime = getCraftingTime(currentCraft.recipe, player);

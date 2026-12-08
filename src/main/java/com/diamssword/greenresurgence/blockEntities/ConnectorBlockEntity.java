@@ -1,26 +1,26 @@
 package com.diamssword.greenresurgence.blockEntities;
 
 import com.diamssword.greenresurgence.blocks.ConnectorBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Properties;
-import net.minecraft.util.Pair;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public class ConnectorBlockEntity extends BlockEntity {
-	public static List<Pair<BlockPos, BlockPos>> clientCables = new ArrayList<>();
+	public static List<Tuple<BlockPos, BlockPos>> clientCables = new ArrayList<>();
 
 	public List<BlockPos> connections = new ArrayList<>();
 	public BlockPos basePos;
@@ -37,9 +37,9 @@ public class ConnectorBlockEntity extends BlockEntity {
 	}
 
 	private void markUpdate() {
-		this.markDirty();
-		if(this.world instanceof ServerWorld sw)
-			sw.getChunkManager().markForUpdate(pos);
+		this.setChanged();
+		if(this.level instanceof ServerLevel sw)
+			sw.getChunkSource().blockChanged(worldPosition);
 	}
 
 	public void clearConnection(BlockPos from) {
@@ -52,60 +52,60 @@ public class ConnectorBlockEntity extends BlockEntity {
 		markUpdate();
 	}
 
-	public void markRemoved() {
-		super.markRemoved();
+	public void setRemoved() {
+		super.setRemoved();
 	}
 
 	public void onBreak() {
-		if(this.world != null && !this.world.isClient)
+		if(this.level != null && !this.level.isClientSide)
 			this.connections.forEach(c -> {
-				BlockState st = this.world.getBlockState(c);
+				BlockState st = this.level.getBlockState(c);
 				if(st.getBlock() instanceof ConnectorBlock) {
-					ConnectorBlockEntity te = ((ConnectorBlock) st.getBlock()).getBlockEntity(c, this.world);
+					ConnectorBlockEntity te = ((ConnectorBlock) st.getBlock()).getBlockEntity(c, this.level);
 					if(te != null && !te.isRemoved())
-						te.clearConnection(this.pos);
+						te.clearConnection(this.worldPosition);
 				}
 			});
 	}
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
+	public void saveAdditional(CompoundTag nbt) {
 		nbt.putLongArray("connections", this.connections.stream().map(BlockPos::asLong).toList());
 		if(this.basePos == null)
-			this.basePos = this.pos.add(0, 0, 0);
+			this.basePos = this.worldPosition.offset(0, 0, 0);
 		if(this.baseDir == null) {
-			if(this.getCachedState().getProperties().contains(Properties.HORIZONTAL_FACING)) {
-				this.baseDir = this.getCachedState().get(Properties.HORIZONTAL_FACING);
+			if(this.getBlockState().getProperties().contains(BlockStateProperties.HORIZONTAL_FACING)) {
+				this.baseDir = this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
 			}
 
 		}
 		nbt.putLong("base", this.basePos.asLong());
 		if(this.baseDir != null)
-			nbt.putInt("baseDir", this.baseDir.getId());
-		super.writeNbt(nbt);
+			nbt.putInt("baseDir", this.baseDir.get3DDataValue());
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
 		if(nbt.contains("base"))
-			this.basePos = BlockPos.fromLong(nbt.getLong("base"));
+			this.basePos = BlockPos.of(nbt.getLong("base"));
 		else {
-			this.basePos = this.pos.add(0, 0, 0);
-			this.markDirty();
+			this.basePos = this.worldPosition.offset(0, 0, 0);
+			this.setChanged();
 		}
 		if(nbt.contains("baseDir"))
-			this.baseDir = Direction.byId(nbt.getInt("baseDir"));
-		else if(this.getCachedState().getProperties().contains(Properties.HORIZONTAL_FACING)) {
-			this.baseDir = this.getCachedState().get(Properties.HORIZONTAL_FACING);
-			this.markDirty();
+			this.baseDir = Direction.from3DDataValue(nbt.getInt("baseDir"));
+		else if(this.getBlockState().getProperties().contains(BlockStateProperties.HORIZONTAL_FACING)) {
+			this.baseDir = this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+			this.setChanged();
 		}
 
-		this.connections = new ArrayList<>(Arrays.stream(nbt.getLongArray("connections")).mapToObj(BlockPos::fromLong).toList());
-		if(this.world != null)
+		this.connections = new ArrayList<>(Arrays.stream(nbt.getLongArray("connections")).mapToObj(BlockPos::of).toList());
+		if(this.level != null)
 			calculateNewConnections();
-		if(world != null) {
-			if(world.isClient)
+		if(level != null) {
+			if(level.isClientSide)
 				loadClientCables();
 			else
 				markUpdate();
@@ -116,51 +116,51 @@ public class ConnectorBlockEntity extends BlockEntity {
 	public void loadClientCables() {
 		this.connections.forEach(c -> {
 
-			if(clientCables.stream().noneMatch(p -> (p.getLeft().equals(this.pos) && p.getRight().equals(c)) || (p.getLeft().equals(c) && p.getRight().equals(this.pos))))
-				clientCables.add(new Pair<>(this.pos, c));
+			if(clientCables.stream().noneMatch(p -> (p.getA().equals(this.worldPosition) && p.getB().equals(c)) || (p.getA().equals(c) && p.getB().equals(this.worldPosition))))
+				clientCables.add(new Tuple<>(this.worldPosition, c));
 		});
 	}
 
 	public void unloadClientCables() {
 		this.connections.forEach(c -> {
-			clientCables.removeAll(clientCables.stream().filter(p -> (p.getLeft().equals(this.pos) || p.getRight().equals(this.pos))).toList());
+			clientCables.removeAll(clientCables.stream().filter(p -> (p.getA().equals(this.worldPosition) || p.getB().equals(this.worldPosition))).toList());
 
 		});
 	}
 
 	@Nullable
 	@Override
-	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return BlockEntityUpdateS2CPacket.create(this);
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
 	@Override
-	public NbtCompound toInitialChunkDataNbt() {
-		return createNbt();
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
 	}
 
 	private void calculateNewConnections() {
-		if(!this.pos.equals(this.basePos)) {
-			BlockPos off = this.pos.subtract(this.basePos);
-			this.connections = new ArrayList<>(this.connections.stream().map(v -> this.pos.add(rotateConnections(v.add(off)))).toList());
-			this.basePos = pos.add(0, 0, 0);
+		if(!this.worldPosition.equals(this.basePos)) {
+			BlockPos off = this.worldPosition.subtract(this.basePos);
+			this.connections = new ArrayList<>(this.connections.stream().map(v -> this.worldPosition.offset(rotateConnections(v.offset(off)))).toList());
+			this.basePos = worldPosition.offset(0, 0, 0);
 
-			if(this.getCachedState().getProperties().contains(Properties.HORIZONTAL_FACING)) {
-				this.baseDir = this.getCachedState().get(Properties.HORIZONTAL_FACING);
+			if(this.getBlockState().getProperties().contains(BlockStateProperties.HORIZONTAL_FACING)) {
+				this.baseDir = this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
 			}
 			markUpdate();
 		}
 	}
 
 	private BlockPos rotateConnections(BlockPos pos) {
-		BlockPos v = pos.subtract(this.pos);
-		if(this.getCachedState().getProperties().contains(Properties.HORIZONTAL_FACING)) {
-			Direction newDir = this.getCachedState().get(Properties.HORIZONTAL_FACING);
+		BlockPos v = pos.subtract(this.worldPosition);
+		if(this.getBlockState().getProperties().contains(BlockStateProperties.HORIZONTAL_FACING)) {
+			Direction newDir = this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
 			if(this.baseDir.getOpposite() == newDir) {
 				return new BlockPos(-v.getX(), v.getY(), -v.getZ());
-			} else if(this.baseDir.rotateYClockwise() == newDir) {
+			} else if(this.baseDir.getClockWise() == newDir) {
 				return new BlockPos(-v.getZ(), v.getY(), v.getX());
-			} else if(this.baseDir.rotateYCounterclockwise() == newDir) {
+			} else if(this.baseDir.getCounterClockWise() == newDir) {
 				return new BlockPos(v.getZ(), v.getY(), -v.getX());
 			}
 		}

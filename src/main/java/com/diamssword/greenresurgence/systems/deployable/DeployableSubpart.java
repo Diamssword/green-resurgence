@@ -1,17 +1,17 @@
 package com.diamssword.greenresurgence.systems.deployable;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class DeployableSubpart {
-	private Box box;
-	private Vec3d pos;
+	private AABB box;
+	private Vec3 pos;
 	private String interactName;
 	public final AbstractDeployableInstance controller;
 
-	public DeployableSubpart(AbstractDeployableInstance controller, Box box, Vec3d pos) {
+	public DeployableSubpart(AbstractDeployableInstance controller, AABB box, Vec3 pos) {
 		this.controller = controller;
 		this.pos = pos;
 		this.box = box;
@@ -22,36 +22,36 @@ public class DeployableSubpart {
 		return this;
 	}
 
-	public Vec3d getWorldPos() {
-		return controller.getPosition().add(pos.rotateY((float) Math.toRadians(-controller.getRotation()))
+	public Vec3 getWorldPos() {
+		return controller.getPosition().add(pos.yRot((float) Math.toRadians(-controller.getRotation()))
 		);
 	}
 
-	public boolean onPlayerInteract(PlayerEntity user, Hand hand) {
+	public boolean onPlayerInteract(Player user, InteractionHand hand) {
 		if(interactName != null)
 			return controller.onPlayerInteractSubpart(interactName, user, hand);
 		return false;
 	}
 
-	public Box getOrientedAndOffsetedBox() {
-		return getOrientedBox().offset(pos);
+	public AABB getOrientedAndOffsetedBox() {
+		return getOrientedBox().move(pos);
 	}
 
-	public Box getOrientedBox() {
+	public AABB getOrientedBox() {
 		return switch(controller.getDirection()) {
 			case SOUTH -> box;
 
-			case NORTH -> new Box(
+			case NORTH -> new AABB(
 					-box.maxX, box.minY, -box.maxZ,
 					-box.minX, box.maxY, -box.minZ
 			);
 
-			case EAST -> new Box(
+			case EAST -> new AABB(
 					-box.maxZ, box.minY, box.minX,
 					-box.minZ, box.maxY, box.maxX
 			);
 
-			case WEST -> new Box(
+			case WEST -> new AABB(
 					box.minZ, box.minY, -box.maxX,
 					box.maxZ, box.maxY, -box.minX
 			);

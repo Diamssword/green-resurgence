@@ -4,13 +4,12 @@ import com.diamssword.greenresurgence.items.helpers.BatteryStorageHelper;
 import com.diamssword.greenresurgence.items.helpers.ISimpleBatteryHolder;
 import com.diamssword.greenresurgence.items.materials.BatteryTiers;
 import com.diamssword.greenresurgence.systems.equipement.Equipments;
-import net.minecraft.client.item.TooltipData;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.util.ClickType;
-
 import java.util.Optional;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
 
 public class EquipmentBatteryUpgrade extends EquipmentUpgradeItem implements ISimpleBatteryHolder {
 	private final BatteryStorageHelper battery;
@@ -27,37 +26,37 @@ public class EquipmentBatteryUpgrade extends EquipmentUpgradeItem implements ISi
 		return battery;
 	}
 
-	public boolean isItemBarVisible(ItemStack stack) {
+	public boolean isBarVisible(ItemStack stack) {
 		return true;
 	}
 
 	@Override
-	public int getItemBarStep(ItemStack stack) {
+	public int getBarWidth(ItemStack stack) {
 
 		return (int) ((this.getStoredEnergy(stack) / (float) this.getEnergyCapacity(stack)) * 13);
 	}
 
 	@Override
-	public int getItemBarColor(ItemStack stack) {
+	public int getBarColor(ItemStack stack) {
 		return 0xff53ccea;
 	}
 
 	@Override
-	public ItemStack getDefaultStack() {
+	public ItemStack getDefaultInstance() {
 		ItemStack stack = new ItemStack(this);
 		setStoredEnergy(stack, this.getEnergyCapacity(stack));
 		return stack;
 	}
 
 	@Override
-	public boolean onStackClicked(ItemStack stack, Slot slot, ClickType clickType, PlayerEntity player) {
+	public boolean overrideStackedOnOther(ItemStack stack, Slot slot, ClickAction clickType, Player player) {
 		if(this.getBatteryStorage().onStackClicked(stack, slot, clickType, player))
 			return true;
-		return super.onStackClicked(stack, slot, clickType, player);
+		return super.overrideStackedOnOther(stack, slot, clickType, player);
 	}
 
 	@Override
-	public Optional<TooltipData> getTooltipData(ItemStack stack) {
+	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
 		return Optional.of(this.getBatteryStorage().getTooltipData(stack));
 	}
 

@@ -17,13 +17,12 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.container.ScrollContainer;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 public class PlayerCraftPanel extends InstancedSubPanel {
 
@@ -62,7 +61,7 @@ public class PlayerCraftPanel extends InstancedSubPanel {
 			var ls = rootComponent.childById(FlowLayout.class, "recipeMenu");
 			var queue = rootComponent.childById(FlowLayout.class, "recipeProgress");
 			var offHandFlow = rootComponent.childById(FlowLayout.class, "flowOffhand");
-			var client = MinecraftClient.getInstance();
+			var client = Minecraft.getInstance();
 			var collection = Recipes.get(GreenResurgence.asRessource("player"));
 			if(collection.isPresent()) {
 				var recipes = collection.get().getRecipes(client.player);
@@ -81,13 +80,13 @@ public class PlayerCraftPanel extends InstancedSubPanel {
 		}
 
 		private void redrawQueue(FlowLayout container, TimedCraftingProvider provider) {
-			var client = MinecraftClient.getInstance();
+			var client = Minecraft.getInstance();
 			container.clearChildren();
 			last = null;
 			Map<Item, ItemStack> stacks = new HashMap<>();
 
 			provider.getPendingCrafts().forEach(v -> {
-				var r = v.recipe.result(client.player).getCurrentItem(client.getRenderTime());
+				var r = v.recipe.result(client.player).getCurrentItem(client.getFrameTime());
 				if(stacks.containsKey(r.getItem())) {
 					var st = stacks.get(r.getItem());
 					st.setCount(st.getCount() + r.getCount());
@@ -123,7 +122,7 @@ public class PlayerCraftPanel extends InstancedSubPanel {
 		private static final Supplier<IconComponent> arrow_c = () -> (IconComponent) new IconComponent(GreenResurgence.asRessource("textures/gui/craft/arrow.png"), 0, 0, 32, 32, 32, 32).sizing(Sizing.fixed(12), Sizing.fixed(16));
 
 		public ClickableLayoutComponent create(SimpleRecipe recipe) {
-			var client = MinecraftClient.getInstance();
+			var client = Minecraft.getInstance();
 			var cli = new ClickableLayoutComponent(Sizing.content(), Sizing.content(), FlowLayout.Algorithm.HORIZONTAL);
 			cli.onPress((c) -> {
 				Channels.MAIN.clientHandle().send(new CraftPackets.RequestPlayerCraft(recipe));
@@ -137,14 +136,14 @@ public class PlayerCraftPanel extends InstancedSubPanel {
 			var ings = recipe.ingredients(client.player);
 			for(var ing : ings) {
 				if(ing.getType().isItem)
-					cli.child(Components.item(ing.getCurrentItem(client.getRenderTime())).showOverlay(true).setTooltipFromStack(true));
+					cli.child(Components.item(ing.getCurrentItem(client.getFrameTimeNs())).showOverlay(true).setTooltipFromStack(true));
 
 			}
 			cli.child(arrow_c.get());
 
 			var res = recipe.result(client.player);
 			if(res.getType().isItem)
-				cli.child(Components.item(res.getCurrentItem(client.getRenderTime())).showOverlay(true).setTooltipFromStack(true));
+				cli.child(Components.item(res.getCurrentItem(client.getFrameTimeNs())).showOverlay(true).setTooltipFromStack(true));
 			return cli;
 		}
 	}

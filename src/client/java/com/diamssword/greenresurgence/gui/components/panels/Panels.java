@@ -5,12 +5,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.util.NinePatchTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public class Panels {
-	public static final Identifier PANEL_NINE_PATCH_TEXTURE = new Identifier("owo", "panel/resurgence");
-	public static final Identifier OVERLAY_NINE_PATCH_TEXTURE = new Identifier("owo", "panel/r_overlay");
-	public static final Identifier CRAFT_NINE_PATCH_TEXTURE = new Identifier("owo", "panel/craft");
+	public static final ResourceLocation PANEL_NINE_PATCH_TEXTURE = new ResourceLocation("owo", "panel/resurgence");
+	public static final ResourceLocation OVERLAY_NINE_PATCH_TEXTURE = new ResourceLocation("owo", "panel/r_overlay");
+	public static final ResourceLocation CRAFT_NINE_PATCH_TEXTURE = new ResourceLocation("owo", "panel/craft");
 	public static Surface PANEL = (context, component) -> {
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();

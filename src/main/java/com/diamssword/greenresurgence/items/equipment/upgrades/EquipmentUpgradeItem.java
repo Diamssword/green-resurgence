@@ -6,20 +6,20 @@ import com.diamssword.greenresurgence.systems.equipement.*;
 import com.diamssword.greenresurgence.systems.equipement.utils.MapEffectMaker;
 import com.diamssword.greenresurgence.systems.equipement.utils.TooltipHelper;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 public class EquipmentUpgradeItem extends Item implements IEquipmentUpgrade {
 	protected final String[] allowed;
@@ -61,34 +61,34 @@ public class EquipmentUpgradeItem extends Item implements IEquipmentUpgrade {
 	}
 
 	@Override
-	public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+	public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipFlag context) {
 		var lvls = getEffectsLevels();
 		var ctx = new UpgradeActionContext(null, null, UpgradeActionContext.ItemContext.UPGRADE, false).setLevels(lvls);
 		if(GreenResurgence.clientHelper.isShiftPressed())
 			ctx.setShowExtra();
-		tooltip.add(Text.translatable("equipment." + GreenResurgence.ID + ".upgrade.slot").formatted(Formatting.GRAY).append(Text.translatable("equipment.green_resurgence.gui." + slot).formatted(Formatting.LIGHT_PURPLE)));
-		List<MutableText> tools = new ArrayList<>();
+		tooltip.add(Component.translatable("equipment." + GreenResurgence.ID + ".upgrade.slot").withStyle(ChatFormatting.GRAY).append(Component.translatable("equipment.green_resurgence.gui." + slot).withStyle(ChatFormatting.LIGHT_PURPLE)));
+		List<MutableComponent> tools = new ArrayList<>();
 		for(String s : allowed) {
 			var sp = s.split("/");
 			if(sp[0].equals("*")) {
-				tools.add(Text.translatable("item." + GreenResurgence.ID + ".equipments.tool_any"));
+				tools.add(Component.translatable("item." + GreenResurgence.ID + ".equipments.tool_any"));
 				break;
 			} else if(sp.length > 1 && sp[1].equals("*")) {
-				tools.add(Text.translatable("item." + GreenResurgence.ID + ".equipments." + sp[0] + "_any"));
+				tools.add(Component.translatable("item." + GreenResurgence.ID + ".equipments." + sp[0] + "_any"));
 			} else if(sp.length > 1)
-				tools.add(Text.translatable("item." + GreenResurgence.ID + ".equipments." + sp[0] + "_" + sp[1]));
+				tools.add(Component.translatable("item." + GreenResurgence.ID + ".equipments." + sp[0] + "_" + sp[1]));
 		}
 		if(!tools.isEmpty()) {
-			var t = Text.empty().formatted(Formatting.LIGHT_PURPLE);
+			var t = Component.empty().withStyle(ChatFormatting.LIGHT_PURPLE);
 			for(int i = 0; i < tools.size(); i++) {
 				t = t.append(tools.get(i));
 				if(i < tools.size() - 1)
-					t = t.formatted(Formatting.LIGHT_PURPLE).append(Text.literal(", ").formatted(Formatting.GRAY));
+					t = t.withStyle(ChatFormatting.LIGHT_PURPLE).append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
 			}
 
-			tooltip.add(Text.translatable("equipment." + GreenResurgence.ID + ".upgrade.applied.to").formatted(Formatting.GRAY).append(t));
+			tooltip.add(Component.translatable("equipment." + GreenResurgence.ID + ".upgrade.applied.to").withStyle(ChatFormatting.GRAY).append(t));
 		}
-		List<Text> subList = new ArrayList<>();
+		List<Component> subList = new ArrayList<>();
 		lvls.forEach((k, v) -> {
 			var eff = EquipmentEffects.get(k);
 			eff.ifPresent(p -> {
@@ -100,16 +100,16 @@ public class EquipmentUpgradeItem extends Item implements IEquipmentUpgrade {
 			tooltip.addAll(TooltipHelper.formatUpgradesList(subList));
 		}
 		if(this.maxDurability() > 0) {
-			tooltip.add(Text.translatable("equipment." + GreenResurgence.ID + ".tooltip.max_durability", this.maxDurability()).formatted(Formatting.GRAY));
-			tooltip.add(Text.translatable("equipment." + GreenResurgence.ID + ".tooltip.damage_weight", this.damageWeight()).formatted(Formatting.GRAY));
+			tooltip.add(Component.translatable("equipment." + GreenResurgence.ID + ".tooltip.max_durability", this.maxDurability()).withStyle(ChatFormatting.GRAY));
+			tooltip.add(Component.translatable("equipment." + GreenResurgence.ID + ".tooltip.damage_weight", this.damageWeight()).withStyle(ChatFormatting.GRAY));
 		}
 		if(!GreenResurgence.clientHelper.isShiftPressed()) {
-			tooltip.add(Text.translatable("equipment." + GreenResurgence.ID + ".tooltip.press_shift").formatted(Formatting.GRAY, Formatting.ITALIC));
+			tooltip.add(Component.translatable("equipment." + GreenResurgence.ID + ".tooltip.press_shift").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
 		}
 	}
 
 	@Override
-	public boolean isDamageable() {
+	public boolean canBeDepleted() {
 		return durability > -1;
 	}
 
@@ -144,19 +144,19 @@ public class EquipmentUpgradeItem extends Item implements IEquipmentUpgrade {
 	}
 
 	@Override
-	public boolean isItemBarVisible(ItemStack stack) {
-		return stack.getDamage() > 0;
+	public boolean isBarVisible(ItemStack stack) {
+		return stack.getDamageValue() > 0;
 	}
 
 	@Override
-	public int getItemBarStep(ItemStack stack) {
-		return Math.round(13.0F - (float) stack.getDamage() * 13.0F / (float) this.durability);
+	public int getBarWidth(ItemStack stack) {
+		return Math.round(13.0F - (float) stack.getDamageValue() * 13.0F / (float) this.durability);
 	}
 
 	@Override
-	public int getItemBarColor(ItemStack stack) {
-		float f = Math.max(0.0F, ((float) this.durability - (float) stack.getDamage()) / (float) this.durability);
-		return MathHelper.hsvToRgb(f / 3.0F, 1.0F, 1.0F);
+	public int getBarColor(ItemStack stack) {
+		float f = Math.max(0.0F, ((float) this.durability - (float) stack.getDamageValue()) / (float) this.durability);
+		return Mth.hsvToRgb(f / 3.0F, 1.0F, 1.0F);
 	}
 
 }

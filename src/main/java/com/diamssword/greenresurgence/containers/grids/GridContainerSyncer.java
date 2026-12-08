@@ -4,9 +4,6 @@ import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.blockEntities.ArmorTinkererBlockEntity;
 import com.diamssword.greenresurgence.containers.player.grids.*;
 import com.diamssword.greenresurgence.utils.TriFunction;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -14,6 +11,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 
 public class GridContainerSyncer {
 
@@ -37,7 +37,7 @@ public class GridContainerSyncer {
 		registerGridSerializer(ExtractOnlyGrid.class, "extractOnly", ExtractOnlyGrid::new);
 	}
 
-	private static TriFunction<String, Integer, Integer, IGridContainer> withPlayerOnClient(BiFunction<String, PlayerEntity, IGridContainer> withPlayer, TriFunction<String, Integer, Integer, IGridContainer> without) {
+	private static TriFunction<String, Integer, Integer, IGridContainer> withPlayerOnClient(BiFunction<String, Player, IGridContainer> withPlayer, TriFunction<String, Integer, Integer, IGridContainer> without) {
 		return (name, w, h) -> {
 			var pl = GreenResurgence.clientHelper.getPlayer();
 			if(pl != null)
@@ -95,31 +95,31 @@ public class GridContainerSyncer {
 		return res;
 	}
 
-	public static void serializer(PacketByteBuf write, GridContainerSyncer val) {
-		if(val.inventoryPos == null) {val.inventoryPos = BlockPos.ORIGIN;}
+	public static void serializer(FriendlyByteBuf write, GridContainerSyncer val) {
+		if(val.inventoryPos == null) {val.inventoryPos = BlockPos.ZERO;}
 		write.writeInt(val.count);
 		write.writeBlockPos(val.inventoryPos);
-		write.writeIntArray(val.sizes);
+		write.writeVarIntArray(val.sizes);
 		for(String name : val.names) {
-			write.writeString(name);
+			write.writeUtf(name);
 		}
 		for(String serial : val.serializingId) {
-			write.writeString(serial);
+			write.writeUtf(serial);
 		}
 	}
 
-	public static GridContainerSyncer unserializer(PacketByteBuf read) {
+	public static GridContainerSyncer unserializer(FriendlyByteBuf read) {
 		var p = new GridContainerSyncer();
 		p.count = read.readInt();
 		p.inventoryPos = read.readBlockPos();
-		p.sizes = read.readIntArray();
+		p.sizes = read.readVarIntArray();
 		p.names = new String[p.count];
 		for(int i = 0; i < p.count; i++) {
-			p.names[i] = read.readString();
+			p.names[i] = read.readUtf();
 		}
 		p.serializingId = new String[p.count];
 		for(int i = 0; i < p.count; i++) {
-			p.serializingId[i] = read.readString();
+			p.serializingId[i] = read.readUtf();
 		}
 		return p;
 	}

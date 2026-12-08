@@ -3,25 +3,24 @@ package com.diamssword.greenresurgence.blockEntities;
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.containers.grids.GridContainer;
 import com.diamssword.greenresurgence.systems.lootables.IAdvancedLootableBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventories;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
-
 import java.util.ArrayList;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public class LootableItemBlockEntity extends ItemBlockEntity implements IAdvancedLootableBlock {
-	private final DefaultedList<ItemStack> items = DefaultedList.ofSize(9, ItemStack.EMPTY);
+	private final NonNullList<ItemStack> items = NonNullList.withSize(9, ItemStack.EMPTY);
 	private int selectedIndex = -1;
 
 	private boolean isOff = false;
@@ -29,18 +28,18 @@ public class LootableItemBlockEntity extends ItemBlockEntity implements IAdvance
 
 	public LootableItemBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
-		this.position = new Vec3d(0, -10, 0);
-		this.rotation = new Vec3d(90, 0, 0);
+		this.position = new Vec3(0, -10, 0);
+		this.rotation = new Vec3(90, 0, 0);
 		this.size = 3;
 	}
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
-		super.writeNbt(nbt);
+	public void saveAdditional(CompoundTag nbt) {
+		super.saveAdditional(nbt);
 		nbt.remove("item");
 		nbt.putInt("selected", selectedIndex);
 		nbt.putBoolean("isOff", isOff);
-		Inventories.writeNbt(nbt, items);
+		ContainerHelper.saveAllItems(nbt, items);
 	}
 
 	@Override
@@ -48,15 +47,15 @@ public class LootableItemBlockEntity extends ItemBlockEntity implements IAdvance
 		return !isOff && !getItem().isEmpty();
 	}
 
-	public void lootBlock(PlayerEntity pl) {
+	public void lootBlock(Player pl) {
 		if(!isOff) {
 			var st = getItem().copy();
 			st.setCount((int) (1 + (Math.random() * st.getCount())));
 			this.isOff = true;
 			this.lastBreak = System.currentTimeMillis();
 
-			if(!pl.giveItemStack(st)) {pl.dropStack(st);}
-			getWorld().playSound(null, this.pos, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.BLOCKS, 0.3f, 0.5f + (float) Math.random());
+			if(!pl.addItem(st)) {pl.spawnAtLocation(st);}
+			getLevel().playSound(null, this.worldPosition, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.3f, 0.5f + (float) Math.random());
 			this.saveAndUpdate();
 		}
 
@@ -71,8 +70,8 @@ public class LootableItemBlockEntity extends ItemBlockEntity implements IAdvance
 		return ls.get((int) (Math.random() * ls.size()));
 	}
 
-	public static <T extends BlockEntity> void tick(World world, BlockPos pos, BlockState blockState, LootableItemBlockEntity t) {
-		if(world.getTime() % 100 == 0 && t.isOff && !world.isClient) {
+	public static <T extends BlockEntity> void tick(Level world, BlockPos pos, BlockState blockState, LootableItemBlockEntity t) {
+		if(world.getGameTime() % 100 == 0 && t.isOff && !world.isClientSide) {
 			if(System.currentTimeMillis() > t.lastBreak + GreenResurgence.CONFIG.serverOptions.cooldowns.respawnGroundLootInSec() * 1000L) {
 
 				t.isOff = false;
@@ -87,9 +86,9 @@ public class LootableItemBlockEntity extends ItemBlockEntity implements IAdvance
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
-		Inventories.readNbt(nbt, items);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
+		ContainerHelper.loadAllItems(nbt, items);
 		selectedIndex = Math.min(nbt.getInt("selected"), items.size());
 		isOff = nbt.getBoolean("isOff");
 		if(selectedIndex < 0 || getItem().isEmpty()) {selectedIndex = selectASlot();}
@@ -105,10 +104,10 @@ public class LootableItemBlockEntity extends ItemBlockEntity implements IAdvance
 
 	@Override
 	public GridContainer getContainer() {
-		SimpleInventory inv = new SimpleInventory(this.items.toArray(new ItemStack[0]));
+		SimpleContainer inv = new SimpleContainer(this.items.toArray(new ItemStack[0]));
 		inv.addListener((c) -> {
-			for(int i = 0; i < c.size(); i++) {
-				this.items.set(i, c.getStack(i));
+			for(int i = 0; i < c.getContainerSize(); i++) {
+				this.items.set(i, c.getItem(i));
 			}
 			this.saveAndUpdate();
 		});

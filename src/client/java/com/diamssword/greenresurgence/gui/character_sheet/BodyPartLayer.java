@@ -4,24 +4,24 @@ import com.diamssword.characters.api.CharactersApi;
 import com.diamssword.characters.api.http.SkinLayerValue;
 import com.diamssword.characters.api.skin.BodyLayerInfo;
 import com.diamssword.greenresurgence.render.cosmetics.ClothingModel;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.feature.FeatureRenderer;
-import net.minecraft.client.render.entity.feature.FeatureRendererContext;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.resources.ResourceLocation;
 
-public class BodyPartLayer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
-	private final FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> ctx;
+public class BodyPartLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
+	private final RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> ctx;
 	private final BodyLayerInfo layer;
 	public final boolean altTexture;
 	private final int index;
-	public Identifier texture;
-	private final ClothingModel<AbstractClientPlayerEntity> model;
+	public ResourceLocation texture;
+	private final ClothingModel<AbstractClientPlayer> model;
 
-	public BodyPartLayer(FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> context, BodyLayerInfo layer, boolean altTexture, boolean thinArm, int index) {
+	public BodyPartLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> context, BodyLayerInfo layer, boolean altTexture, boolean thinArm, int index) {
 		super(context);
 		this.ctx = context;
 		this.altTexture = altTexture;
@@ -36,11 +36,11 @@ public class BodyPartLayer extends FeatureRenderer<AbstractClientPlayerEntity, P
 	}
 
 	@Override
-	public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity entity, float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
+	public void render(PoseStack matrices, MultiBufferSource vertexConsumers, int light, AbstractClientPlayer entity, float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
 		if(texture != null) {
-			ctx.getModel().copyBipedStateTo(model);
-			model.animateModel(entity, limbAngle, limbDistance, tickDelta);
-			model.render(matrices, vertexConsumers.getBuffer(model.getLayer(texture)), light, LivingEntityRenderer.getOverlay(entity, 0), 1, 1, 1, 1);
+			ctx.getModel().copyPropertiesTo(model);
+			model.prepareMobModel(entity, limbAngle, limbDistance, tickDelta);
+			model.renderToBuffer(matrices, vertexConsumers.getBuffer(model.renderType(texture)), light, LivingEntityRenderer.getOverlayCoords(entity, 0), 1, 1, 1, 1);
 		}
 	}
 

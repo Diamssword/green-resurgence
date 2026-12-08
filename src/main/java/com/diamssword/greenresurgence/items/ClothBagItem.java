@@ -10,18 +10,17 @@ import com.diamssword.greenresurgence.items.helpers.IGuiStackPacketReceiver;
 import com.diamssword.greenresurgence.network.GuiPackets;
 import com.diamssword.greenresurgence.network.NotificationPackets;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.world.World;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class ClothBagItem extends Item implements IGuiStackPacketReceiver {
 
@@ -31,33 +30,33 @@ public class ClothBagItem extends Item implements IGuiStackPacketReceiver {
 	}
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-		ItemStack itemStack = user.getStackInHand(hand);
-		if(user.isCreative() && !user.isSneaking()) {
-			if(!world.isClient && hand == Hand.MAIN_HAND) {
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
+		ItemStack itemStack = user.getItemInHand(hand);
+		if(user.isCreative() && !user.isShiftKeyDown()) {
+			if(!world.isClientSide && hand == InteractionHand.MAIN_HAND) {
 				GuiPackets.send(user, GuiPackets.GUI.ClothBagEditGui);
-				return TypedActionResult.success(itemStack);
+				return InteractionResultHolder.success(itemStack);
 			}
-		} else if(!world.isClient) {
+		} else if(!world.isClientSide) {
 			var cloth = getRandomClothForPlayer(user, itemStack);
 			if(cloth.isEmpty())
-				return TypedActionResult.fail(itemStack);
+				return InteractionResultHolder.fail(itemStack);
 			else {
 				NotificationPackets.sendCloth(user, cloth.get());
 				ComponentManager.getPlayerDatas(user).getAppearence().unlockCloth(cloth.get());
 				ComponentManager.syncPlayerDatas(user);
-				user.setCurrentHand(hand);
-				if(!user.getAbilities().creativeMode) {
-					itemStack.decrement(1);
+				user.startUsingItem(hand);
+				if(!user.getAbilities().instabuild) {
+					itemStack.shrink(1);
 				}
-				return TypedActionResult.consume(itemStack);
+				return InteractionResultHolder.consume(itemStack);
 			}
 		} else
-			return TypedActionResult.success(itemStack);
-		return TypedActionResult.fail(itemStack);
+			return InteractionResultHolder.success(itemStack);
+		return InteractionResultHolder.fail(itemStack);
 	}
 
-	public static Optional<Cloth> getRandomClothForPlayer(PlayerEntity user, ItemStack bag) {
+	public static Optional<Cloth> getRandomClothForPlayer(Player user, ItemStack bag) {
 		var ls = getClothsAvailableFromBag(bag);
 
 		var unlockeds = ComponentManager.getPlayerDatas(user).getAppearence().getUnlockedCloths();
@@ -78,7 +77,7 @@ public class ClothBagItem extends Item implements IGuiStackPacketReceiver {
 	}
 
 	public static List<Cloth> getClothsAvailableFromBag(ItemStack bag) {
-		var tag = bag.getNbt();
+		var tag = bag.getTag();
 		if(tag != null && tag.contains("cloth")) {
 			var comp = tag.getCompound("cloth");
 			var levels = comp.getString("levels").split(",");
@@ -105,27 +104,27 @@ public class ClothBagItem extends Item implements IGuiStackPacketReceiver {
 	}
 
 	@Override
-	public void receiveGuiPacket(ServerPlayerEntity player, ItemStack handStack, NbtCompound received) {
+	public void receiveGuiPacket(ServerPlayer player, ItemStack handStack, CompoundTag received) {
 		if(!player.isCreative())
 			return;
-		var tag = handStack.getOrCreateSubNbt("EntityTag");
+		var tag = handStack.getOrCreateTagElement("EntityTag");
 		var empty = 0;
 		if(received.contains("collections")) {
-			var comp = handStack.getOrCreateSubNbt("cloth");
+			var comp = handStack.getOrCreateTagElement("cloth");
 			var coll = received.getString("collections");
 			comp.putString("collections", coll);
 			if(coll.isBlank())
 				empty++;
 		}
 		if(received.contains("layers")) {
-			var comp = handStack.getOrCreateSubNbt("cloth");
+			var comp = handStack.getOrCreateTagElement("cloth");
 			var coll = received.getString("layers");
 			comp.putString("layers", coll);
 			if(coll.isBlank())
 				empty++;
 		}
 		if(received.contains("levels")) {
-			var comp = handStack.getOrCreateSubNbt("cloth");
+			var comp = handStack.getOrCreateTagElement("cloth");
 			var coll = received.getString("levels");
 			comp.putString("levels", coll);
 			if(coll.isBlank())
@@ -134,7 +133,7 @@ public class ClothBagItem extends Item implements IGuiStackPacketReceiver {
 		var types = received.getString("layers");
 		var levels = received.getString("levels");
 		if(empty > 2)
-			handStack.removeSubNbt("cloth");
+			handStack.removeTagKey("cloth");
 
 
 	}

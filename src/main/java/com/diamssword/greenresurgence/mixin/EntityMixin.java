@@ -1,8 +1,8 @@
 package com.diamssword.greenresurgence.mixin;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -10,13 +10,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Entity.class)
 public abstract class EntityMixin {
-	@Inject(at = @At("HEAD"), method = "updatePassengerPosition(Lnet/minecraft/entity/Entity;Lnet/minecraft/entity/Entity$PositionUpdater;)V", cancellable = true)
-	public void updatePassengerPos(Entity passenger, Entity.PositionUpdater positionUpdater, CallbackInfo ci) {
+	@Inject(at = @At("HEAD"), method = "positionRider(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity$MoveFunction;)V", cancellable = true)
+	public void updatePassengerPos(Entity passenger, Entity.MoveFunction positionUpdater, CallbackInfo ci) {
 		var ent = (Entity) (Object) this;
-		if (ent instanceof PlayerEntity pl && passenger instanceof PlayerEntity) {
+		if (ent instanceof Player pl && passenger instanceof Player) {
 			if (pl.hasPassenger(passenger)) {
-				double d = ent.getY() + ent.getMountedHeightOffset() + passenger.getHeightOffset();
-				double yawRadians = Math.toRadians(MathHelper.lerpAngleDegrees(0, pl.prevBodyYaw, pl.bodyYaw));
+				double d = ent.getY() + ent.getPassengersRidingOffset() + passenger.getMyRidingOffset();
+				double yawRadians = Math.toRadians(Mth.rotLerp(0, pl.yBodyRotO, pl.yBodyRot));
 
 				double forwardX = -Math.sin(yawRadians) * 0.2;
 				double forwardZ = Math.cos(yawRadians) * 0.2;

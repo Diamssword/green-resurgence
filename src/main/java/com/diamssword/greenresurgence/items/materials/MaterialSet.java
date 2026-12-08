@@ -5,13 +5,16 @@ import com.diamssword.greenresurgence.MItems;
 import com.diamssword.greenresurgence.datagen.LangGenerator;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
-import net.minecraft.data.client.*;
-import net.minecraft.item.Item;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Pair;
-
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.models.ItemModelGenerators;
+import net.minecraft.data.models.model.ModelLocationUtils;
+import net.minecraft.data.models.model.ModelTemplate;
+import net.minecraft.data.models.model.TextureMapping;
+import net.minecraft.data.models.model.TextureSlot;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.item.Item;
 import java.util.*;
 
 public class MaterialSet {
@@ -25,8 +28,8 @@ public class MaterialSet {
 
 	public final String material;
 	private final Map<Integer, String> tiersLabel = new HashMap<>();
-	private final Map<Identifier, MaterialItem> items = new HashMap<>();
-	private final Map<Identifier, Pair<String, String>> translates = new HashMap<>();
+	private final Map<ResourceLocation, MaterialItem> items = new HashMap<>();
+	private final Map<ResourceLocation, Tuple<String, String>> translates = new HashMap<>();
 	private final List<Item> is3D = new ArrayList<>();
 
 	private MaterialSet(String material) {
@@ -36,8 +39,8 @@ public class MaterialSet {
 	public static void registerLangs(FabricLanguageProvider.TranslationBuilder builder) {
 		sets.forEach((m, v) -> {
 			v.translates.forEach((i, p) -> {
-				builder.add(v.items.get(i), p.getLeft());
-				builder.add("desc." + i.getNamespace() + "." + i.getPath(), p.getRight());
+				builder.add(v.items.get(i), p.getA());
+				builder.add("desc." + i.getNamespace() + "." + i.getPath(), p.getB());
 			});
 			v.getTiers().forEach(v1 -> {
 				String s = v.tiersLabel.get(v1);
@@ -51,11 +54,11 @@ public class MaterialSet {
 		return items.get(GreenResurgence.asRessource("material_" + material + "_" + name));
 	}
 
-	public static void registerModels(ItemModelGenerator builder) {
+	public static void registerModels(ItemModelGenerators builder) {
 		sets.forEach((m, v) -> {
 			v.items.forEach((i, it) -> {
 				if(!v.is3D.contains(it))
-					new Model(Optional.of(new Identifier("item/generated")), Optional.empty(), TextureKey.LAYER0).upload(ModelIds.getItemModelId(it), TextureMap.layer0(new Identifier(GreenResurgence.ID, "item/materials/" + i.getPath().replace("material_", ""))), builder.writer);
+					new ModelTemplate(Optional.of(new ResourceLocation("item/generated")), Optional.empty(), TextureSlot.LAYER0).create(ModelLocationUtils.getModelLocation(it), TextureMapping.layer0(new ResourceLocation(GreenResurgence.ID, "item/materials/" + i.getPath().replace("material_", ""))), builder.output);
 			});
 		});
 	}
@@ -91,17 +94,17 @@ public class MaterialSet {
 	}
 
 	public MaterialSet add(int tier, String id, boolean is3D, MaterialItemFactory itemFactory) {
-		Identifier idd = GreenResurgence.asRessource("material_" + material + "_" + id);
+		ResourceLocation idd = GreenResurgence.asRessource("material_" + material + "_" + id);
 		var it = itemFactory.create(new OwoItemSettings().group(MItems.GROUP).tab(4), tier, id, material);
 
 		items.put(idd, it);
 		if(is3D)
 			this.is3D.add(it);
-		Registry.register(Registries.ITEM, idd, it);
+		Registry.register(BuiltInRegistries.ITEM, idd, it);
 
 		if(GreenResurgence.clientHelper.isDatagen()) {
 			LangGenerator.addAutoName("material", "desc." + idd.getNamespace() + "." + idd.getPath(), "[WIP]");
-			LangGenerator.addAutoName("material", it.getTranslationKey(), "[WIP] " + id);
+			LangGenerator.addAutoName("material", it.getDescriptionId(), "[WIP] " + id);
 			//	translates.put(idd, new Pair<>(name, desc));
 		}
 		return this;

@@ -2,13 +2,13 @@ package com.diamssword.greenresurgence.systems.equipement;
 
 import com.diamssword.greenresurgence.items.equipment.EquipmentToolGas;
 import com.diamssword.greenresurgence.items.helpers.ISimpleGasCanisterHolder;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Pair;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.util.Tuple;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 public class GasStackBasedEquipment extends StackBasedEquipment {
 	public GasStackBasedEquipment(String category, String subcategory, ItemStack stack) {
@@ -27,20 +27,20 @@ public class GasStackBasedEquipment extends StackBasedEquipment {
 		return b;
 	}
 
-	public Optional<Pair<ISimpleGasCanisterHolder, ItemStack>> getCanister() {
+	public Optional<Tuple<ISimpleGasCanisterHolder, ItemStack>> getCanister() {
 		var st = getUpgradeItem(Equipments.P_GAS);
 		if(st.getItem() instanceof ISimpleGasCanisterHolder tiered) {
-			return Optional.of(new Pair<>(tiered, st));
+			return Optional.of(new Tuple<>(tiered, st));
 		}
 		return Optional.empty();
 	}
 
 	public float getContainerProgress() {
 		return getCanister().map(pair -> {
-			var max = pair.getLeft().getGasCapacity(pair.getRight());
+			var max = pair.getA().getGasCapacity(pair.getB());
 			if(max <= 0)
 				return 0f;
-			return (pair.getLeft().getStoredGasAmount(pair.getRight()) / (float) max);
+			return (pair.getA().getStoredGasAmount(pair.getB()) / (float) max);
 		}).orElse(0f);
 	}
 }

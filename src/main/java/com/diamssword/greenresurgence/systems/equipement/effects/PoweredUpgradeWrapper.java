@@ -6,14 +6,13 @@ import com.diamssword.greenresurgence.systems.equipement.IEquipmentEffect;
 import com.diamssword.greenresurgence.systems.equipement.IEquipmentUpgrade;
 import com.diamssword.greenresurgence.systems.equipement.UpgradeActionContext;
 import com.google.common.collect.Multimap;
-import net.minecraft.entity.attribute.EntityAttribute;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 public class PoweredUpgradeWrapper implements IEquipmentEffect {
 	private final IEquipmentEffect wrapped;
@@ -23,7 +22,7 @@ public class PoweredUpgradeWrapper implements IEquipmentEffect {
 	}
 
 	@Override
-	public void getAttributeModifiers(Multimap<EntityAttribute, EntityAttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
+	public void getAttributeModifiers(Multimap<Attribute, AttributeModifier> map, AdvEquipmentSlot slot, UpgradeActionContext ctx) {
 		if(ctx.isPowered() || slot == AdvEquipmentSlot.DISPLAY) {
 			this.wrapped.getAttributeModifiers(map, slot, ctx);
 		}
@@ -37,9 +36,9 @@ public class PoweredUpgradeWrapper implements IEquipmentEffect {
 	}
 
 	@Override
-	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Text> tooltip) {
-		var ls1 = new ArrayList<Text>();
-		if(wrapped instanceof SimpleAttributeEffect atf && atf.attribute == EntityAttributes.GENERIC_ATTACK_DAMAGE) {
+	public void addTooltips(UpgradeActionContext ctx, AdvEquipmentSlot slot, List<Component> tooltip) {
+		var ls1 = new ArrayList<Component>();
+		if(wrapped instanceof SimpleAttributeEffect atf && atf.attribute == Attributes.ATTACK_DAMAGE) {
 			var ex = ctx.needShowExtra();
 			ctx = new UpgradeActionContext(ctx.getLivingSource(), ctx.getTarget(), UpgradeActionContext.ItemContext.UPGRADE, ctx.isMainSlot()).setLevels(ctx.getLevels()).setPowered(ctx.isPowered());
 			if(ex)
@@ -49,7 +48,7 @@ public class PoweredUpgradeWrapper implements IEquipmentEffect {
 		UpgradeActionContext finalCtx = ctx;
 		wrapped.addTooltips(finalCtx, slot, ls1);
 		ls1.forEach(l -> {
-			tooltip.add(Text.translatable("equipment." + GreenResurgence.ID + ".upgrade.tooltip.powered_wrapper").formatted(finalCtx.isPowered() ? Formatting.GREEN : Formatting.RED).append(l));
+			tooltip.add(Component.translatable("equipment." + GreenResurgence.ID + ".upgrade.tooltip.powered_wrapper").withStyle(finalCtx.isPowered() ? ChatFormatting.GREEN : ChatFormatting.RED).append(l));
 		});
 	}
 }

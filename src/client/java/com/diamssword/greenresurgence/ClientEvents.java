@@ -2,6 +2,7 @@ package com.diamssword.greenresurgence;
 
 import com.diamssword.greenresurgence.blockEntities.ConnectorBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
+import com.diamssword.greenresurgence.compat.DiegesisState;
 import com.diamssword.greenresurgence.entities.NPCEntity;
 import com.diamssword.greenresurgence.event.AttackBlockCallback;
 import com.diamssword.greenresurgence.events.PlaceBlockCallback;
@@ -28,34 +29,37 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.GameMode;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.client.renderer.MultiBufferSource;
 import org.jetbrains.annotations.Nullable;
 
 import static com.diamssword.greenresurgence.render.BoxRenderers.*;
 
 public class ClientEvents {
-	static PlayerListEntry playerListEntry;
+	static PlayerInfo playerListEntry;
 	static long cooldown = 0;
 
 	public static void initialize() {
 
 		ClientPlayConnectionEvents.INIT.register((a, b) -> GreenResurgence.onPostInit());
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> TextureCache.instance().clear());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			TextureCache.instance().clear();
+			DiegesisState.setInStation(false);
+		});
 		ClientPlayConnectionEvents.JOIN.register((a, b, c) -> {
-			if(c.world != null) {
-				NPCEntityRenderer rend = (NPCEntityRenderer) c.getEntityRenderDispatcher().getRenderer(new NPCEntity(MEntities.NPC, c.world));
+			if(c.level != null) {
+				NPCEntityRenderer rend = (NPCEntityRenderer) c.getEntityRenderDispatcher().getRenderer(new NPCEntity(MEntities.NPC, c.level));
 				rend.initClothLayers();
 
 			}
@@ -64,7 +68,7 @@ public class ClientEvents {
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
 
-			if(mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator() && !(mc.currentScreen instanceof PlayerInventoryGui) && mc.options.inventoryKey.wasPressed()) {
+			if(mc.player != null && !mc.player.isCreative() && !mc.player.isSpectator() && !(mc.screen instanceof PlayerInventoryGui) && mc.options.keyInventory.consumeClick()) {
 				Channels.MAIN.clientHandle().send(new GuiPackets.KeyPress(GuiPackets.KEY.PInventory));
 
 			}
@@ -80,12 +84,12 @@ public class ClientEvents {
 			}
 		});
 		WorldRenderEvents.AFTER_ENTITIES.register((ctx) -> {
-			VertexConsumerProvider.Immediate consumers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+			MultiBufferSource.BufferSource consumers = Minecraft.getInstance().renderBuffers().bufferSource();
 			drawStructureItemOverlay(ctx, consumers);
 			drawBaseOverlays(ctx, consumers);
 			drawEnvironmentOverlays(ctx, consumers);
 			WireRenderer.render(ctx, consumers);
-			consumers.draw();
+			consumers.endBatch();
 		});
 
 		AttackBlockCallback.EVENT.register(ClientEvents::attackBlock);
@@ -99,17 +103,17 @@ public class ClientEvents {
 	private static boolean beforeBlockOutline(WorldRenderContext ctx, @Nullable HitResult hit) {
 		if(hit != null && hit.getType() == HitResult.Type.BLOCK) {
 			if(hit instanceof BlockHitResult hitB) {
-				if(playerListEntry == null || ctx.world().getTime() % 20 == 0)
-					playerListEntry = MinecraftClient.getInstance().getNetworkHandler().getPlayerListEntry(MinecraftClient.getInstance().player.getUuid());
-				if(playerListEntry != null && playerListEntry.getGameMode().isSurvivalLike()) {
-					ItemStack st = MinecraftClient.getInstance().player.getMainHandStack();
+				if(playerListEntry == null || ctx.world().getGameTime() % 20 == 0)
+					playerListEntry = Minecraft.getInstance().getConnection().getPlayerInfo(Minecraft.getInstance().player.getUUID());
+				if(playerListEntry != null && playerListEntry.getGameMode().isSurvival()) {
+					ItemStack st = Minecraft.getInstance().player.getMainHandItem();
 					BlockState state = ctx.world().getBlockState((hitB).getBlockPos());
 					if(state.getBlock() == MBlocks.LOOTED_BLOCK) {
 						LootedBlockEntity ent = MBlocks.LOOTED_BLOCK.getBlockEntity((hitB).getBlockPos(), ctx.world());
 						if(st != null) {
 							var tool = LootableLogic.getGoodTool(st, ent.getDisplayBlock(), 2);
 							if(tool != null) {
-								var col = tool == Lootables.CONTAINER.id() ? 0.5f : 1;
+								var col = tool == Lootables.CONTAINER.location() ? 0.5f : 1;
 								BoxRenderers.drawAdventureOutline((hitB).getBlockPos(), ctx, col, col, 1);
 								return false;
 							}
@@ -128,15 +132,15 @@ public class ClientEvents {
 					} else if(st != null) {
 						var tool = LootableLogic.getGoodTool(st, state, 2);
 						if(tool != null) {
-							var col = tool == Lootables.CONTAINER.id() ? 0.5f : 1;
+							var col = tool == Lootables.CONTAINER.location() ? 0.5f : 1;
 							BoxRenderers.drawAdventureOutline((hitB).getBlockPos(), ctx, col, col, 1);
 							return false;
 						}
 					}
 					if(CurrentZonePacket.currentZone != null) {
 						for(FactionZone box : CurrentZonePacket.currentZone.zones) {
-							if(box.getBounds().contains(hitB.getBlockPos())) {
-								return BaseInteractions.shouldOverlayBlock(MinecraftClient.getInstance().world, hitB.getBlockPos(), state);
+							if(box.getBounds().isInside(hitB.getBlockPos())) {
+								return BaseInteractions.shouldOverlayBlock(Minecraft.getInstance().level, hitB.getBlockPos(), state);
 							}
 						}
 					}
@@ -148,34 +152,34 @@ public class ClientEvents {
 		return true;
 	}
 
-	private static ActionResult attackBlock(BlockPos pos, Direction dir) {
+	private static InteractionResult attackBlock(BlockPos pos, Direction dir) {
 		if(System.currentTimeMillis() < cooldown + 600) {
-			return ActionResult.FAIL;
+			return InteractionResult.FAIL;
 		}
-		if(playerListEntry != null && playerListEntry.getGameMode().isSurvivalLike()) {
-			PlayerEntity player = MinecraftClient.getInstance().player;
-			ItemStack st = player.getMainHandStack();
-			BlockState state = player.getWorld().getBlockState(pos);
+		if(playerListEntry != null && playerListEntry.getGameMode().isSurvival()) {
+			Player player = Minecraft.getInstance().player;
+			ItemStack st = player.getMainHandItem();
+			BlockState state = player.level().getBlockState(pos);
 			if(state.getBlock() == MBlocks.LOOTED_BLOCK) {
-				LootedBlockEntity ent = MBlocks.LOOTED_BLOCK.getBlockEntity(pos, player.getWorld());
+				LootedBlockEntity ent = MBlocks.LOOTED_BLOCK.getBlockEntity(pos, player.level());
 				if(st != null && LootableLogic.isGoodTool(st, ent.getDisplayBlock(), 0)) {
 					sendInteract(pos, player);
-					return ActionResult.SUCCESS;
+					return InteractionResult.SUCCESS;
 				}
-			} else if(state.hasBlockEntity() && player.getWorld().getBlockEntity(pos) instanceof IAdvancedLootableBlock res) {
+			} else if(state.hasBlockEntity() && player.level().getBlockEntity(pos) instanceof IAdvancedLootableBlock res) {
 				if(res.canBeInteracted()) {
 					sendInteract(pos, player);
-					return ActionResult.SUCCESS;
+					return InteractionResult.SUCCESS;
 				}
-			} else if(st != null && LootableLogic.isGoodTool(st, MinecraftClient.getInstance().world.getBlockState(pos), 0)) {
+			} else if(st != null && LootableLogic.isGoodTool(st, Minecraft.getInstance().level.getBlockState(pos), 0)) {
 				sendInteract(pos, player);
-				return ActionResult.SUCCESS;
+				return InteractionResult.SUCCESS;
 			}
 		}
-		return ActionResult.PASS;
+		return InteractionResult.PASS;
 	}
 
-	private static void vehicleControl(MinecraftClient client) {
+	private static void vehicleControl(Minecraft client) {
 		/*if(client.player != null) {
 			var p = client.player;
 			if(p.getControllingVehicle() instanceof TwoPassengerVehicle boatEntity) {
@@ -187,25 +191,25 @@ public class ClientEvents {
 		 */
 	}
 
-	private static void sendInteract(BlockPos pos, PlayerEntity pl) {
+	private static void sendInteract(BlockPos pos, Player pl) {
 		cooldown = System.currentTimeMillis();
 		Channels.MAIN.clientHandle().send(new AdventureInteract.BlockInteract(pos));
-		if(pl.preferredHand != null)
-			pl.swingHand(pl.preferredHand);
+		if(pl.swingingArm != null)
+			pl.swing(pl.swingingArm);
 	}
 
-	private static ActionResult placeBlock(ItemPlacementContext ctx, BlockState state) {
-		GameMode mode = MinecraftClient.getInstance().getNetworkHandler().getPlayerListEntry(ctx.getPlayer().getUuid()).getGameMode();
-		if(mode.equals(GameMode.SURVIVAL)) {
+	private static InteractionResult placeBlock(BlockPlaceContext ctx, BlockState state) {
+		GameType mode = Minecraft.getInstance().getConnection().getPlayerInfo(ctx.getPlayer().getUUID()).getGameMode();
+		if(mode.equals(GameType.SURVIVAL)) {
 			if(CurrentZonePacket.currentZone != null) {
 				for(FactionZone box : CurrentZonePacket.currentZone.zones) {
-					if(box.getBounds().contains(ctx.getBlockPos()) && BaseInteractions.canPlace(ctx.getWorld(), ctx.getBlockPos(), state))
-						return ActionResult.PASS;
+					if(box.getBounds().isInside(ctx.getClickedPos()) && BaseInteractions.canPlace(ctx.getLevel(), ctx.getClickedPos(), state))
+						return InteractionResult.PASS;
 				}
 			}
-			return ActionResult.FAIL;
+			return InteractionResult.FAIL;
 		}
-		return ActionResult.PASS;
+		return InteractionResult.PASS;
 	}
 
 }

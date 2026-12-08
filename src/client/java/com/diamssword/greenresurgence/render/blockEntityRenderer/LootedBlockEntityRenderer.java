@@ -1,53 +1,53 @@
 package com.diamssword.greenresurgence.render.blockEntityRenderer;
 
 import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.OverlayVertexConsumer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.block.entity.BlockEntityRenderer;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.render.model.ModelLoader;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
 
 @Environment(EnvType.CLIENT)
 public class LootedBlockEntityRenderer implements BlockEntityRenderer<LootedBlockEntity> {
 
-	private final BlockRenderManager blockRenderManager;
+	private final BlockRenderDispatcher blockRenderManager;
 
-	public LootedBlockEntityRenderer(BlockEntityRendererFactory.Context ctx) {
+	public LootedBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
 
-		this.blockRenderManager = ctx.getRenderManager();
+		this.blockRenderManager = ctx.getBlockRenderDispatcher();
 	}
 
 	@Override
-	public void render(LootedBlockEntity blockEntity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay) {
+	public void render(LootedBlockEntity blockEntity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
 
 
 		BlockState blockState = blockEntity.getDisplayBlock();
-		if (blockState == null || blockState.getRenderType() != BlockRenderType.MODEL) {
+		if (blockState == null || blockState.getRenderShape() != RenderShape.MODEL) {
 			return;
 		}
-		World world = blockEntity.getWorld();
+		Level world = blockEntity.getLevel();
 
-		matrices.push();
-		this.blockRenderManager.getModelRenderer().render(world, this.blockRenderManager.getModel(blockState), blockState, blockEntity.getPos(), matrices, vertexConsumers.getBuffer(RenderLayers.getMovingBlockLayer(blockState)), false, Random.create(), blockState.getRenderingSeed(blockEntity.getPos()), OverlayTexture.DEFAULT_UV);
+		matrices.pushPose();
+		this.blockRenderManager.getModelRenderer().tesselateBlock(world, this.blockRenderManager.getBlockModel(blockState), blockState, blockEntity.getBlockPos(), matrices, vertexConsumers.getBuffer(ItemBlockRenderTypes.getMovingBlockRenderType(blockState)), false, RandomSource.create(), blockState.getSeed(blockEntity.getBlockPos()), OverlayTexture.NO_OVERLAY);
 		if (blockEntity.durability > 0) {
-			BlockPos blockPos = blockEntity.getPos();
-			MatrixStack.Entry entry3 = matrices.peek();
+			BlockPos blockPos = blockEntity.getBlockPos();
+			PoseStack.Pose entry3 = matrices.last();
 			int tot = (int) (((LootedBlockEntity.MAX - blockEntity.durability) / (float) LootedBlockEntity.MAX) * 9);
-			OverlayVertexConsumer vertexConsumer2 = new OverlayVertexConsumer(MinecraftClient.getInstance().getBufferBuilders().getOutlineVertexConsumers().getBuffer(ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.get(Math.max(0, Math.min(tot, 9)))), entry3.getPositionMatrix(), entry3.getNormalMatrix(), 1f);
-			this.blockRenderManager.renderDamage(blockState, blockPos, blockEntity.getWorld(), matrices, vertexConsumer2);
+			SheetedDecalTextureGenerator vertexConsumer2 = new SheetedDecalTextureGenerator(Minecraft.getInstance().renderBuffers().outlineBufferSource().getBuffer(ModelBakery.DESTROY_TYPES.get(Math.max(0, Math.min(tot, 9)))), entry3.pose(), entry3.normal(), 1f);
+			this.blockRenderManager.renderBreakingTexture(blockState, blockPos, blockEntity.getLevel(), matrices, vertexConsumer2);
 		}
-		matrices.pop();
+		matrices.popPose();
 	}
 }

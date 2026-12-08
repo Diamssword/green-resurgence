@@ -8,58 +8,58 @@ import com.diamssword.greenresurgence.containers.grids.GridContainerSyncer;
 import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.systems.faction.perimeter.FactionArea;
 import com.diamssword.greenresurgence.utils.Triple;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.inventory.StackReference;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
-import net.minecraft.registry.Registries;
-import net.minecraft.resource.featuretoggle.FeatureSet;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.ClickType;
-import net.minecraft.util.crash.CrashException;
-import net.minecraft.util.crash.CrashReport;
-import net.minecraft.util.crash.CrashReportSection;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import net.minecraft.CrashReport;
+import net.minecraft.CrashReportCategory;
+import net.minecraft.ReportedException;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
-public class FactionTerrainStorage implements NamedScreenHandlerFactory, Inventory {
+public class FactionTerrainStorage implements MenuProvider, Container {
 	private final List<BlockPos> inventoriesPos = new ArrayList<>();
-	private final Map<BlockPos, Inventory> inventoriesCache = new HashMap<>();
+	private final Map<BlockPos, Container> inventoriesCache = new HashMap<>();
 	private final FormattedInventory formated = new FormattedInventory(this);
-	private final World world;
+	private final Level world;
 
-	public FactionTerrainStorage(World world) {
+	public FactionTerrainStorage(Level world) {
 		this.world = world;
 	}
 
-	public void toNBT(NbtCompound tag) {
+	public void toNBT(CompoundTag tag) {
 		List<Long> ls = new ArrayList<>();
 		inventoriesPos.forEach(v -> ls.add(v.asLong()));
 		tag.putLongArray("inventories", ls);
 	}
 
-	public void fromNBT(NbtCompound tag) {
+	public void fromNBT(CompoundTag tag) {
 		inventoriesPos.clear();
 		inventoriesCache.clear();
 		var ls = tag.getLongArray("inventories");
 		for(long l : ls) {
-			inventoriesPos.add(BlockPos.fromLong(l));
+			inventoriesPos.add(BlockPos.of(l));
 		}
 		for(BlockPos p1 : inventoriesPos) {
 			var te = world.getBlockEntity(p1);
-			if(te instanceof Inventory in) {
+			if(te instanceof Container in) {
 				inventoriesCache.put(p1, in);
 				if(in instanceof GenericStorageBlockEntity in1) {in1.addListener(l -> formated.refresh());}
 			}
@@ -67,11 +67,11 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 		formated.refresh();
 	}
 
-	public Map<BlockPos, Inventory> getInventories() {
+	public Map<BlockPos, Container> getInventories() {
 		return inventoriesCache;
 	}
 
-	public void addIfMissing(BlockPos pos, Inventory inventory) {
+	public void addIfMissing(BlockPos pos, Container inventory) {
 		if(!inventoriesPos.contains(pos)) {
 			inventoriesPos.add(pos);
 			inventoriesCache.put(pos, inventory);
@@ -98,58 +98,58 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 	}
 
 	@Override
-	public Text getDisplayName() {
-		return Text.translatable("gui.green_resurgence.faction_storage");
+	public Component getDisplayName() {
+		return Component.translatable("gui.green_resurgence.faction_storage");
 	}
 
 	@Nullable
 	@Override
-	public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
-		return new ScreenHandler(syncId, player, new GridContainer("storage", formated, formated.size(), 1));
+	public ScreenHandler createMenu(int syncId, Inventory playerInventory, Player player) {
+		return new ScreenHandler(syncId, player, new GridContainer("storage", formated, formated.getContainerSize(), 1));
 	}
 
 	@Override
-	public int size() {
+	public int getContainerSize() {
 		int size = 0;
-		for(Inventory value : inventoriesCache.values()) {
-			size += value.size();
+		for(Container value : inventoriesCache.values()) {
+			size += value.getContainerSize();
 		}
 		return size;
 	}
 
 	@Override
 	public boolean isEmpty() {
-		for(Inventory value : inventoriesCache.values()) {
+		for(Container value : inventoriesCache.values()) {
 			if(!value.isEmpty()) {return false;}
 		}
 		return true;
 	}
 
 	@Override
-	public ItemStack getStack(int slot) {
+	public ItemStack getItem(int slot) {
 		var p = findInventory(slot);
 		if(p != null) {
-			return p.getRight().getStack(p.getLeft());
+			return p.getRight().getItem(p.getLeft());
 		}
 		return ItemStack.EMPTY;
 	}
 
-	private Triple<Integer, BlockPos, Inventory> findInventory(int slot) {
-		for(Map.Entry<BlockPos, Inventory> value : inventoriesCache.entrySet()) {
-			if(slot < value.getValue().size()) {
+	private Triple<Integer, BlockPos, Container> findInventory(int slot) {
+		for(Map.Entry<BlockPos, Container> value : inventoriesCache.entrySet()) {
+			if(slot < value.getValue().getContainerSize()) {
 				return new Triple<>(slot, value.getKey(), value.getValue());
 			}
-			slot -= value.getValue().size();
+			slot -= value.getValue().getContainerSize();
 		}
 		return null;
 	}
 
 	@Override
-	public ItemStack removeStack(int slot, int amount) {
+	public ItemStack removeItem(int slot, int amount) {
 		var p = findInventory(slot);
 		if(p != null) {
 
-			var r = p.getRight().removeStack(p.getLeft(), amount);
+			var r = p.getRight().removeItem(p.getLeft(), amount);
 			markDirty(p.getMiddle());
 			return r;
 		}
@@ -157,10 +157,10 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 	}
 
 	@Override
-	public ItemStack removeStack(int slot) {
+	public ItemStack removeItemNoUpdate(int slot) {
 		var p = findInventory(slot);
 		if(p != null) {
-			var r = p.getRight().removeStack(p.getLeft());
+			var r = p.getRight().removeItemNoUpdate(p.getLeft());
 			markDirty(p.getMiddle());
 			return r;
 		}
@@ -168,10 +168,10 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 	}
 
 	@Override
-	public void setStack(int slot, ItemStack stack) {
+	public void setItem(int slot, ItemStack stack) {
 		var p = findInventory(slot);
 		if(p != null) {
-			p.getRight().setStack(p.getLeft(), stack);
+			p.getRight().setItem(p.getLeft(), stack);
 			markDirty(p.getMiddle());
 		}
 	}
@@ -179,50 +179,50 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 	public void markDirty(BlockPos pos) {
 		var v = inventoriesCache.get(pos);
 		if(v != null) {
-			v.markDirty();
+			v.setChanged();
 			if(this.world != null)
-				world.getWorldChunk(pos).setNeedsSaving(true);
+				world.getChunkAt(pos).setUnsaved(true);
 		}
 	}
 
 	@Override
-	public void markDirty() {
+	public void setChanged() {
 		inventoriesCache.forEach((k, v) -> {
-			v.markDirty();
+			v.setChanged();
 			if(this.world != null)
-				world.getWorldChunk(k).setNeedsSaving(true);
+				world.getChunkAt(k).setUnsaved(true);
 		});
 	}
 
 	@Override
-	public boolean canPlayerUse(PlayerEntity player) {
+	public boolean stillValid(Player player) {
 		return true;
 	}
 
 	@Override
-	public void clear() {
+	public void clearContent() {
 
 	}
 
 	public static class ScreenHandler extends MultiInvScreenHandler {
-		public ScreenHandler(int syncId, PlayerInventory playerInventory) {
+		public ScreenHandler(int syncId, Inventory playerInventory) {
 			super(syncId, playerInventory);
 		}
 
-		public ScreenHandler(int syncId, PlayerEntity player, IGridContainer... containers) {
+		public ScreenHandler(int syncId, Player player, IGridContainer... containers) {
 			super(syncId, player, containers);
 			((FormattedInventory) containers[0].getInventory()).addListener(l -> {
 
-				if(l.size() > this.getSlotForInventory("storage").size()) {
-					var c = createSlot(this.getInventory("storage"), l.size() - 1, 0, 0);
+				if(l.getContainerSize() > this.getSlotForInventory("storage").size()) {
+					var c = createSlot(this.getInventory("storage"), l.getContainerSize() - 1, 0, 0);
 					this.inventoriesMap.get("storage").add(c);
 
 					this.addSlot(c);
 					for(Slot storage : this.inventoriesMap.get("storage")) {
-						storage.setStackNoCallbacks(l.getStack(storage.getIndex()));
+						storage.set(l.getItem(storage.getContainerSlot()));
 					}
-					if(player instanceof ServerPlayerEntity sp) {
-						sp.networkHandler.sendPacket(new InventoryS2CPacket(this.syncId, ScreenHandler.this.nextRevision(), ScreenHandler.this.getStacks(), ItemStack.EMPTY));
+					if(player instanceof ServerPlayer sp) {
+						sp.connection.send(new ClientboundContainerSetContentPacket(this.containerId, ScreenHandler.this.incrementStateId(), ScreenHandler.this.getItems(), ItemStack.EMPTY));
 
 					}
 				}
@@ -231,7 +231,7 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 		}
 
 		@Override
-		public void updateSlotStacks(int revision, List<ItemStack> stacks, ItemStack cursorStack) {
+		public void initializeContents(int revision, List<ItemStack> stacks, ItemStack cursorStack) {
 			var bl = false;
 			if(stacks.size() > this.slots.size()) {
 				for(int i = this.slots.size(); i < stacks.size(); i++) {
@@ -242,7 +242,7 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 
 				}
 			}
-			super.updateSlotStacks(revision, stacks, cursorStack);
+			super.initializeContents(revision, stacks, cursorStack);
 
 			if(bl && handler != null) {handler.run();}
 		}
@@ -253,7 +253,7 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 			for(int i = 0; i < conts.length; i++) {
 				if(conts[i].getName().equals("storage")) {
 
-					var d = new FormattedInventory(new SimpleInventory(prop.sizes[0] * prop.sizes[1]));
+					var d = new FormattedInventory(new SimpleContainer(prop.sizes[0] * prop.sizes[1]));
 					conts[i] = new GridContainer("storage", d, prop.sizes[0], prop.sizes[1]);
 					break;
 				}
@@ -268,13 +268,13 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 		}
 
 		@Override
-		public ScreenHandlerType<ScreenHandler> type() {
+		public MenuType<ScreenHandler> type() {
 			return Containers.FAC_STORAGE;
 		}
 
 		@Override
-		public void setStackInSlot(int slot, int revision, ItemStack stack) {
-			super.setStackInSlot(slot, revision, stack);
+		public void setItem(int slot, int revision, ItemStack stack) {
+			super.setItem(slot, revision, stack);
 		}
 
 		@Override
@@ -285,14 +285,14 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 		}
 
 		@Override
-		public ItemStack quickMove(PlayerEntity player, int invSlot) {
+		public ItemStack quickMoveStack(Player player, int invSlot) {
 			Slot slot = this.slots.get(invSlot);
-			if(slot != null && slot.hasStack()) {
-				ItemStack originalStack = slot.takeStack(slot.getStack().getMaxCount());
+			if(slot != null && slot.hasItem()) {
+				ItemStack originalStack = slot.remove(slot.getItem().getMaxStackSize());
 				var cont = getContainerFor(invSlot);
 				if(cont != null) {
 					this.insertItem(cont, originalStack, !cont.isPlayerContainer());
-					if(!originalStack.isEmpty()) {slot.insertStack(originalStack);}
+					if(!originalStack.isEmpty()) {slot.safeInsert(originalStack);}
 				}
 			}
 			return ItemStack.EMPTY;
@@ -313,59 +313,59 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 			return false;
 		}
 
-		private boolean handleSlotClick(PlayerEntity player, ClickType clickType, Slot slot, ItemStack stack, ItemStack cursorStack) {
-			FeatureSet featureSet = player.getWorld().getEnabledFeatures();
-			if(cursorStack.isItemEnabled(featureSet) && cursorStack.onStackClicked(slot, clickType, player)) {
+		private boolean tryItemClickBehaviourOverride(Player player, ClickAction clickType, Slot slot, ItemStack stack, ItemStack cursorStack) {
+			FeatureFlagSet featureSet = player.level().enabledFeatures();
+			if(cursorStack.isItemEnabled(featureSet) && cursorStack.overrideStackedOnOther(slot, clickType, player)) {
 				return true;
 			} else {
-				return stack.isItemEnabled(featureSet) && stack.onClicked(cursorStack, slot, clickType, player, this.getCursorStackReference());
+				return stack.isItemEnabled(featureSet) && stack.overrideOtherStackedOnMe(cursorStack, slot, clickType, player, this.createCarriedSlotAccess());
 			}
 		}
 
-		private StackReference getCursorStackReference() {
-			return new StackReference() {
+		private SlotAccess createCarriedSlotAccess() {
+			return new SlotAccess() {
 				public ItemStack get() {
-					return ScreenHandler.this.getCursorStack();
+					return ScreenHandler.this.getCarried();
 				}
 
 				public boolean set(ItemStack stack) {
-					ScreenHandler.this.setCursorStack(stack);
+					ScreenHandler.this.setCarried(stack);
 					return true;
 				}
 			};
 		}
 
-		public boolean customSlotCLick(int slotIndex, int button, SlotActionType actionType, PlayerEntity player) {
-			if(actionType == SlotActionType.QUICK_CRAFT) {
+		public boolean customSlotCLick(int slotIndex, int button, ClickType actionType, Player player) {
+			if(actionType == ClickType.QUICK_CRAFT) {
 				return false;
 			}
-			if(actionType == SlotActionType.PICKUP) {
+			if(actionType == ClickType.PICKUP) {
 				if(slotIndex < 0) {
 					return false;
 				}
-				ClickType clickType = button == 0 ? ClickType.LEFT : ClickType.RIGHT;
+				ClickAction clickType = button == 0 ? ClickAction.PRIMARY : ClickAction.SECONDARY;
 				var slot = this.slots.get(slotIndex);
-				var itemStack = slot.getStack();
-				itemStack.setCount(Math.min(itemStack.getCount(), itemStack.getMaxCount()));
-				ItemStack itemStack4 = this.getCursorStack();
-				player.onPickupSlotClick(itemStack4, slot.getStack(), clickType);
-				if(!this.handleSlotClick(player, clickType, slot, itemStack, itemStack4)) {
+				var itemStack = slot.getItem();
+				itemStack.setCount(Math.min(itemStack.getCount(), itemStack.getMaxStackSize()));
+				ItemStack itemStack4 = this.getCarried();
+				player.updateTutorialInventoryAction(itemStack4, slot.getItem(), clickType);
+				if(!this.tryItemClickBehaviourOverride(player, clickType, slot, itemStack, itemStack4)) {
 					if(itemStack.isEmpty()) {
 						if(!itemStack4.isEmpty()) {
-							var o = clickType == ClickType.LEFT ? itemStack4.getCount() : 1;
-							this.setCursorStack(slot.insertStack(itemStack4, o));
+							var o = clickType == ClickAction.PRIMARY ? itemStack4.getCount() : 1;
+							this.setCarried(slot.safeInsert(itemStack4, o));
 						}
-					} else if(slot.canTakeItems(player)) {
+					} else if(slot.mayPickup(player)) {
 						if(itemStack4.isEmpty()) {
-							var o = clickType == ClickType.LEFT ? itemStack.getCount() : (itemStack.getCount() + 1) / 2;
-							Optional<ItemStack> optional = slot.tryTakeStackRange(o, Integer.MAX_VALUE, player);
+							var o = clickType == ClickAction.PRIMARY ? itemStack.getCount() : (itemStack.getCount() + 1) / 2;
+							Optional<ItemStack> optional = slot.tryRemove(o, Integer.MAX_VALUE, player);
 							optional.ifPresent((stack) -> {
-								this.setCursorStack(stack);
-								slot.onTakeItem(player, stack);
+								this.setCarried(stack);
+								slot.onTake(player, stack);
 							});
-						} else if(slot.canInsert(itemStack4)) {
-							var o = clickType == ClickType.LEFT ? itemStack4.getCount() : 1;
-							this.setCursorStack(slot.insertStack(itemStack4, o));
+						} else if(slot.mayPlace(itemStack4)) {
+							var o = clickType == ClickAction.PRIMARY ? itemStack4.getCount() : 1;
+							this.setCarried(slot.safeInsert(itemStack4, o));
                              /*   if (ItemStack.canCombine(itemStack, itemStack4)) {
                                    var o = clickType == ClickType.LEFT ? itemStack4.getCount() : 1;
                                     this.setCursorStack(slot.insertStack(itemStack4, o));
@@ -375,53 +375,53 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
                                     slot.insertStack(itemStack4);
                                 }
                                 */
-						} else if(ItemStack.canCombine(itemStack, itemStack4)) {
-							Optional<ItemStack> optional2 = slot.tryTakeStackRange(itemStack.getCount(), itemStack4.getMaxCount() - itemStack4.getCount(), player);
+						} else if(ItemStack.isSameItemSameTags(itemStack, itemStack4)) {
+							Optional<ItemStack> optional2 = slot.tryRemove(itemStack.getCount(), itemStack4.getMaxStackSize() - itemStack4.getCount(), player);
 							optional2.ifPresent((stack) -> {
-								itemStack4.increment(stack.getCount());
-								slot.onTakeItem(player, stack);
+								itemStack4.grow(stack.getCount());
+								slot.onTake(player, stack);
 							});
 						}
 					}
 				}
-				slot.markDirty();
+				slot.setChanged();
 				return true;
-			} else if(actionType == SlotActionType.SWAP) {
+			} else if(actionType == ClickType.SWAP) {
 				var slot3 = this.slots.get(slotIndex);
-				var itemStack2 = getPlayerInventory().getStack(button);
-				var itemStack = slot3.getStack();
-				itemStack.setCount(Math.min(itemStack.getCount(), itemStack.getMaxCount()));
+				var itemStack2 = getPlayerInventory().getItem(button);
+				var itemStack = slot3.getItem();
+				itemStack.setCount(Math.min(itemStack.getCount(), itemStack.getMaxStackSize()));
 				if(!itemStack2.isEmpty() || !itemStack.isEmpty()) {
 					if(itemStack2.isEmpty()) {
-						if(slot3.canTakeItems(player)) {
-							var st1 = slot3.takeStack(itemStack.getCount());
-							this.getPlayerInventory().setStack(button, st1);
-							slot3.onTakeItem(player, st1);
+						if(slot3.mayPickup(player)) {
+							var st1 = slot3.remove(itemStack.getCount());
+							this.getPlayerInventory().setItem(button, st1);
+							slot3.onTake(player, st1);
 						}
 					} else if(itemStack.isEmpty()) {
-						if(slot3.canInsert(itemStack2)) {
-							var p = slot3.getMaxItemCount(itemStack2);
+						if(slot3.mayPlace(itemStack2)) {
+							var p = slot3.getMaxStackSize(itemStack2);
 							if(itemStack2.getCount() > p) {
-								slot3.insertStack(itemStack2.split(p));
+								slot3.safeInsert(itemStack2.split(p));
 							} else {
-								this.getPlayerInventory().setStack(button, ItemStack.EMPTY);
-								slot3.insertStack(itemStack2);
+								this.getPlayerInventory().setItem(button, ItemStack.EMPTY);
+								slot3.safeInsert(itemStack2);
 							}
 						}
-					} else if(slot3.canTakeItems(player) && slot3.canInsert(itemStack2)) {
-						var p = slot3.getMaxItemCount(itemStack2);
+					} else if(slot3.mayPickup(player) && slot3.mayPlace(itemStack2)) {
+						var p = slot3.getMaxStackSize(itemStack2);
 						if(itemStack2.getCount() > p) {
-							slot3.insertStack(itemStack2.split(p));
-							var i1 = slot3.takeStack(itemStack.getCount());
-							slot3.onTakeItem(player, i1);
-							if(!this.getPlayerInventory().insertStack(i1)) {
-								player.dropItem(itemStack, true);
+							slot3.safeInsert(itemStack2.split(p));
+							var i1 = slot3.remove(itemStack.getCount());
+							slot3.onTake(player, i1);
+							if(!this.getPlayerInventory().add(i1)) {
+								player.drop(itemStack, true);
 							}
 						} else {
-							var i1 = slot3.takeStack(itemStack.getCount());
-							slot3.onTakeItem(player, i1);
-							getPlayerInventory().setStack(button, i1);
-							slot3.insertStack(itemStack2);
+							var i1 = slot3.remove(itemStack.getCount());
+							slot3.onTake(player, i1);
+							getPlayerInventory().setItem(button, i1);
+							slot3.safeInsert(itemStack2);
 						}
 					}
 				}
@@ -430,23 +430,23 @@ public class FactionTerrainStorage implements NamedScreenHandlerFactory, Invento
 			return false;
 		}
 
-		public void onSlotClick(int slotIndex, int button, SlotActionType actionType, PlayerEntity player) {
+		public void clicked(int slotIndex, int button, ClickType actionType, Player player) {
 
 			try {
-				if(!customSlotCLick(slotIndex, button, actionType, player)) {super.onSlotClick(slotIndex, button, actionType, player);}
+				if(!customSlotCLick(slotIndex, button, actionType, player)) {super.clicked(slotIndex, button, actionType, player);}
 
 			} catch(Exception var8) {
-				CrashReport crashReport = CrashReport.create(var8, "Container click");
-				CrashReportSection crashReportSection = crashReport.addElement("Click info");
-				crashReportSection.add("Menu Type", () -> {
-					return this.type() != null ? Registries.SCREEN_HANDLER.getId(this.type()).toString() : "<no type>";
+				CrashReport crashReport = CrashReport.forThrowable(var8, "Container click");
+				CrashReportCategory crashReportSection = crashReport.addCategory("Click info");
+				crashReportSection.setDetail("Menu Type", () -> {
+					return this.type() != null ? BuiltInRegistries.MENU.getKey(this.type()).toString() : "<no type>";
 				});
-				crashReportSection.add("Menu Class", () -> this.getClass().getCanonicalName());
-				crashReportSection.add("Slot Count", this.slots.size());
-				crashReportSection.add("Slot", slotIndex);
-				crashReportSection.add("Button", button);
-				crashReportSection.add("Type", actionType);
-				throw new CrashException(crashReport);
+				crashReportSection.setDetail("Menu Class", () -> this.getClass().getCanonicalName());
+				crashReportSection.setDetail("Slot Count", this.slots.size());
+				crashReportSection.setDetail("Slot", slotIndex);
+				crashReportSection.setDetail("Button", button);
+				crashReportSection.setDetail("Type", actionType);
+				throw new ReportedException(crashReport);
 			}
 		}
 

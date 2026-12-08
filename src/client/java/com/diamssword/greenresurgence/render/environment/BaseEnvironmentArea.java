@@ -1,17 +1,17 @@
 package com.diamssword.greenresurgence.render.environment;
 
-import net.minecraft.util.math.Box;
+import net.minecraft.world.phys.AABB;
 
 public abstract class BaseEnvironmentArea {
-	private final Box box;
+	private final AABB box;
 	private final String type;
 
-	public BaseEnvironmentArea(Box box, String type) {
+	public BaseEnvironmentArea(AABB box, String type) {
 		this.box = box;
 		this.type = type;
 	}
 
-	public Box getBox() {
+	public AABB getBox() {
 		return box;
 	}
 

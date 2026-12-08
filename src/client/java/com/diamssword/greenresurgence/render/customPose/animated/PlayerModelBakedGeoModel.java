@@ -1,7 +1,5 @@
 package com.diamssword.greenresurgence.render.customPose.animated;
 
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.core.animatable.model.CoreBakedGeoModel;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -9,12 +7,14 @@ import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 public class PlayerModelBakedGeoModel implements CoreBakedGeoModel {
 
 	List<GeoBone> topLevelBones = new ArrayList<>();
 
-	public PlayerModelBakedGeoModel(PlayerEntityModel<AbstractClientPlayerEntity> model) {
+	public PlayerModelBakedGeoModel(PlayerModel<AbstractClientPlayer> model) {
 		topLevelBones.add(new ModelPartBackedGeoBone("bipedHead", model.head, false));
 		topLevelBones.add(new ModelPartBackedGeoBone("bipedBody", model.body, true));
 		topLevelBones.add(new ModelPartBackedGeoBone("bipedRightArm", model.rightArm, false));

@@ -3,15 +3,15 @@ package com.diamssword.greenresurgence.blockEntities;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class GeneratorBlockEntity extends AreaAwareBlockEntity {
@@ -28,7 +28,7 @@ public class GeneratorBlockEntity extends AreaAwareBlockEntity {
 		this(type, pos, state, 64);
 	}
 
-	public static void tick(World world, BlockPos pos, BlockState state, GeneratorBlockEntity blockEntity) {
+	public static void tick(Level world, BlockPos pos, BlockState state, GeneratorBlockEntity blockEntity) {
 		blockEntity.checkForArea(false);
 		if(blockEntity.burntime <= 0) {
 			blockEntity.getArea().ifPresent(ar -> {
@@ -39,7 +39,7 @@ public class GeneratorBlockEntity extends AreaAwareBlockEntity {
 						blockEntity.burntime = 200;
 						blockEntity.updateGrid();
 						t1.commit();
-						blockEntity.markDirty();
+						blockEntity.setChanged();
 					}
 				}
 			});
@@ -48,36 +48,36 @@ public class GeneratorBlockEntity extends AreaAwareBlockEntity {
 		}
 		if(blockEntity.burntime > 0) {
 			blockEntity.burntime--;
-			blockEntity.markDirty();
+			blockEntity.setChanged();
 		} else
 			blockEntity.updateGrid();
 
 	}
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
+	public void saveAdditional(CompoundTag nbt) {
 		nbt.putInt("fuel", burntime);
 		nbt.putInt("gen", rfGen);
-		super.writeNbt(nbt);
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
+	public void load(CompoundTag nbt) {
 		burntime = nbt.getInt("fuel");
 		if(nbt.contains("gen"))
 			rfGen = nbt.getInt("gen");
-		super.readNbt(nbt);
+		super.load(nbt);
 	}
 
 	@Nullable
 	@Override
-	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return BlockEntityUpdateS2CPacket.create(this);
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
 	@Override
-	public NbtCompound toInitialChunkDataNbt() {
-		return createNbt();
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
 	}
 
 	@Override

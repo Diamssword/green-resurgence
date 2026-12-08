@@ -2,15 +2,14 @@ package com.diamssword.greenresurgence;
 
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
 import io.wispforest.owo.registration.reflect.BlockEntityRegistryContainer;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.util.Identifier;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class MBlockEntities implements BlockEntityRegistryContainer {
 
@@ -27,7 +26,7 @@ public class MBlockEntities implements BlockEntityRegistryContainer {
 		toRegisterBlocks.forEach((k, v) -> {
 
 			var blocks = v.toArray(new ModBlockEntity<?>[0]);
-			var id = Registries.BLOCK.getId(blocks[0]);
+			var id = BuiltInRegistries.BLOCK.getKey(blocks[0]);
 			var type = blocks[0].registerEntityType(blocks);
 			for (var b : blocks) {
 				b.registerFromExternalType(type);
@@ -35,9 +34,9 @@ public class MBlockEntities implements BlockEntityRegistryContainer {
 
 			var id1 = blocks[0].getCustomBlockEntityName();
 			if (id1 == null)
-				id1 = new Identifier(id.getNamespace(), "be_" + id.getPath());
+				id1 = new ResourceLocation(id.getNamespace(), "be_" + id.getPath());
 
-			Registry.register(Registries.BLOCK_ENTITY_TYPE, id1, type);
+			Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id1, type);
 		});
 	}
 }

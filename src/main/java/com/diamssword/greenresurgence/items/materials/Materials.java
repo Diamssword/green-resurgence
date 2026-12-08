@@ -1,10 +1,10 @@
 package com.diamssword.greenresurgence.items.materials;
 
 import io.wispforest.owo.itemgroup.OwoItemSettings;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.FoodComponent;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.food.FoodProperties;
 
 public class Materials {
 	public static MaterialSet wood;
@@ -136,9 +136,9 @@ public class Materials {
 
 		//Energy
 		energy = MaterialSet.createSet("energy")
-				.add(1, "battery", true, (a, b, c, d) -> new BatteryItem(a.maxCount(16), b, c, d, BatteryTiers.BATTERY, 1f))
-				.add(3, "cell", true, (a, b, c, d) -> new BatteryItem(a.maxCount(8), b, c, d, BatteryTiers.LIPO, 1f))
-				.add(5, "cell1", true, (a, b, c, d) -> new BatteryItem(a.maxCount(4), b, c, d, BatteryTiers.HIGH_TECH, 1f));
+				.add(1, "battery", true, (a, b, c, d) -> new BatteryItem(a.stacksTo(16), b, c, d, BatteryTiers.BATTERY, 1f))
+				.add(3, "cell", true, (a, b, c, d) -> new BatteryItem(a.stacksTo(8), b, c, d, BatteryTiers.LIPO, 1f))
+				.add(5, "cell1", true, (a, b, c, d) -> new BatteryItem(a.stacksTo(4), b, c, d, BatteryTiers.HIGH_TECH, 1f));
 		//Chemical
 		chemical = MaterialSet.createSet("chemical")
 				.add(1, "vinegar")
@@ -186,8 +186,8 @@ public class Materials {
 				.add(3, "ivory");
 		//Bones
 		medicine = MaterialSet.createSet("medicine")
-				.add(1, "plant", false, makeFoodEffect(StatusEffects.INSTANT_HEALTH, 1, 0))
-				.add(1, "paracetamol", false, makeFoodEffect(StatusEffects.REGENERATION, 1200, 0));
+				.add(1, "plant", false, makeFoodEffect(MobEffects.HEAL, 1, 0))
+				.add(1, "paracetamol", false, makeFoodEffect(MobEffects.REGENERATION, 1200, 0));
 		//Bones
 		water = MaterialSet.createSet("water");
 
@@ -207,8 +207,8 @@ public class Materials {
 				.add(3, "gasoline");
 	}
 
-	private static OwoItemSettings makeFoodEffect(StatusEffect effect, int duration, int amplifier) {
-		var food = new FoodComponent.Builder().alwaysEdible().statusEffect(new StatusEffectInstance(effect, duration, amplifier), 1).build();
+	private static OwoItemSettings makeFoodEffect(MobEffect effect, int duration, int amplifier) {
+		var food = new FoodProperties.Builder().alwaysEat().effect(new MobEffectInstance(effect, duration, amplifier), 1).build();
 		return new OwoItemSettings().food(food);
 	}
 }

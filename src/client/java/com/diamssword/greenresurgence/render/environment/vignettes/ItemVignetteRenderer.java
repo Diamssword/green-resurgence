@@ -1,32 +1,32 @@
 package com.diamssword.greenresurgence.render.environment.vignettes;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 
 public interface ItemVignetteRenderer {
 
-	public default Vector3f getColor(MinecraftClient client, int layer) {
+	public default Vector3f getColor(Minecraft client, int layer) {
 		return new Vector3f(1, 1, 1);
 	}
 
 	public default ItemStack getHeadStack() {
-		return MinecraftClient.getInstance().player.getInventory().getArmorStack(3);
+		return Minecraft.getInstance().player.getInventory().getArmor(3);
 	}
 
-	public default float getAlpha(MinecraftClient client, int layer) {
+	public default float getAlpha(Minecraft client, int layer) {
 		return 1f;
 	}
 
-	public Identifier[] getTextures();
+	public ResourceLocation[] getTextures();
 
-	public default void render(DrawContext context, Entity entity) {
+	public default void render(GuiGraphics context, Entity entity) {
 
-		MinecraftClient client = MinecraftClient.getInstance();
+		Minecraft client = Minecraft.getInstance();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
 		var textures = getTextures();
@@ -37,14 +37,14 @@ public interface ItemVignetteRenderer {
 				var col = getColor(client, i);
 				RenderSystem.setShaderColor(col.x, col.y, col.z, getAlpha(client, i));
 
-				context.drawTexture(
+				context.blit(
 						text,
 						0, 0,
 						0, 0,
-						client.getWindow().getScaledWidth(),
-						client.getWindow().getScaledHeight(),
-						client.getWindow().getScaledWidth(),
-						client.getWindow().getScaledHeight()
+						client.getWindow().getGuiScaledWidth(),
+						client.getWindow().getGuiScaledHeight(),
+						client.getWindow().getGuiScaledWidth(),
+						client.getWindow().getGuiScaledHeight()
 				);
 			}
 		}
@@ -53,5 +53,5 @@ public interface ItemVignetteRenderer {
 		RenderSystem.disableBlend();
 	}
 
-	void tick(MinecraftClient client);
+	void tick(Minecraft client);
 }

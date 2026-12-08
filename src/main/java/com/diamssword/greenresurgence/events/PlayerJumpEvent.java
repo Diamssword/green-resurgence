@@ -2,7 +2,7 @@ package com.diamssword.greenresurgence.events;
 
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 public interface PlayerJumpEvent {
 	Event<PlayerJumpEvent> onJump = EventFactory.createArrayBacked(PlayerJumpEvent.class,
@@ -12,5 +12,5 @@ public interface PlayerJumpEvent {
 				}
 			});
 
-	void onJump(ServerPlayerEntity player);
+	void onJump(ServerPlayer player);
 }

@@ -4,10 +4,10 @@ import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import team.reborn.energy.api.EnergyStorage;
 
 import java.util.HashMap;
@@ -167,17 +167,17 @@ public class TerrainEnergyStorage extends SnapshotParticipant<Long> implements E
 		return capacity;
 	}
 
-	public void toNBT(NbtCompound tag) {
-		var ls = new NbtList();
+	public void toNBT(CompoundTag tag) {
+		var ls = new ListTag();
 		storages.forEach((k, v) -> {
-			var mp = new NbtCompound();
+			var mp = new CompoundTag();
 			mp.putLong("pos", k.asLong());
 			mp.putLong("value", v);
 			ls.add(mp);
 		});
-		var ls1 = new NbtList();
+		var ls1 = new ListTag();
 		IOs.forEach((k, v) -> {
-			var mp = new NbtCompound();
+			var mp = new CompoundTag();
 			mp.putLong("pos", k.asLong());
 			mp.putInt("value", v);
 			ls1.add(mp);
@@ -187,14 +187,14 @@ public class TerrainEnergyStorage extends SnapshotParticipant<Long> implements E
 		tag.put("ios", ls1);
 	}
 
-	public void fromNBT(NbtCompound tag) {
+	public void fromNBT(CompoundTag tag) {
 		this.amount = tag.getLong("amount");
 
 		if(tag.contains("storages")) {
 			this.storages.clear();
-			var t = tag.getList("storages", NbtElement.COMPOUND_TYPE);
-			for(NbtElement nbtElement : t) {
-				storages.put(BlockPos.fromLong(((NbtCompound) nbtElement).getLong("pos")), ((NbtCompound) nbtElement).getLong("value"));
+			var t = tag.getList("storages", Tag.TAG_COMPOUND);
+			for(Tag nbtElement : t) {
+				storages.put(BlockPos.of(((CompoundTag) nbtElement).getLong("pos")), ((CompoundTag) nbtElement).getLong("value"));
 			}
 			this.capacity = 0;
 			storages.values().forEach(k -> this.capacity += k);
@@ -203,9 +203,9 @@ public class TerrainEnergyStorage extends SnapshotParticipant<Long> implements E
 			amount = capacity;
 		if(tag.contains("ios")) {
 			this.IOs.clear();
-			var t = tag.getList("ios", NbtElement.COMPOUND_TYPE);
-			for(NbtElement nbtElement : t) {
-				IOs.put(BlockPos.fromLong(((NbtCompound) nbtElement).getLong("pos")), ((NbtCompound) nbtElement).getInt("value"));
+			var t = tag.getList("ios", Tag.TAG_COMPOUND);
+			for(Tag nbtElement : t) {
+				IOs.put(BlockPos.of(((CompoundTag) nbtElement).getLong("pos")), ((CompoundTag) nbtElement).getInt("value"));
 			}
 		}
 

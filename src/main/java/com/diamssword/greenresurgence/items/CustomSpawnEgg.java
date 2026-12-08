@@ -7,39 +7,48 @@ import com.diamssword.greenresurgence.containers.grids.IGridContainer;
 import com.diamssword.greenresurgence.containers.player.grids.OffHandGrid;
 import com.diamssword.greenresurgence.items.helpers.IGuiStackPacketReceiver;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.MobSpawnerBlockEntity;
-import net.minecraft.entity.*;
-import net.minecraft.entity.attribute.EntityAttributeModifier;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
-import net.minecraft.item.SpawnEggItem;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
-import net.minecraft.registry.Registries;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.stat.Stats;
-import net.minecraft.text.Text;
+import net.minecraft.ResourceLocationException;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.util.*;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -51,27 +60,27 @@ public class CustomSpawnEgg extends Item implements IGuiStackPacketReceiver {
 	}
 
 	@Override
-	public ActionResult useOnBlock(ItemUsageContext context) {
-		World world = context.getWorld();
-		if(!(world instanceof ServerWorld)) {
-			return ActionResult.SUCCESS;
+	public InteractionResult useOn(UseOnContext context) {
+		Level world = context.getLevel();
+		if(!(world instanceof ServerLevel)) {
+			return InteractionResult.SUCCESS;
 		} else {
-			ItemStack itemStack = context.getStack();
-			BlockPos blockPos = context.getBlockPos();
-			Direction direction = context.getSide();
+			ItemStack itemStack = context.getItemInHand();
+			BlockPos blockPos = context.getClickedPos();
+			Direction direction = context.getClickedFace();
 			BlockState blockState = world.getBlockState(blockPos);
-			if(blockState.isOf(Blocks.SPAWNER)) {
+			if(blockState.is(Blocks.SPAWNER)) {
 				BlockEntity blockEntity = world.getBlockEntity(blockPos);
-				if(blockEntity instanceof MobSpawnerBlockEntity mobSpawnerBlockEntity) {
-					Optional<EntityType<?>> entityType = this.getEntityType(itemStack.getNbt());
+				if(blockEntity instanceof SpawnerBlockEntity mobSpawnerBlockEntity) {
+					Optional<EntityType<?>> entityType = this.getEntityType(itemStack.getTag());
 					entityType.ifPresent(e -> {
-						mobSpawnerBlockEntity.setEntityType(e, world.getRandom());
-						blockEntity.markDirty();
-						world.updateListeners(blockPos, blockState, blockState, Block.NOTIFY_ALL);
-						world.emitGameEvent(context.getPlayer(), GameEvent.BLOCK_CHANGE, blockPos);
-						itemStack.decrement(1);
+						mobSpawnerBlockEntity.setEntityId(e, world.getRandom());
+						blockEntity.setChanged();
+						world.sendBlockUpdated(blockPos, blockState, blockState, Block.UPDATE_ALL);
+						world.gameEvent(context.getPlayer(), GameEvent.BLOCK_CHANGE, blockPos);
+						itemStack.shrink(1);
 					});
-					return ActionResult.CONSUME;
+					return InteractionResult.CONSUME;
 				}
 			}
 
@@ -79,99 +88,99 @@ public class CustomSpawnEgg extends Item implements IGuiStackPacketReceiver {
 			if(blockState.getCollisionShape(world, blockPos).isEmpty()) {
 				blockPos2 = blockPos;
 			} else {
-				blockPos2 = blockPos.offset(direction);
+				blockPos2 = blockPos.relative(direction);
 			}
 
-			Optional<EntityType<?>> entityType2 = this.getEntityType(itemStack.getNbt());
+			Optional<EntityType<?>> entityType2 = this.getEntityType(itemStack.getTag());
 			entityType2.ifPresent(e -> {
-				var e1 = e.spawnFromItemStack(
-						(ServerWorld) world,
+				var e1 = e.spawn(
+						(ServerLevel) world,
 						itemStack,
 						context.getPlayer(),
 						blockPos2,
-						SpawnReason.SPAWN_EGG,
+						MobSpawnType.SPAWN_EGG,
 						true,
 						!Objects.equals(blockPos, blockPos2) && direction == Direction.UP
 				);
 				if(e1 != null) {
-					setEntityCustomData(e1, itemStack.getOrCreateSubNbt("EntityTag"));
-					itemStack.decrement(1);
-					world.emitGameEvent(context.getPlayer(), GameEvent.ENTITY_PLACE, blockPos);
+					setEntityCustomData(e1, itemStack.getOrCreateTagElement("EntityTag"));
+					itemStack.shrink(1);
+					world.gameEvent(context.getPlayer(), GameEvent.ENTITY_PLACE, blockPos);
 				}
 			});
-			return ActionResult.CONSUME;
+			return InteractionResult.CONSUME;
 		}
 	}
 
-	private IGridContainer[] createContainers(ServerPlayerEntity player, ItemStack stack) {
-		var sub = stack.getSubNbt("EntityTag");
+	private IGridContainer[] createContainers(ServerPlayer player, ItemStack stack) {
+		var sub = stack.getTagElement("EntityTag");
 		var egg = new FilteredInventory(1, (t, s) -> s.isEmpty() || s.getItem() instanceof SpawnEggItem).setSingleItem(true);
-		getEntityType(stack.getNbt()).ifPresent(c -> {
-			var e = SpawnEggItem.forEntity(c);
+		getEntityType(stack.getTag()).ifPresent(c -> {
+			var e = SpawnEggItem.byId(c);
 			if(e != null)
-				egg.setStack(0, e.getDefaultStack().copyWithCount(1));
+				egg.setItem(0, e.getDefaultInstance().copyWithCount(1));
 		});
 		egg.addListener(c -> {
-			var st = egg.getStack(0);
+			var st = egg.getItem(0);
 			if(st.getItem() instanceof SpawnEggItem e) {
-				var nbt = stack.getOrCreateSubNbt("EntityTag");
-				var id = Registries.ENTITY_TYPE.getId(e.getEntityType(st.getNbt()));
+				var nbt = stack.getOrCreateTagElement("EntityTag");
+				var id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType(st.getTag()));
 				nbt.putString("id", id.toString());
 				updateStack(player, stack);
 			}
 		});
 		var equipment = new SlotedSimpleInventory(6);
-		if(sub != null && sub.contains("equipment", NbtElement.LIST_TYPE)) {
-			equipment.readNbtList(sub.getList("equipment", NbtElement.COMPOUND_TYPE));
+		if(sub != null && sub.contains("equipment", Tag.TAG_LIST)) {
+			equipment.fromTag(sub.getList("equipment", Tag.TAG_COMPOUND));
 		}
 		equipment.addListener(l -> {
-			var nbt = stack.getOrCreateSubNbt("EntityTag");
-			nbt.put("equipment", equipment.toNbtList());
+			var nbt = stack.getOrCreateTagElement("EntityTag");
+			nbt.put("equipment", equipment.createTag());
 			updateStack(player, stack);
 		});
 		return new IGridContainer[]{new GridContainer("egg", egg, 1, 1), new GridContainer("armor", new OffsetInventory(equipment, 0, 4), 1, 4), new OffHandGrid("hands", new OffsetInventory(equipment, 4, 2), 2, 1)};
 	}
 
-	private void updateStack(ServerPlayerEntity player, ItemStack stack) {
-		player.networkHandler.sendPacket(new ScreenHandlerSlotUpdateS2CPacket(0, 1, 36 + player.getInventory().selectedSlot, stack));
+	private void updateStack(ServerPlayer player, ItemStack stack) {
+		player.connection.send(new ClientboundContainerSetSlotPacket(0, 1, 36 + player.getInventory().selected, stack));
 	}
 
 	@Override
-	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-		ItemStack itemStack = user.getStackInHand(hand);
-		BlockHitResult blockHitResult = raycast(world, user, RaycastContext.FluidHandling.SOURCE_ONLY);
+	public InteractionResultHolder<ItemStack> use(Level world, Player user, InteractionHand hand) {
+		ItemStack itemStack = user.getItemInHand(hand);
+		BlockHitResult blockHitResult = getPlayerPOVHitResult(world, user, ClipContext.Fluid.SOURCE_ONLY);
 		if(blockHitResult.getType() != HitResult.Type.BLOCK) {
-			if(!world.isClient && user.isCreative() && hand == Hand.MAIN_HAND) {
-				Containers.createHandler(user, user.getBlockPos(), (sync, inv, p1) -> new CustomSpawnEgg.ScreenHandler(sync, user, createContainers((ServerPlayerEntity) p1, itemStack)));
-				return TypedActionResult.success(itemStack);
+			if(!world.isClientSide && user.isCreative() && hand == InteractionHand.MAIN_HAND) {
+				Containers.createHandler(user, user.blockPosition(), (sync, inv, p1) -> new CustomSpawnEgg.ScreenHandler(sync, user, createContainers((ServerPlayer) p1, itemStack)));
+				return InteractionResultHolder.success(itemStack);
 			}
-			return TypedActionResult.pass(itemStack);
-		} else if(!(world instanceof ServerWorld)) {
-			return TypedActionResult.success(itemStack);
+			return InteractionResultHolder.pass(itemStack);
+		} else if(!(world instanceof ServerLevel)) {
+			return InteractionResultHolder.success(itemStack);
 		} else {
 			BlockPos blockPos = blockHitResult.getBlockPos();
-			if(!(world.getBlockState(blockPos).getBlock() instanceof FluidBlock)) {
-				return TypedActionResult.pass(itemStack);
-			} else if(world.canPlayerModifyAt(user, blockPos) && user.canPlaceOn(blockPos, blockHitResult.getSide(), itemStack)) {
-				Optional<EntityType<?>> entityType = this.getEntityType(itemStack.getNbt());
+			if(!(world.getBlockState(blockPos).getBlock() instanceof LiquidBlock)) {
+				return InteractionResultHolder.pass(itemStack);
+			} else if(world.mayInteract(user, blockPos) && user.mayUseItemAt(blockPos, blockHitResult.getDirection(), itemStack)) {
+				Optional<EntityType<?>> entityType = this.getEntityType(itemStack.getTag());
 				if(entityType.isPresent()) {
-					Entity entity = entityType.get().spawnFromItemStack((ServerWorld) world, itemStack, user, blockPos, SpawnReason.SPAWN_EGG, false, false);
-					setEntityCustomData(entity, itemStack.getOrCreateSubNbt("EntityTag"));
+					Entity entity = entityType.get().spawn((ServerLevel) world, itemStack, user, blockPos, MobSpawnType.SPAWN_EGG, false, false);
+					setEntityCustomData(entity, itemStack.getOrCreateTagElement("EntityTag"));
 					if(entity == null) {
-						return TypedActionResult.pass(itemStack);
+						return InteractionResultHolder.pass(itemStack);
 					} else {
-						if(!user.getAbilities().creativeMode) {
-							itemStack.decrement(1);
+						if(!user.getAbilities().instabuild) {
+							itemStack.shrink(1);
 						}
 
-						user.incrementStat(Stats.USED.getOrCreateStat(this));
-						world.emitGameEvent(user, GameEvent.ENTITY_PLACE, entity.getPos());
-						return TypedActionResult.consume(itemStack);
+						user.awardStat(Stats.ITEM_USED.get(this));
+						world.gameEvent(user, GameEvent.ENTITY_PLACE, entity.position());
+						return InteractionResultHolder.consume(itemStack);
 					}
 				}
-				return TypedActionResult.pass(itemStack);
+				return InteractionResultHolder.pass(itemStack);
 			} else {
-				return TypedActionResult.fail(itemStack);
+				return InteractionResultHolder.fail(itemStack);
 			}
 		}
 	}
@@ -179,12 +188,12 @@ public class CustomSpawnEgg extends Item implements IGuiStackPacketReceiver {
 	public int getColor(ItemStack stack, int tintIndex) {
 		if(tintIndex == 2)
 			return 0xFFFFFF;
-		var type = getEntityType(stack.getNbt());
+		var type = getEntityType(stack.getTag());
 		if(type.isPresent()) {
-			var egg = SpawnEggItem.forEntity(type.get());
+			var egg = SpawnEggItem.byId(type.get());
 			if(egg != null)
 				return egg.getColor(tintIndex);
-			var name = type.get().getName().getString();
+			var name = type.get().getDescription().getString();
 			return tintIndex == 0 ? stringToColor(name.substring(0, name.length() / 2)) : stringToColor(name.substring(name.length() / 2));
 		}
 		return tintIndex == 0 ? 0XFF0045 : 0X00FFFF;
@@ -202,96 +211,96 @@ public class CustomSpawnEgg extends Item implements IGuiStackPacketReceiver {
 		return color;
 	}
 
-	public Optional<EntityType<?>> getEntityType(@Nullable NbtCompound nbt) {
-		if(nbt != null && nbt.contains("EntityTag", NbtElement.COMPOUND_TYPE)) {
-			NbtCompound nbtCompound = nbt.getCompound("EntityTag");
-			if(nbtCompound.contains("id", NbtElement.STRING_TYPE)) {
-				return EntityType.get(nbtCompound.getString("id"));
+	public Optional<EntityType<?>> getEntityType(@Nullable CompoundTag nbt) {
+		if(nbt != null && nbt.contains("EntityTag", Tag.TAG_COMPOUND)) {
+			CompoundTag nbtCompound = nbt.getCompound("EntityTag");
+			if(nbtCompound.contains("id", Tag.TAG_STRING)) {
+				return EntityType.byString(nbtCompound.getString("id"));
 			}
 		}
 		return Optional.empty();
 	}
 
 	@Override
-	public Text getName(ItemStack stack) {
+	public Component getName(ItemStack stack) {
 		var b = super.getName(stack);
-		var id = getEntityType(stack.getNbt());
+		var id = getEntityType(stack.getTag());
 		if(id.isPresent())
-			return Text.empty().append(b).append(" (").append(id.get().getName()).append(")");
+			return Component.empty().append(b).append(" (").append(id.get().getDescription()).append(")");
 		return b;
 	}
 
-	public void setEntityCustomData(Entity entity, NbtCompound tag) {
+	public void setEntityCustomData(Entity entity, CompoundTag tag) {
 		if(entity instanceof LivingEntity le) {
-			if(tag.contains("customHealth", NbtElement.INT_TYPE)) {
+			if(tag.contains("customHealth", Tag.TAG_INT)) {
 				var h = tag.getInt("customHealth");
-				var he = le.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
+				var he = le.getAttribute(Attributes.MAX_HEALTH);
 				if(he != null)
-					he.addPersistentModifier(new EntityAttributeModifier("customEggModifier", h - he.getValue(), EntityAttributeModifier.Operation.ADDITION));
+					he.addPermanentModifier(new AttributeModifier("customEggModifier", h - he.getValue(), AttributeModifier.Operation.ADDITION));
 				le.setHealth(le.getMaxHealth());
 			}
-			if(tag.contains("equipment", NbtElement.LIST_TYPE)) {
+			if(tag.contains("equipment", Tag.TAG_LIST)) {
 				var in = new SlotedSimpleInventory(6);
-				in.readNbtList(tag.getList("equipment", NbtElement.COMPOUND_TYPE));
-				if(!in.getStack(4).isEmpty())
-					le.equipStack(EquipmentSlot.MAINHAND, in.getStack(4));
-				if(!in.getStack(5).isEmpty())
-					le.equipStack(EquipmentSlot.OFFHAND, in.getStack(5));
-				if(!in.getStack(0).isEmpty())
-					le.equipStack(EquipmentSlot.HEAD, in.getStack(0));
-				if(!in.getStack(1).isEmpty())
-					le.equipStack(EquipmentSlot.CHEST, in.getStack(1));
-				if(!in.getStack(2).isEmpty())
-					le.equipStack(EquipmentSlot.LEGS, in.getStack(2));
-				if(!in.getStack(3).isEmpty())
-					le.equipStack(EquipmentSlot.FEET, in.getStack(3));
+				in.fromTag(tag.getList("equipment", Tag.TAG_COMPOUND));
+				if(!in.getItem(4).isEmpty())
+					le.setItemSlot(EquipmentSlot.MAINHAND, in.getItem(4));
+				if(!in.getItem(5).isEmpty())
+					le.setItemSlot(EquipmentSlot.OFFHAND, in.getItem(5));
+				if(!in.getItem(0).isEmpty())
+					le.setItemSlot(EquipmentSlot.HEAD, in.getItem(0));
+				if(!in.getItem(1).isEmpty())
+					le.setItemSlot(EquipmentSlot.CHEST, in.getItem(1));
+				if(!in.getItem(2).isEmpty())
+					le.setItemSlot(EquipmentSlot.LEGS, in.getItem(2));
+				if(!in.getItem(3).isEmpty())
+					le.setItemSlot(EquipmentSlot.FEET, in.getItem(3));
 			}
-			if(tag.contains("customPotions", NbtElement.STRING_TYPE)) {
+			if(tag.contains("customPotions", Tag.TAG_STRING)) {
 				var ptStr = tag.getString("customPotions");
 				var effs = ptStr.split(";");
 				for(String eff : effs) {
 					var parts = eff.split(",");
 					if(parts.length == 2 || parts.length == 3) {
 						try {
-							var id = new Identifier(parts[0]);
+							var id = new ResourceLocation(parts[0]);
 							var time = Integer.parseInt(parts[1]) * 20;
 							var pow = 0;
 							if(parts.length > 2)
 								pow = Integer.parseInt(parts[2]);
-							var po = Registries.STATUS_EFFECT.get(id);
+							var po = BuiltInRegistries.MOB_EFFECT.get(id);
 							if(po != null)
-								le.addStatusEffect(new StatusEffectInstance(po, time, pow));
-						} catch(InvalidIdentifierException | NumberFormatException ignored) {}
+								le.addEffect(new MobEffectInstance(po, time, pow));
+						} catch(ResourceLocationException | NumberFormatException ignored) {}
 					}
 				}
-				entity.setCustomName(Text.literal(tag.getString("customName")));
+				entity.setCustomName(Component.literal(tag.getString("customName")));
 				entity.setCustomNameVisible(true);
 			}
 		}
-		if(tag.contains("customName", NbtElement.STRING_TYPE)) {
-			entity.setCustomName(Text.literal(tag.getString("customName")));
+		if(tag.contains("customName", Tag.TAG_STRING)) {
+			entity.setCustomName(Component.literal(tag.getString("customName")));
 			entity.setCustomNameVisible(true);
 		}
 	}
 
 	@Override
-	public void receiveGuiPacket(ServerPlayerEntity player, ItemStack handStack, NbtCompound received) {
+	public void receiveGuiPacket(ServerPlayer player, ItemStack handStack, CompoundTag received) {
 		if(!player.isCreative())
 			return;
-		var tag = handStack.getOrCreateSubNbt("EntityTag");
-		if(received.contains("id", NbtElement.STRING_TYPE)) {
+		var tag = handStack.getOrCreateTagElement("EntityTag");
+		if(received.contains("id", Tag.TAG_STRING)) {
 			tag.putString("id", received.getString("id"));
 			updateStack(player, handStack);
 		}
-		if(received.contains("potions", NbtElement.STRING_TYPE)) {
+		if(received.contains("potions", Tag.TAG_STRING)) {
 			tag.putString("customPotions", received.getString("potions"));
 			updateStack(player, handStack);
 		}
-		if(received.contains("name", NbtElement.STRING_TYPE)) {
+		if(received.contains("name", Tag.TAG_STRING)) {
 			tag.putString("customName", received.getString("name"));
 			updateStack(player, handStack);
 		}
-		if(received.contains("vie", NbtElement.INT_TYPE)) {
+		if(received.contains("vie", Tag.TAG_INT)) {
 			var v = received.getInt("vie");
 			if(v <= 0)
 				tag.remove("customHealth");
@@ -303,16 +312,16 @@ public class CustomSpawnEgg extends Item implements IGuiStackPacketReceiver {
 
 	public static class ScreenHandler extends CreativeMultiInvScreenHandler {
 
-		public ScreenHandler(int syncId, PlayerInventory playerInventory) {
+		public ScreenHandler(int syncId, Inventory playerInventory) {
 			super(syncId, playerInventory);
 		}
 
-		public ScreenHandler(int syncId, PlayerEntity player, IGridContainer... inventories) {
+		public ScreenHandler(int syncId, Player player, IGridContainer... inventories) {
 			super(syncId, player.getInventory(), inventories);
 		}
 
 		@Override
-		public ScreenHandlerType<CustomSpawnEgg.ScreenHandler> type() {
+		public MenuType<CustomSpawnEgg.ScreenHandler> type() {
 			return Containers.SPAWN_EGG;
 		}
 	}

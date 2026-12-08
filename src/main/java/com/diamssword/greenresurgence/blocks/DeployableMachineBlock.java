@@ -2,18 +2,18 @@ package com.diamssword.greenresurgence.blocks;
 
 import com.diamssword.greenresurgence.blockEntities.DeployableMachineBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class DeployableMachineBlock extends ModBlockEntity<DeployableMachineBlockEntity> {
 
-	public DeployableMachineBlock(Settings settings) {
+	public DeployableMachineBlock(Properties settings) {
 		super(settings);
-		this.setTickerFactory((w, s) -> w.isClient ? DeployableMachineBlockEntity::tickClient : DeployableMachineBlockEntity::tick);
+		this.setTickerFactory((w, s) -> w.isClientSide ? DeployableMachineBlockEntity::tickClient : DeployableMachineBlockEntity::tick);
 	}
 
 	@Override
@@ -22,56 +22,56 @@ public class DeployableMachineBlock extends ModBlockEntity<DeployableMachineBloc
 	}
 
 	@Override
-	public boolean isTransparent(BlockState state, BlockView world, BlockPos pos) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos) {
 		return true;
 	}
 
 	@Override
-	public boolean hasSidedTransparency(BlockState state) {
+	public boolean useShapeForLightOcclusion(BlockState state) {
 		return true;
 	}
 
 	@Override
-	public float getAmbientOcclusionLightLevel(BlockState state, BlockView world, BlockPos pos) {
+	public float getShadeBrightness(BlockState state, BlockGetter world, BlockPos pos) {
 		return 0f;
 	}
 
 	@Override
-	public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 
 		DeployableMachineBlockEntity et = getBlockEntity(pos, world);
 		if(et != null && et.getDisplayBlock() != null) {
-			return et.getDisplayBlock().getOutlineShape(world, pos, context);
+			return et.getDisplayBlock().getShape(world, pos, context);
 		}
 
-		return VoxelShapes.fullCube();
+		return Shapes.block();
 	}
 
 	@Override
-	public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		DeployableMachineBlockEntity et = getBlockEntity(pos, world);
 		if(et != null && et.getDisplayBlock() != null) {
-			return getBlockEntity(pos, world).getDisplayBlock().getCollisionShape(world, pos, context).offset(0, -0.01, 0);
+			return getBlockEntity(pos, world).getDisplayBlock().getCollisionShape(world, pos, context).move(0, -0.01, 0);
 		}
-		return VoxelShapes.fullCube();
+		return Shapes.block();
 	}
 
 	@Override
-	public VoxelShape getSidesShape(BlockState state, BlockView world, BlockPos pos) {
+	public VoxelShape getBlockSupportShape(BlockState state, BlockGetter world, BlockPos pos) {
 		DeployableMachineBlockEntity et = getBlockEntity(pos, world);
 		if(et != null && et.getDisplayBlock() != null) {
-			return getBlockEntity(pos, world).getDisplayBlock().getSidesShape(world, pos);
+			return getBlockEntity(pos, world).getDisplayBlock().getBlockSupportShape(world, pos);
 		}
-		return VoxelShapes.fullCube();
+		return Shapes.block();
 	}
 
 	@Override
-	public VoxelShape getCameraCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+	public VoxelShape getVisualShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
 		DeployableMachineBlockEntity et = getBlockEntity(pos, world);
 		if(et != null) {
-			return et.getDisplayBlock().getCameraCollisionShape(world, pos, context);
+			return et.getDisplayBlock().getVisualShape(world, pos, context);
 		}
-		return VoxelShapes.fullCube();
+		return Shapes.block();
 	}
 
 }

@@ -4,17 +4,17 @@ import io.wispforest.owo.ui.component.LabelComponent;
 import io.wispforest.owo.ui.core.*;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
 import org.w3c.dom.Element;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 
 public class AdaptiveLabelComponent extends LabelComponent {
 
@@ -27,11 +27,11 @@ public class AdaptiveLabelComponent extends LabelComponent {
 	protected int adaptiveWidth = -1;
 	protected boolean adaptiveLayoutDirty = true;
 
-	public AdaptiveLabelComponent(Text text) {
+	public AdaptiveLabelComponent(Component text) {
 		super(text);
 	}
 
-	public AdaptiveLabelComponent(SyncedScale scaler, Text text) {
+	public AdaptiveLabelComponent(SyncedScale scaler, Component text) {
 		super(text);
 		this.scaler = scaler;
 		this.scaler.addLabel(this);
@@ -71,7 +71,7 @@ public class AdaptiveLabelComponent extends LabelComponent {
 	}
 
 	@Override
-	public AdaptiveLabelComponent text(Text text) {
+	public AdaptiveLabelComponent text(Component text) {
 		super.text(text);
 		this.adaptiveLayoutDirty = true;
 		return this;
@@ -96,7 +96,7 @@ public class AdaptiveLabelComponent extends LabelComponent {
 		if(sizing.method == Sizing.Method.FIXED) {
 			return sizing.value;
 		}
-		return Math.min(this.textRenderer.getWidth(this.text), this.maxWidth);
+		return Math.min(this.textRenderer.width(this.text), this.maxWidth);
 	}
 
 	@Override
@@ -105,7 +105,7 @@ public class AdaptiveLabelComponent extends LabelComponent {
 
 		if(this.horizontalSizing.get().isContent()) {
 			availableWidth = Math.min(
-					this.textRenderer.getWidth(this.text),
+					this.textRenderer.width(this.text),
 					this.maxWidth
 			);
 		} else if(this.width > 0) {
@@ -126,22 +126,22 @@ public class AdaptiveLabelComponent extends LabelComponent {
 	protected AdaptiveLayout calculateAdaptiveLayout(int availableWidth) {
 		availableWidth = Math.max(1, Math.min(availableWidth, this.maxWidth));
 
-		List<Text> explicitLines = splitExplicitLines();
+		List<Component> explicitLines = splitExplicitLines();
 
 		int widestTextWidth = 0;
 
-		for(Text line : explicitLines) {
+		for(Component line : explicitLines) {
 			widestTextWidth = Math.max(
 					widestTextWidth,
-					this.textRenderer.getWidth(line)
+					this.textRenderer.width(line)
 			);
 		}
 
 		if(widestTextWidth <= availableWidth) {
-			List<OrderedText> lines = new ArrayList<>();
+			List<FormattedCharSequence> lines = new ArrayList<>();
 
-			for(Text line : explicitLines) {
-				lines.add(line.asOrderedText());
+			for(Component line : explicitLines) {
+				lines.add(line.getVisualOrderText());
 			}
 
 			return new AdaptiveLayout(
@@ -159,10 +159,10 @@ public class AdaptiveLabelComponent extends LabelComponent {
 		float minimumReadableScale = calculateMinimumReadableScale();
 
 		if(requiredScale >= minimumReadableScale) {
-			List<OrderedText> lines = new ArrayList<>();
+			List<FormattedCharSequence> lines = new ArrayList<>();
 
-			for(Text line : explicitLines) {
-				lines.add(line.asOrderedText());
+			for(Component line : explicitLines) {
+				lines.add(line.getVisualOrderText());
 			}
 
 			return new AdaptiveLayout(
@@ -178,16 +178,16 @@ public class AdaptiveLabelComponent extends LabelComponent {
 				(int) Math.ceil(availableWidth / scale)
 		);
 
-		List<OrderedText> lines = new ArrayList<>();
+		List<FormattedCharSequence> lines = new ArrayList<>();
 
-		for(Text line : explicitLines) {
-			List<OrderedText> wrapped = this.textRenderer.wrapLines(
+		for(Component line : explicitLines) {
+			List<FormattedCharSequence> wrapped = this.textRenderer.split(
 					line,
 					wrappingWidth
 			);
 
 			if(wrapped.isEmpty()) {
-				lines.add(line.asOrderedText());
+				lines.add(line.getVisualOrderText());
 			} else {
 				lines.addAll(wrapped);
 			}
@@ -200,9 +200,9 @@ public class AdaptiveLabelComponent extends LabelComponent {
 		);
 	}
 
-	protected List<Text> splitExplicitLines() {
-		List<MutableText> lines = new ArrayList<>();
-		lines.add(Text.empty());
+	protected List<Component> splitExplicitLines() {
+		List<MutableComponent> lines = new ArrayList<>();
+		lines.add(Component.empty());
 
 		this.text.visit((style, string) -> {
 			String[] parts = string.split("\n", -1);
@@ -210,12 +210,12 @@ public class AdaptiveLabelComponent extends LabelComponent {
 			for(int i = 0; i < parts.length; i++) {
 				if(!parts[i].isEmpty()) {
 					lines.get(lines.size() - 1).append(
-							Text.literal(parts[i]).setStyle(style)
+							Component.literal(parts[i]).setStyle(style)
 					);
 				}
 
 				if(i < parts.length - 1) {
-					lines.add(Text.empty());
+					lines.add(Component.empty());
 				}
 			}
 
@@ -226,12 +226,12 @@ public class AdaptiveLabelComponent extends LabelComponent {
 	}
 
 	protected float calculateMinimumReadableScale() {
-		double guiScale = MinecraftClient.getInstance()
+		double guiScale = Minecraft.getInstance()
 				.getWindow()
-				.getScaleFactor();
+				.getGuiScale();
 
 		float physicalFontHeight =
-				this.textRenderer.fontHeight * (float) guiScale;
+				this.textRenderer.lineHeight * (float) guiScale;
 
 		float physicalScaleRequirement =
 				this.minimumPhysicalTextHeight <= 0
@@ -316,13 +316,13 @@ public class AdaptiveLabelComponent extends LabelComponent {
 
 		final int finalTextY = textY;
 
-		context.draw(() -> {
-			var matrices = context.getMatrices();
-			matrices.push();
+		context.drawManaged(() -> {
+			var matrices = context.pose();
+			matrices.pushPose();
 
 			matrices.translate(
 					0,
-					1 / MinecraftClient.getInstance().getWindow().getScaleFactor(),
+					1 / Minecraft.getInstance().getWindow().getGuiScale(),
 					0
 			);
 			matrices.translate(renderX, finalTextY, 0);
@@ -331,8 +331,8 @@ public class AdaptiveLabelComponent extends LabelComponent {
 			float virtualWidth = this.width / scale;
 
 			for(int i = 0; i < this.wrappedText.size(); i++) {
-				OrderedText text = this.wrappedText.get(i);
-				int textWidth = this.textRenderer.getWidth(text);
+				FormattedCharSequence text = this.wrappedText.get(i);
+				int textWidth = this.textRenderer.width(text);
 				int lineX = 0;
 
 				switch(this.horizontalTextAlignment) {
@@ -344,9 +344,9 @@ public class AdaptiveLabelComponent extends LabelComponent {
 
 				int lineY = i * (this.lineHeight() + 2)
 						+ this.lineHeight()
-						- this.textRenderer.fontHeight;
+						- this.textRenderer.lineHeight;
 
-				context.drawText(
+				context.drawString(
 						this.textRenderer,
 						text,
 						lineX,
@@ -356,7 +356,7 @@ public class AdaptiveLabelComponent extends LabelComponent {
 				);
 			}
 
-			matrices.pop();
+			matrices.popPose();
 		});
 	}
 
@@ -381,7 +381,7 @@ public class AdaptiveLabelComponent extends LabelComponent {
 				mouseY - this.y
 		);
 
-		context.drawHoverEvent(
+		context.renderComponentHoverEffect(
 				this.textRenderer,
 				style,
 				mouseX,
@@ -433,8 +433,8 @@ public class AdaptiveLabelComponent extends LabelComponent {
 			return Style.EMPTY;
 		}
 
-		OrderedText orderedText = this.wrappedText.get(line);
-		int lineWidth = this.textRenderer.getWidth(orderedText);
+		FormattedCharSequence orderedText = this.wrappedText.get(line);
+		int lineWidth = this.textRenderer.width(orderedText);
 		float virtualWidth = this.width / this.adaptiveScale;
 
 		float lineX = switch(this.horizontalTextAlignment) {
@@ -449,7 +449,7 @@ public class AdaptiveLabelComponent extends LabelComponent {
 			return Style.EMPTY;
 		}
 
-		return this.textRenderer.getTextHandler().getStyleAt(
+		return this.textRenderer.getSplitter().componentStyleAtWidth(
 				orderedText,
 				(int) textX
 		);
@@ -509,10 +509,10 @@ public class AdaptiveLabelComponent extends LabelComponent {
 
 	protected static class AdaptiveLayout {
 		final float scale;
-		final List<OrderedText> lines;
+		final List<FormattedCharSequence> lines;
 		final int scaledHeight;
 
-		protected AdaptiveLayout(float scale, List<OrderedText> lines, int scaledHeight) {
+		protected AdaptiveLayout(float scale, List<FormattedCharSequence> lines, int scaledHeight) {
 			this.scale = scale;
 			this.lines = lines;
 			this.scaledHeight = scaledHeight;

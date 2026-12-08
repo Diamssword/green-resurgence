@@ -2,18 +2,18 @@ package com.diamssword.greenresurgence.blockEntities;
 
 import com.diamssword.greenresurgence.systems.multiblock.DeployingMachineInstance;
 import com.diamssword.greenresurgence.systems.multiblock.DeployingMachines;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public class DeployableMachineBlockEntity extends BlockEntity {
@@ -43,21 +43,21 @@ public class DeployableMachineBlockEntity extends BlockEntity {
 	}
 
 	public BlockState getDisplayBlock() {
-		return this.machine != null ? this.machine.getMainBlock() : Blocks.AIR.getDefaultState();
+		return this.machine != null ? this.machine.getMainBlock() : Blocks.AIR.defaultBlockState();
 	}
 
 
 	private void markChange() {
-		this.markDirty();
-		this.world.updateListeners(this.pos, this.getCachedState(), this.getCachedState(), Block.NOTIFY_ALL);
+		this.setChanged();
+		this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_ALL);
 	}
 
 
 	@Override
-	public void writeNbt(NbtCompound nbt) {
+	public void saveAdditional(CompoundTag nbt) {
 		if(machine != null) {
 			nbt.putString("machine", machine.getParent().id);
-			nbt.putInt("direction", machine.direction.getId());
+			nbt.putInt("direction", machine.direction.get3DDataValue());
 			nbt.put("machineExtra", machine.getExtraDatas());
 			nbt.putBoolean("deconstructing", machine.isDeconstructing());
 		}
@@ -66,21 +66,21 @@ public class DeployableMachineBlockEntity extends BlockEntity {
 			nbt.putString("nextMachine", nextMachine.getParent().id);
 			nbt.put("newMachineExtra", nextMachine.getExtraDatas());
 		}
-		super.writeNbt(nbt);
+		super.saveAdditional(nbt);
 	}
 
 	@Override
-	public void readNbt(NbtCompound nbt) {
-		super.readNbt(nbt);
+	public void load(CompoundTag nbt) {
+		super.load(nbt);
 		if(nbt.contains("machine") && nbt.contains("direction")) {
-			DeployingMachines.instantiate(nbt.getString("machine"), pos, Direction.byId(nbt.getInt("direction"))).ifPresent(m -> {
+			DeployingMachines.instantiate(nbt.getString("machine"), worldPosition, Direction.from3DDataValue(nbt.getInt("direction"))).ifPresent(m -> {
 				this.machine = m;
 				this.machine.setExtraDatas(nbt.getCompound("machineExtra"));
 				this.machine.setDeconstructing(nbt.getBoolean("deconstructing"));
 			});
 		}
 		if(nbt.contains("nextMachine") && nbt.contains("direction")) {
-			DeployingMachines.instantiate(nbt.getString("nextMachine"), pos, Direction.byId(nbt.getInt("direction"))).ifPresent(m -> {
+			DeployingMachines.instantiate(nbt.getString("nextMachine"), worldPosition, Direction.from3DDataValue(nbt.getInt("direction"))).ifPresent(m -> {
 				this.nextMachine = m;
 				this.nextMachine.setExtraDatas(nbt.getCompound("newMachineExtra"));
 			});
@@ -89,16 +89,16 @@ public class DeployableMachineBlockEntity extends BlockEntity {
 
 	@Nullable
 	@Override
-	public Packet<ClientPlayPacketListener> toUpdatePacket() {
-		return BlockEntityUpdateS2CPacket.create(this);
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
 	@Override
-	public NbtCompound toInitialChunkDataNbt() {
-		return createNbt();
+	public CompoundTag getUpdateTag() {
+		return saveWithoutMetadata();
 	}
 
-	public static <T extends BlockEntity> void tick(World world, BlockPos pos, BlockState blockState, DeployableMachineBlockEntity t) {
+	public static <T extends BlockEntity> void tick(Level world, BlockPos pos, BlockState blockState, DeployableMachineBlockEntity t) {
 		if(t.machine != null) {
 			t.machine.tick(world);
 			if(t.machine.isFinished()) {
@@ -111,7 +111,7 @@ public class DeployableMachineBlockEntity extends BlockEntity {
 		}
 	}
 
-	public static <T extends BlockEntity> void tickClient(World world, BlockPos pos, BlockState blockState, DeployableMachineBlockEntity t) {
+	public static <T extends BlockEntity> void tickClient(Level world, BlockPos pos, BlockState blockState, DeployableMachineBlockEntity t) {
 		if(t.machine != null)
 			t.machine.tick(world);
 

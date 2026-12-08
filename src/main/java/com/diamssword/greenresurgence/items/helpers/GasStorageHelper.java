@@ -2,24 +2,24 @@ package com.diamssword.greenresurgence.items.helpers;
 
 import com.diamssword.greenresurgence.MGas;
 import com.diamssword.greenresurgence.items.GasTankItem;
-import net.minecraft.client.item.TooltipData;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.collection.DefaultedList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
 
 public class GasStorageHelper extends ItemStorageHelper {
 
-	public final List<Identifier> allowedGas;
+	public final List<ResourceLocation> allowedGas;
 
 
-	public record GasHolderTooltipData(DefaultedList<ItemStack> stacks, MGas.GasInfos gas, long capacity, long max, Identifier... allowedGas) implements TooltipData {
+	public record GasHolderTooltipData(NonNullList<ItemStack> stacks, MGas.GasInfos gas, long capacity, long max, ResourceLocation... allowedGas) implements TooltipComponent {
 	}
 
-	public GasStorageHelper(int maxTanks, Identifier... allowedGas) {
+	public GasStorageHelper(int maxTanks, ResourceLocation... allowedGas) {
 		super(maxTanks);
 		this.allowedGas = List.of(allowedGas);
 	}
@@ -30,8 +30,8 @@ public class GasStorageHelper extends ItemStorageHelper {
 	}
 
 	@Override
-	public TooltipData getTooltipData(ItemStack stack) {
-		return new GasHolderTooltipData(this.getAsInventory(stack).stacks, getMainGas(stack), getGasCapacity(stack), getStoredGasAmount(stack), this.allowedGas.toArray(new Identifier[0]));
+	public TooltipComponent getTooltipData(ItemStack stack) {
+		return new GasHolderTooltipData(this.getAsInventory(stack).items, getMainGas(stack), getGasCapacity(stack), getStoredGasAmount(stack), this.allowedGas.toArray(new ResourceLocation[0]));
 	}
 
 	@Override
@@ -43,11 +43,11 @@ public class GasStorageHelper extends ItemStorageHelper {
 		return false;
 	}
 
-	public static int getMostDischargedSlot(Inventory inv) {
+	public static int getMostDischargedSlot(Container inv) {
 		int index = 0;
 		long energy = Long.MAX_VALUE;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof SimpleGasItem ti) {
 				var l = ti.getStoredGasAmount(st);
 				if(l < energy) {
@@ -65,16 +65,16 @@ public class GasStorageHelper extends ItemStorageHelper {
 	public ItemStack removeFirstStack(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
 		int sl = getMostDischargedSlot(inv);
-		var res = inv.removeStack(sl);
-		inv.markDirty();
+		var res = inv.removeItemNoUpdate(sl);
+		inv.setChanged();
 		return res;
 	}
 
 	@Nullable
 	public MGas.GasInfos getMainGas(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof SimpleGasItem it) {
 				var str = it.getStoredGas(st);
 				if(str != MGas.EMPTY)
@@ -87,8 +87,8 @@ public class GasStorageHelper extends ItemStorageHelper {
 	public long getGasCapacity(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
 		long cap = 0;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof SimpleGasItem it) {
 				cap += it.getGasCapacity(st);
 			}
@@ -99,8 +99,8 @@ public class GasStorageHelper extends ItemStorageHelper {
 	public long getStoredGasAmount(ItemStack stack) {
 		var inv = this.getAsInventory(stack);
 		long cap = 0;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof SimpleGasItem it) {
 				cap += it.getStoredGasAmount(st);
 			}
@@ -119,8 +119,8 @@ public class GasStorageHelper extends ItemStorageHelper {
 		if(res < 0)
 			return false;
 		var splited = amount / btc;
-		for(int i = 0; i < inv.size(); i++) {
-			var st = inv.getStack(i);
+		for(int i = 0; i < inv.getContainerSize(); i++) {
+			var st = inv.getItem(i);
 			if(st.getItem() instanceof SimpleGasItem it) {
 				if(!it.tryUseGas(st, splited + rest)) {
 					rest += splited;
@@ -128,7 +128,7 @@ public class GasStorageHelper extends ItemStorageHelper {
 					rest = 0;
 			}
 		}
-		inv.markDirty();
+		inv.setChanged();
 		return rest <= 0;
 	}
 

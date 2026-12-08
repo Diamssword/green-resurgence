@@ -4,16 +4,15 @@ import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.faction.perimeter.components.FactionMember;
 import com.diamssword.greenresurgence.systems.faction.perimeter.components.FactionPerm;
 import com.diamssword.greenresurgence.systems.faction.perimeter.components.Perms;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
 public class GuildPackets {
-	private static final Map<PlayerEntity, String> currentRoleEdit = new HashMap<>();
+	private static final Map<Player, String> currentRoleEdit = new HashMap<>();
 
 
 	public record RequestGui(String gui, UUID guild) {
@@ -46,11 +45,11 @@ public class GuildPackets {
 	public static void init() {
 		Channels.MAIN.registerServerbound(RequestGui.class, (msg, ctx) -> {
 			Record packet = null;
-			var guilds = ctx.player().getWorld().getComponent(Components.BASE_LIST);
+			var guilds = ctx.player().level().getComponent(Components.BASE_LIST);
 			var guild = guilds.get(msg.guild);
 			if(guild.isPresent()) {
 				var m = new FactionMember(ctx.player());
-				var isOp = ctx.player().hasPermissionLevel(2);
+				var isOp = ctx.player().hasPermissions(2);
 				if(isOp || guild.get().getMembers().contains(m)) {
 					packet = switch(msg.gui) {
 						case "main" -> new OpenFactionGui(msg.guild, guild.get().getName());
@@ -72,21 +71,21 @@ public class GuildPackets {
 		Channels.MAIN.registerClientboundDeferred(OpenFriendsAddGui.class);
 		Channels.MAIN.registerClientboundDeferred(OpenRolesGui.class);
 		Channels.MAIN.registerServerbound(InviteMember.class, (msg, ctx) -> {
-			var guild = ctx.player().getWorld().getComponent(Components.BASE_LIST).getForPlayer(ctx.player().getUuid(), false);
+			var guild = ctx.player().level().getComponent(Components.BASE_LIST).getForPlayer(ctx.player().getUUID(), false);
 			if(guild.isPresent()) {
 				if(guild.get().getPermsOf(new FactionMember(ctx.player())).isAllowed(Perms.INVITE)) {
-					if(guild.get().addMember(msg.member, guild.get().getStartingRole(), ctx.player().getWorld()))
-						Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "addMember", msg.member.getName()));
+					if(guild.get().addMember(msg.member, guild.get().getStartingRole(), ctx.player().level()))
+						Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "addMember", msg.member.getName()));
 					else
-						Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "errAddMember", Text.translatable("message.green_resurgence.guild.packet.invite.error", msg.member.getName())));
+						Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "errAddMember", Component.translatable("message.green_resurgence.guild.packet.invite.error", msg.member.getName())));
 
 				} else
-					Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "errAddMember", Text.translatable("message.green_resurgence.guild.packet.invite.error.permission")));
+					Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "errAddMember", Component.translatable("message.green_resurgence.guild.packet.invite.error.permission")));
 			} else
-				Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "errAddMember", Text.translatable("message.green_resurgence.guild.packet.invite.error.no_guild")));
+				Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "errAddMember", Component.translatable("message.green_resurgence.guild.packet.invite.error.no_guild")));
 		});
 		Channels.MAIN.registerServerbound(ChangeRole.class, (msg, ctx) -> {
-			var g1 = ctx.player().getWorld().getComponent(Components.BASE_LIST).getForPlayer(ctx.player().getUuid(), false);
+			var g1 = ctx.player().level().getComponent(Components.BASE_LIST).getForPlayer(ctx.player().getUUID(), false);
 			if(g1.isPresent()) {
 				var guild = g1.get();
 				var m = new FactionMember(ctx.player());
@@ -104,7 +103,7 @@ public class GuildPackets {
 					else if(role2 != null)
 						i1 = guild.getPriorityOfRole(role2);
 					if(i1 < i)
-						guild.changeRole(msg.member, msg.newRole, ctx.player().getWorld());
+						guild.changeRole(msg.member, msg.newRole, ctx.player().level());
 
 				}
 
@@ -112,8 +111,8 @@ public class GuildPackets {
 		});
 		Channels.MAIN.registerClientboundDeferred(PermEdit.class);
 		Channels.MAIN.registerServerbound(PermEdit.class, (msg, ctx) -> {
-			var guilds = ctx.player().getWorld().getComponent(Components.BASE_LIST);
-			var g = guilds.getForPlayer(ctx.player().getUuid(), false);
+			var guilds = ctx.player().level().getComponent(Components.BASE_LIST);
+			var g = guilds.getForPlayer(ctx.player().getUUID(), false);
 			var r = currentRoleEdit.get(ctx.player());
 			if(g.isPresent()) {
 				if(r != null) {
@@ -127,9 +126,9 @@ public class GuildPackets {
 						if(a < b) {
 							currentRoleEdit.remove(ctx.player());
 							if(g.get().replacePerm(r, msg.role))
-								Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "editRole", msg.role.getName()));
+								Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "editRole", msg.role.getName()));
 							else
-								Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "errEditRole", Text.translatable("message.green_resurgence.guild.packet.role.edit.error.name")));
+								Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "errEditRole", Component.translatable("message.green_resurgence.guild.packet.role.edit.error.name")));
 						}
 
 					}
@@ -137,17 +136,17 @@ public class GuildPackets {
 					var m = new FactionMember(ctx.player());
 					if(g.get().isAllowed(m, Perms.EDIT_ROLE)) {
 						if(g.get().addRole(msg.role))
-							Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "addRole", msg.role.getName()));
+							Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "addRole", msg.role.getName()));
 					} else
-						Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "errEditRole", Text.translatable("message.green_resurgence.guild.packet.role.edit.error.name")));
+						Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "errEditRole", Component.translatable("message.green_resurgence.guild.packet.role.edit.error.name")));
 				}
 
 			} else
-				Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ORIGIN, "errEditRole", Text.translatable("message.green_resurgence.guild.packet.invite.error.no_guild")));
+				Channels.MAIN.serverHandle(ctx.player()).send(new GuiPackets.GuiTileValue(BlockPos.ZERO, "errEditRole", Component.translatable("message.green_resurgence.guild.packet.invite.error.no_guild")));
 		});
 		Channels.MAIN.registerServerbound(PermEditRequest.class, (msg, ctx) -> {
-			var guilds = ctx.player().getWorld().getComponent(Components.BASE_LIST);
-			var g = guilds.getForPlayer(ctx.player().getUuid(), false);
+			var guilds = ctx.player().level().getComponent(Components.BASE_LIST);
+			var g = guilds.getForPlayer(ctx.player().getUUID(), false);
 			if(g.isPresent()) {
 				currentRoleEdit.remove(ctx.player());
 				var m = new FactionMember(ctx.player());

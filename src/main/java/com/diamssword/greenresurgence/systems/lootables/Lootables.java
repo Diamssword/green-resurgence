@@ -1,14 +1,14 @@
 package com.diamssword.greenresurgence.systems.lootables;
 
 import com.diamssword.greenresurgence.GreenResurgence;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 public class Lootables {
 	public static LootablesReloader loader = new LootablesReloader();
@@ -16,17 +16,17 @@ public class Lootables {
 	public static final TagKey<Item> HAMMER = createTool("hammer");
 	public static final TagKey<Item> HAND = createTool("hand");
 	public static final TagKey<Item> CONTAINER = createTool("container");
-	public static final Identifier ANY_LOOTABLEFN = GreenResurgence.asRessource("any_lootable");
+	public static final ResourceLocation ANY_LOOTABLEFN = GreenResurgence.asRessource("any_lootable");
 
 	private static TagKey<Item> createTool(String name) {
-		return TagKey.of(RegistryKeys.ITEM, GreenResurgence.asRessource("lootable/tools/" + name));
+		return TagKey.create(Registries.ITEM, GreenResurgence.asRessource("lootable/tools/" + name));
 	}
 
-	public static boolean isGoodTool(Block b, Identifier tool) {
+	public static boolean isGoodTool(Block b, ResourceLocation tool) {
 		return loader.getTable(b).map(lootable -> lootable.asTool(tool)).orElse(false);
 	}
 
-	public static boolean meetRequirement(Block b, Identifier tool, PlayerEntity player) {
+	public static boolean meetRequirement(Block b, ResourceLocation tool, Player player) {
 
 		return loader.getTable(b).map(lootable -> {
 					if(lootable.asTool(tool)) {
@@ -34,7 +34,7 @@ public class Lootables {
 						if(req)
 							return true;
 						else {
-							player.sendMessage(Text.translatable("message.green_resurgence.loot.error.experience"), true);
+							player.displayClientMessage(Component.translatable("message.green_resurgence.loot.error.experience"), true);
 							return false;
 						}
 					}
@@ -43,7 +43,7 @@ public class Lootables {
 		).orElse(false);
 	}
 
-	public static Identifier getTableForBlock(Block b, Identifier tool) {
+	public static ResourceLocation getTableForBlock(Block b, ResourceLocation tool) {
 		var val = loader.getTable(b);
 		if(val.isPresent() && val.get().asTool(tool)) {
 			return val.get().getLootForTool(tool);

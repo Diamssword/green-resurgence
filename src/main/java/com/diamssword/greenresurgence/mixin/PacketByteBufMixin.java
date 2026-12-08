@@ -1,39 +1,37 @@
 package com.diamssword.greenresurgence.mixin;
 
 import com.diamssword.greenresurgence.systems.Components;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.registry.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(PacketByteBuf.class)
+@Mixin(FriendlyByteBuf.class)
 public abstract class PacketByteBufMixin {
 
 
 	/**
 	 * Allow for more than 64 stack size
 	 */
-	@Inject(method = "writeItemStack", at = @At("HEAD"), cancellable = true)
-	public void writeItem(ItemStack stack, CallbackInfoReturnable<PacketByteBuf> cir) {
-		PacketByteBuf thisObject = (PacketByteBuf)(Object)this;
+	@Inject(method = "writeItem", at = @At("HEAD"), cancellable = true)
+	public void writeItem(ItemStack stack, CallbackInfoReturnable<FriendlyByteBuf> cir) {
+		FriendlyByteBuf thisObject = (FriendlyByteBuf)(Object)this;
 		if (stack.isEmpty()) {
 			thisObject.writeBoolean(false);
 		} else {
 			thisObject.writeBoolean(true);
 			Item item = stack.getItem();
-			thisObject.writeRegistryValue(Registries.ITEM, item);
+			thisObject.writeId(BuiltInRegistries.ITEM, item);
 			thisObject.writeInt(stack.getCount());
-			NbtCompound nbtCompound = null;
-			if (item.isDamageable() || item.isNbtSynced()) {
-				nbtCompound = stack.getNbt();
+			CompoundTag nbtCompound = null;
+			if (item.canBeDepleted() || item.shouldOverrideMultiplayerNbt()) {
+				nbtCompound = stack.getTag();
 			}
 			thisObject.writeNbt(nbtCompound);
 		}
@@ -43,16 +41,16 @@ public abstract class PacketByteBufMixin {
 	/**
 	 * Allow for more than 64 stack size
 	 */
-	@Inject(method = "readItemStack", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "readItem", at = @At("HEAD"), cancellable = true)
 	public void readItemStack(CallbackInfoReturnable<ItemStack> cir) {
-		PacketByteBuf thisObject = (PacketByteBuf)(Object)this;
+		FriendlyByteBuf thisObject = (FriendlyByteBuf)(Object)this;
 		if (!thisObject.readBoolean()) {
 			cir.setReturnValue(ItemStack.EMPTY);
 		} else {
-			Item item = (Item)thisObject.readRegistryValue(Registries.ITEM);
+			Item item = (Item)thisObject.readById(BuiltInRegistries.ITEM);
 			int i = thisObject.readInt();
 			ItemStack itemStack = new ItemStack(item, i);
-			itemStack.setNbt(thisObject.readNbt());
+			itemStack.setTag(thisObject.readNbt());
 			cir.setReturnValue(itemStack);
 		}
 	}

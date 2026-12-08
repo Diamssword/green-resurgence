@@ -9,7 +9,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.io.FileUtils;
 
 import java.io.FileWriter;
@@ -129,7 +129,7 @@ public class LangGenerator extends FabricLanguageProvider {
 		}
 	}
 
-	private void autoLocalize(TranslationBuilder builder, Identifier id, String name) {
+	private void autoLocalize(TranslationBuilder builder, ResourceLocation id, String name) {
 		var i = name.lastIndexOf("/");
 		if(i > 0)
 			name = name.substring(i + 1);

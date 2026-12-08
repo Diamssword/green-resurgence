@@ -1,8 +1,8 @@
 package com.diamssword.greenresurgence.systems.equipement.utils;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
 
 public class ExtraEntityHitResult extends EntityHitResult {
 	public final ItemStack weapon;

@@ -6,7 +6,7 @@ import com.diamssword.greenresurgence.systems.character.PlayerInventoryData;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.core.Surface;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 public class HoloPanels {
 	public static PlayerInventoryData inventory;
@@ -15,7 +15,7 @@ public class HoloPanels {
 	public static HoloStyle getCurrentStyle() {
 		if(inventory != null)
 			return inventory.getHoloStyle();
-		return HoloStyle.fromNBT(new NbtCompound());
+		return HoloStyle.fromNBT(new CompoundTag());
 	}
 
 	public static Surface outline() {

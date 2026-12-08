@@ -1,25 +1,25 @@
 package com.diamssword.greenresurgence.containers;
 
 import com.diamssword.greenresurgence.containers.grids.IGridContainer;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
 
 public class GenericContainer extends MultiInvScreenHandler {
-	public GenericContainer(int syncId, PlayerInventory playerInventory) {
+	public GenericContainer(int syncId, Inventory playerInventory) {
 		super(syncId, playerInventory);
 	}
 
-	public GenericContainer(int syncId, PlayerEntity player, IGridContainer... inventories) {
+	public GenericContainer(int syncId, Player player, IGridContainer... inventories) {
 		super(syncId, player, inventories);
 	}
 
-	public GenericContainer(int syncId, PlayerEntity player, boolean empty) {
+	public GenericContainer(int syncId, Player player, boolean empty) {
 		super(syncId, player, empty);
 	}
 
 	@Override
-	public ScreenHandlerType<? extends MultiInvScreenHandler> type() {
+	public MenuType<? extends MultiInvScreenHandler> type() {
 		return Containers.GENERIC_CONTAINER;
 	}
 }

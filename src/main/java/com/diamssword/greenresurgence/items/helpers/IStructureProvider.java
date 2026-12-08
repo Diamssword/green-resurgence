@@ -1,22 +1,22 @@
 package com.diamssword.greenresurgence.items.helpers;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.StringIdentifiable;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public interface IStructureProvider {
-	public BlockPos getPosition(ItemStack stack, World w);
+	public BlockPos getPosition(ItemStack stack, Level w);
 
-	public Direction getDirection(ItemStack stack, World w);
+	public Direction getDirection(ItemStack stack, Level w);
 
-	public Identifier getStructureName(ItemStack stack, World w);
+	public ResourceLocation getStructureName(ItemStack stack, Level w);
 
-	public StructureType strutctureType(ItemStack stack, World w);
+	public StructureType strutctureType(ItemStack stack, Level w);
 
-	public static enum StructureType implements StringIdentifiable {
+	public static enum StructureType implements StringRepresentable {
 		normal(0),
 		centered(1),
 		jigsaw(2);
@@ -36,7 +36,7 @@ public interface IStructureProvider {
 		}
 
 		@Override
-		public String asString() {
+		public String getSerializedName() {
 			return this.toString();
 		}
 	}
