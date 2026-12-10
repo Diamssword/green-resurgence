@@ -18,7 +18,7 @@
                   }
                ],
                "name": "air",
-               "weight": 40
+               "weight": 440
             },
             {
                "type": "minecraft:item",

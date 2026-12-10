@@ -18,7 +18,7 @@
                   }
                ],
                "name": "air",
-               "weight": 55
+               "weight": 455
             },
             {
                "type": "minecraft:item",
@@ -34,7 +34,7 @@
                   }
                ],
                "name": "air",
-               "weight": 20
+               "weight": 420
             },
             {
                "type": "minecraft:item",

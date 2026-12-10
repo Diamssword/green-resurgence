@@ -18,7 +18,7 @@
                   }
                ],
                "name": "air",
-               "weight": 60
+               "weight": 460
             },
             {
                "type": "minecraft:item",
@@ -211,8 +211,8 @@
          ],
          "rolls": {
             "type": "minecraft:uniform",
-            "max": 3,
-            "min": 1
+            "max": 0,
+            "min": 10
          }
       }
    ]

@@ -18,7 +18,23 @@
                   }
                ],
                "name": "air",
-               "weight": 10
+               "weight": 410
+            },
+            {
+               "type": "minecraft:item",
+               "functions": [
+                  {
+                     "add": false,
+                     "count": {
+                        "type": "minecraft:uniform",
+                        "max": 1,
+                        "min": 1
+                     },
+                     "function": "minecraft:set_count"
+                  }
+               ],
+               "name": "air",
+               "weight": 400
             },
             {
                "type": "minecraft:item",

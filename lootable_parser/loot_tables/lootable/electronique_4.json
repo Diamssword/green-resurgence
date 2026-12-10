@@ -17,6 +17,22 @@
                      "function": "minecraft:set_count"
                   }
                ],
+               "name": "air",
+               "weight": 400
+            },
+            {
+               "type": "minecraft:item",
+               "functions": [
+                  {
+                     "add": false,
+                     "count": {
+                        "type": "minecraft:uniform",
+                        "max": 1,
+                        "min": 1
+                     },
+                     "function": "minecraft:set_count"
+                  }
+               ],
                "name": "green_resurgence:material_component_board",
                "weight": 6
             },
@@ -335,8 +351,8 @@
          ],
          "rolls": {
             "type": "minecraft:uniform",
-            "max": 3,
-            "min": 1
+            "max": 0,
+            "min": 10
          }
       }
    ]

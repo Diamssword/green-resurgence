@@ -1,0 +1,17 @@
+categorie,item,quantitée,pourcentage 1,,rolls
+,air,1,200,,9
+fabric,cotton,1,10,,
+fabric,lin,1,10,,
+fabric,poly,1,10,,
+fabric,silk,1,5,,
+fabric,jute,1,5,,
+fabric,jean,1,5,,
+fabric,chanvre,1,5,,
+fabric,wool,1,4,,
+fabric,fur,1,4,,
+leather,pig,1,7,,
+leather,cow,1,7,,
+leather,crocodile,1,5,,
+leather,rino,1,1,,
+leather,bear,1,2,,
+,#green_resurgence:cloth_bag,1,20,,

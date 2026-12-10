@@ -11,6 +11,22 @@
                      "add": false,
                      "count": {
                         "type": "minecraft:uniform",
+                        "max": 401,
+                        "min": 401
+                     },
+                     "function": "minecraft:set_count"
+                  }
+               ],
+               "name": "air",
+               "weight": 433
+            },
+            {
+               "type": "minecraft:item",
+               "functions": [
+                  {
+                     "add": false,
+                     "count": {
+                        "type": "minecraft:uniform",
                         "max": 1,
                         "min": 1
                      },
@@ -35,22 +51,6 @@
                ],
                "name": "green_resurgence:material_paper_cardboard",
                "weight": 3
-            },
-            {
-               "type": "minecraft:item",
-               "functions": [
-                  {
-                     "add": false,
-                     "count": {
-                        "type": "minecraft:uniform",
-                        "max": 1,
-                        "min": 1
-                     },
-                     "function": "minecraft:set_count"
-                  }
-               ],
-               "name": "air",
-               "weight": 33
             },
             {
                "type": "minecraft:item",

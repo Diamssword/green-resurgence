@@ -31,6 +31,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -41,7 +42,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.client.renderer.MultiBufferSource;
 import org.jetbrains.annotations.Nullable;
 
 import static com.diamssword.greenresurgence.render.BoxRenderers.*;
@@ -105,7 +105,7 @@ public class ClientEvents {
 			if(hit instanceof BlockHitResult hitB) {
 				if(playerListEntry == null || ctx.world().getGameTime() % 20 == 0)
 					playerListEntry = Minecraft.getInstance().getConnection().getPlayerInfo(Minecraft.getInstance().player.getUUID());
-				if(playerListEntry != null && playerListEntry.getGameMode().isSurvival()) {
+				if(playerListEntry != null && playerListEntry.getGameMode() == GameType.ADVENTURE) {
 					ItemStack st = Minecraft.getInstance().player.getMainHandItem();
 					BlockState state = ctx.world().getBlockState((hitB).getBlockPos());
 					if(state.getBlock() == MBlocks.LOOTED_BLOCK) {

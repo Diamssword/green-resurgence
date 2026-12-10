@@ -1,7 +1,7 @@
 categorie,item,quantitée,pourcentage 1,pourcentage 2,rolls
-paper,cardboard,1,53,45,1-2
+,air,401,440,433,1-2
+paper,cardboard,1,53,45,
 paper,cardboard,2,5,3,
-,air,1,40,33,
 adesive,scotch,1,2,2,
 adesive,nail,1,,2,
 wood,furniture,1,,10,
