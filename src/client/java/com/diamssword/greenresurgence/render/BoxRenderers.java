@@ -5,7 +5,6 @@ import com.diamssword.greenresurgence.items.helpers.IStructureProvider;
 import com.diamssword.greenresurgence.network.CurrentZonePacket;
 import com.diamssword.greenresurgence.render.environment.EnvironementAreas;
 import com.diamssword.greenresurgence.structure.StructureInfos;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -17,11 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class BoxRenderers {
 	public static void drawAdventureOutline(BlockPos pos, net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext ctx) {
@@ -30,21 +25,7 @@ public class BoxRenderers {
 
 	public static void drawAdventureOutline(BlockPos pos, net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext ctx, float r, float g, float b) {
 
-		BlockState st = ctx.world().getBlockState(pos);
-		PoseStack matrix = ctx.matrixStack();
-		matrix.pushPose();
-		VoxelShape shape = st.getShape(ctx.world(), pos, CollisionContext.of(ctx.gameRenderer().getMinecraft().player));
-		Vec3 camPos = ctx.camera().getPosition();
-		matrix.translate(-camPos.x, -camPos.y, -camPos.z);
-		if(shape != null && !shape.isEmpty()) {
-			shape = shape.move(pos.getX(), pos.getY(), pos.getZ());
-			AABB box = shape.bounds().inflate(0.005);
-			long ticks = Minecraft.getInstance().level.getGameTime();
-			float tot = (float) (Math.sin(2 * Math.PI * ticks / 40) * (0.7f - -0f) / 2 + (0.7f + -0f) / 2); // Math.min(0.5f,(ticks % 20) / 20f);
-			LevelRenderer.renderLineBox(matrix, ctx.consumers().getBuffer(RenderType.LINES), box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, r, g, b, 0.3f + tot);
-
-		}
-		matrix.popPose();
+		AdventureOutlineRenderer.draw(pos, ctx, r, g, b);
 	}
 
 	public static void drawStructureBox(WorldRenderContext ctx, MultiBufferSource.BufferSource consumers, Vec3 pos, Vec3 size, float r, float g, float b, float a) {

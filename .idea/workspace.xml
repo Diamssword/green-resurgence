@@ -6,101 +6,11 @@
   <component name="ChangeListManager">
     <list default="true" id="d2280433-581a-4b82-ab53-687b6ee5ff53" name="Changes" comment="hanled special effects">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/blocks.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/blocks.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/bois.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/bois.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/carton.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/carton.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/ceramique.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/ceramique.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/chimique.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/chimique.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/electronique.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/electronique.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/feraille.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/feraille.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/fibre.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/fibre.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/os.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/os.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/papier.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/papier.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/pierre.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/pierre.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/plastique.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/plastique.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/tissue.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/tissue.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/csv/verre.csv" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/csv/verre.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1_bois_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1_bois_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1_fibre_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1_fibre_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1_pierre_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1_pierre_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1_tissue_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/bois_1_tissue_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/carton_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/carton_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/carton_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/carton_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_1_ceramique_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_1_ceramique_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_2_bois_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_2_bois_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_2_ceramique_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_2_ceramique_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_3_bois_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/ceramique_3_bois_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_1_electronique_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_1_electronique_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_5.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/chimique_5.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_5.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/electronique_5.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1_bois_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1_bois_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1_ceramique_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1_ceramique_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1_feraille_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1_feraille_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1_plastique_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_1_plastique_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_2_feraille_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_2_feraille_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_2_plastique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_2_plastique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_3_bois_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_3_bois_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_3_bois_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_3_bois_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_3_ceramique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_3_ceramique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_4_bois_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_4_bois_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_5.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_5.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_5_tissue_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/feraille_5_tissue_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/fibre_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/fibre_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/fibre_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/fibre_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/fibre_2_pierre_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/fibre_2_pierre_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_2_bois_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_2_bois_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_3_bois_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/os_3_bois_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/papier_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/papier_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/papier_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/papier_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/papier_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/papier_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_1_pierre_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_1_pierre_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_5.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_5.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_6.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_6.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_7.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/pierre_7.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_1_electronique_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_1_electronique_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_1_electronique_5.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_1_electronique_5.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_3_chimique_2_electronique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_3_chimique_2_electronique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_3_electronique_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/plastique_3_electronique_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/tissue_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/tissue_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/tissue_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/tissue_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/tissue_2_fibre_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/tissue_2_fibre_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_1.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_1.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_1_plastique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_1_plastique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_1_verre_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_1_verre_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_2_plastique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_2_plastique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_3.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_3.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_3_electronique_2.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_3_electronique_2.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_3_electronique_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_3_electronique_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_4.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/loot_tables/lootable/verre_4.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lootable_parser/lootables.json" beforeDir="false" afterPath="$PROJECT_DIR$/lootable_parser/lootables.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/client/java/com/diamssword/greenresurgence/ClientEvents.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/client/java/com/diamssword/greenresurgence/ClientEvents.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/client/java/com/diamssword/greenresurgence/mixin/client/UserAttackBlockMixin.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/client/java/com/diamssword/greenresurgence/mixin/client/UserAttackBlockMixin.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/client/java/com/diamssword/greenresurgence/render/BoxRenderers.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/client/java/com/diamssword/greenresurgence/render/BoxRenderers.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/diamssword/greenresurgence/blockEntities/ModBlockEntity.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/diamssword/greenresurgence/blockEntities/ModBlockEntity.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/data/green_resurgence/lootables.json" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/data/green_resurgence/lootables.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -254,47 +164,47 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Application.(1)Minecraft Client .executor&quot;: &quot;Debug&quot;,
-    &quot;Application.Data Generation.executor&quot;: &quot;Debug&quot;,
-    &quot;Application.Minecraft Client (1).executor&quot;: &quot;Debug&quot;,
-    &quot;Application.Minecraft Client.executor&quot;: &quot;Debug&quot;,
-    &quot;Application.Minecraft Server.executor&quot;: &quot;Debug&quot;,
-    &quot;Gradle.Build green-resurgence.executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.Download Sources.executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.Load Gradle Dependencies.executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [:net.fabricmc.devlaunchinjector.Main.main()].executor&quot;: &quot;Debug&quot;,
-    &quot;Gradle.green-resurgence [build].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [clean].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [configureLaunch].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [downloadAssets].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [genCommonSources].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [genSourcesWithCfr].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [genSources].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [migrateMappings] (1).executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [migrateMappings].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [runClient].executor&quot;: &quot;Run&quot;,
-    &quot;Gradle.green-resurgence [runDatagen].executor&quot;: &quot;Run&quot;,
-    &quot;OverrideImplement.combined&quot;: &quot;false&quot;,
-    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;mapping-switch&quot;,
-    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/diamssword/Dev/Git/green-resurgence/src/main/resources/assets/green_resurgence/owo_ui/character&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;project.structure.last.edited&quot;: &quot;Modules&quot;,
-    &quot;project.structure.proportion&quot;: &quot;0.15&quot;,
-    &quot;project.structure.side.proportion&quot;: &quot;0.7468355&quot;,
-    &quot;run.code.analysis.last.selected.profile&quot;: &quot;pProject Default&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;reference.settingsdialog.project.gradle&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Application.(1)Minecraft Client .executor": "Debug",
+    "Application.Data Generation.executor": "Debug",
+    "Application.Minecraft Client (1).executor": "Debug",
+    "Application.Minecraft Client.executor": "Debug",
+    "Application.Minecraft Server.executor": "Debug",
+    "Gradle.Build green-resurgence.executor": "Run",
+    "Gradle.Download Sources.executor": "Run",
+    "Gradle.Load Gradle Dependencies.executor": "Run",
+    "Gradle.green-resurgence [:net.fabricmc.devlaunchinjector.Main.main()].executor": "Debug",
+    "Gradle.green-resurgence [build].executor": "Run",
+    "Gradle.green-resurgence [clean].executor": "Run",
+    "Gradle.green-resurgence [configureLaunch].executor": "Run",
+    "Gradle.green-resurgence [downloadAssets].executor": "Run",
+    "Gradle.green-resurgence [genCommonSources].executor": "Run",
+    "Gradle.green-resurgence [genSourcesWithCfr].executor": "Run",
+    "Gradle.green-resurgence [genSources].executor": "Run",
+    "Gradle.green-resurgence [migrateMappings] (1).executor": "Run",
+    "Gradle.green-resurgence [migrateMappings].executor": "Run",
+    "Gradle.green-resurgence [runClient].executor": "Run",
+    "Gradle.green-resurgence [runDatagen].executor": "Run",
+    "OverrideImplement.combined": "false",
+    "RunOnceActivity.OpenProjectViewOnStart": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "mapping-switch",
+    "ignore.virus.scanning.warn.message": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/home/diamssword/Dev/Git/green-resurgence/src/main/resources/assets/green_resurgence/owo_ui/character",
+    "nodejs_package_manager_path": "npm",
+    "project.structure.last.edited": "Modules",
+    "project.structure.proportion": "0.15",
+    "project.structure.side.proportion": "0.7468355",
+    "run.code.analysis.last.selected.profile": "pProject Default",
+    "settings.editor.selected.configurable": "reference.settingsdialog.project.gradle"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CreateClassDialog.RecentsKey">
       <recent name="com.diamssword.greenresurgence.gui.faction" />

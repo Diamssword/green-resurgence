@@ -105,7 +105,17 @@ public class ClientEvents {
 			if(hit instanceof BlockHitResult hitB) {
 				if(playerListEntry == null || ctx.world().getGameTime() % 20 == 0)
 					playerListEntry = Minecraft.getInstance().getConnection().getPlayerInfo(Minecraft.getInstance().player.getUUID());
-				if(playerListEntry != null && playerListEntry.getGameMode() == GameType.ADVENTURE) {
+				if(playerListEntry != null && playerListEntry.getGameMode() == GameType.SURVIVAL) {
+					BlockState state = ctx.world().getBlockState((hitB).getBlockPos());
+					if(CurrentZonePacket.currentZone != null) {
+						for(FactionZone box : CurrentZonePacket.currentZone.zones) {
+							if(box.getBounds().isInside(hitB.getBlockPos())) {
+								return BaseInteractions.shouldOverlayBlock(Minecraft.getInstance().level, hitB.getBlockPos(), state);
+							}
+						}
+					}
+					return false;
+				} else if(playerListEntry != null && playerListEntry.getGameMode() == GameType.ADVENTURE) {
 					ItemStack st = Minecraft.getInstance().player.getMainHandItem();
 					BlockState state = ctx.world().getBlockState((hitB).getBlockPos());
 					if(state.getBlock() == MBlocks.LOOTED_BLOCK) {
@@ -137,13 +147,6 @@ public class ClientEvents {
 							return false;
 						}
 					}
-					if(CurrentZonePacket.currentZone != null) {
-						for(FactionZone box : CurrentZonePacket.currentZone.zones) {
-							if(box.getBounds().isInside(hitB.getBlockPos())) {
-								return BaseInteractions.shouldOverlayBlock(Minecraft.getInstance().level, hitB.getBlockPos(), state);
-							}
-						}
-					}
 					return false;
 				}
 
@@ -153,6 +156,7 @@ public class ClientEvents {
 	}
 
 	private static InteractionResult attackBlock(BlockPos pos, Direction dir) {
+		
 		if(System.currentTimeMillis() < cooldown + 600) {
 			return InteractionResult.FAIL;
 		}
