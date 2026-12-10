@@ -132,8 +132,13 @@ public class ClientEvents {
 					} else if(st != null) {
 						var tool = LootableLogic.getGoodTool(st, state, 2);
 						if(tool != null) {
-							var col = tool == Lootables.CONTAINER.location() ? 0.5f : 1;
-							BoxRenderers.drawAdventureOutline((hitB).getBlockPos(), ctx, col, col, 1);
+							// A container should only show its normal white tool outline when the
+							// held item is actually the container interaction tool. Other tools
+							// may match the block but do not open the container.
+							//if(LootableLogic.isContainer(state) && !tool.equals(Lootables.CONTAINER.location()))
+							//	return false;
+							if(!tool.equals(Lootables.CONTAINER.location()))
+								BoxRenderers.drawAdventureOutline((hitB).getBlockPos(), ctx, 1, 1, 1);
 							return false;
 						}
 					}
@@ -146,7 +151,7 @@ public class ClientEvents {
 	}
 
 	private static InteractionResult attackBlock(BlockPos pos, Direction dir) {
-		
+
 		if(System.currentTimeMillis() < cooldown + 600) {
 			return InteractionResult.FAIL;
 		}

@@ -18,6 +18,7 @@ public class CustomHud {
 
 	public static void init() {
 		HudRenderCallback.EVENT.register(CustomHud::renderCustomHud);
+		HudRenderCallback.EVENT.register(ContainerIconHud::render);
 
 		final boolean[] deb = {false};
 		if(FabricLoader.getInstance().isDevelopmentEnvironment()) {
