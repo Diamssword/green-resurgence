@@ -45,6 +45,7 @@ public class Channels {
 		PacketBufSerializer.register(BlockState.class, StructureSizePacket::serializer, StructureSizePacket::unserializer);
 		PacketBufSerializer.register(NbtScreenProperty.class, NbtScreenProperty::serializer, NbtScreenProperty::unserializer);
 		PacketBufSerializer.register(ComposedIdentifier.class, (a, b) -> a.writeUtf(b.toString()), a -> new ComposedIdentifier(a.readUtf()));
+		LootedPackets.init();
 		AdventureInteract.init();
 		StructureSizePacket.init();
 		CurrentZonePacket.init();

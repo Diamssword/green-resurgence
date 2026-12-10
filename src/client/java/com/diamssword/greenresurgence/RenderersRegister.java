@@ -115,7 +115,6 @@ public class RenderersRegister {
 		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.EGIDE_VINES, RenderType.cutout());
 
 
-		BlockEntityRenderers.register(MBlocks.LOOTED_BLOCK.getEntityType(), LootedBlockEntityRenderer::new);
 		BlockEntityRenderers.register(MBlocks.ITEM_BLOCK.getEntityType(), ItemBlockEntityRenderer::new);
 		BlockEntityRenderers.register(MBlocks.IMAGE_BLOCK.getEntityType(), ImageBlockEntityRenderer::new);
 		BlockEntityRenderers.register(MBlocks.LOOT_ITEM_BLOCK.getEntityType(), ItemBlockEntityRenderer::new);

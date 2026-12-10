@@ -61,7 +61,8 @@
       "green_resurgence:player_data",
       "green_resurgence:player_inventory",
       "green_resurgence:environment_areas",
-      "green_resurgence:chunk_snapshot"
+      "green_resurgence:chunk_snapshot",
+      "green_resurgence:looted_chunk"
     ]
   }
 }

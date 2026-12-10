@@ -1,6 +1,5 @@
 package com.diamssword.greenresurgence.blockEntities;
 
-import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.containers.Containers;
 import com.diamssword.greenresurgence.containers.MultiInvScreenHandler;
 import com.diamssword.greenresurgence.containers.grids.ExtractOnlyGrid;
@@ -55,6 +54,9 @@ public class LootedBlockEntity extends BlockEntity {
 	}
 
 	public void setRealBlock(BlockState state) {
+		var old = this.block;
+		if(old == null)
+			old = Blocks.AIR.defaultBlockState();
 		this.block = state;
 		this.emptyBlock = LootableLogic.copyStateProperties(state, Lootables.getEmptyBlock(block.getBlock()));
 		boolean w = false;
@@ -64,13 +66,11 @@ public class LootedBlockEntity extends BlockEntity {
 		}
 		this.level.setBlockAndUpdate(this.worldPosition, this.getLevel().getBlockState(this.worldPosition).setValue(BlockStateProperties.WATERLOGGED, w));
 		this.setChanged();
-		this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_ALL);
+		this.level.sendBlockUpdated(this.worldPosition, old, this.getBlockState(), Block.UPDATE_ALL);
 	}
 
 	public void restoreDurability() {
-		ChunkSnapshot.getSnapshotFor(level, worldPosition).putBlock(worldPosition, this.getRealBlock(), false);
 		this.level.setBlockAndUpdate(worldPosition, this.getRealBlock());
-
 	}
 
 	public void attackBlock(ServerPlayer player) {
@@ -145,12 +145,8 @@ public class LootedBlockEntity extends BlockEntity {
 	}
 
 	public static <T extends BlockEntity> void tick(Level world, BlockPos pos, BlockState blockState, LootedBlockEntity t) {
-		if(world.getGameTime() % 100 == 0) {
-			if(System.currentTimeMillis() > t.lastBreak + GreenResurgence.CONFIG.serverOptions.cooldowns.respawnLootedBlockInSec() * 1000L) {
-				t.restoreDurability();
-			}
-
-		}
+		if(!world.isClientSide)
+			t.restoreDurability();
 	}
 
 	public static class Container extends MultiInvScreenHandler {

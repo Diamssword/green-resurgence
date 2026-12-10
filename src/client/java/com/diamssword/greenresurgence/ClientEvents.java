@@ -1,7 +1,6 @@
 package com.diamssword.greenresurgence;
 
 import com.diamssword.greenresurgence.blockEntities.ConnectorBlockEntity;
-import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
 import com.diamssword.greenresurgence.compat.DiegesisState;
 import com.diamssword.greenresurgence.entities.NPCEntity;
 import com.diamssword.greenresurgence.event.AttackBlockCallback;
@@ -15,6 +14,7 @@ import com.diamssword.greenresurgence.network.GuiPackets;
 import com.diamssword.greenresurgence.particles.FogRenderer;
 import com.diamssword.greenresurgence.render.AdventureBlockHighlight;
 import com.diamssword.greenresurgence.render.BoxRenderers;
+import com.diamssword.greenresurgence.render.LootedBlockOverlayRenderer;
 import com.diamssword.greenresurgence.render.WireRenderer;
 import com.diamssword.greenresurgence.render.entities.NPCEntityRenderer;
 import com.diamssword.greenresurgence.render.images.TextureCache;
@@ -94,6 +94,7 @@ public class ClientEvents {
 
 		AttackBlockCallback.EVENT.register(ClientEvents::attackBlock);
 		WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register(ClientEvents::beforeBlockOutline);
+		WorldRenderEvents.AFTER_ENTITIES.register(LootedBlockOverlayRenderer::render);
 		PlaceBlockCallback.EVENT.register(ClientEvents::placeBlock);
 		ClientTickEvents.END_CLIENT_TICK.register(ClientEvents::vehicleControl);
 		ClientTickEvents.END_WORLD_TICK.register(FogRenderer::updateFog);
@@ -118,18 +119,7 @@ public class ClientEvents {
 				} else if(playerListEntry != null && playerListEntry.getGameMode() == GameType.ADVENTURE) {
 					ItemStack st = Minecraft.getInstance().player.getMainHandItem();
 					BlockState state = ctx.world().getBlockState((hitB).getBlockPos());
-					if(state.getBlock() == MBlocks.LOOTED_BLOCK) {
-						LootedBlockEntity ent = MBlocks.LOOTED_BLOCK.getBlockEntity((hitB).getBlockPos(), ctx.world());
-						if(st != null) {
-							var tool = LootableLogic.getGoodTool(st, ent.getDisplayBlock(), 2);
-							if(tool != null) {
-								var col = tool == Lootables.CONTAINER.location() ? 0.5f : 1;
-								BoxRenderers.drawAdventureOutline((hitB).getBlockPos(), ctx, col, col, 1);
-								return false;
-							}
-						}
-
-					} else if(state.hasBlockEntity() && ctx.world().getBlockEntity(hitB.getBlockPos()) instanceof IAdvancedLootableBlock res) {
+					if(state.hasBlockEntity() && ctx.world().getBlockEntity(hitB.getBlockPos()) instanceof IAdvancedLootableBlock res) {
 						if(res.canBeInteracted()) {
 							BoxRenderers.drawAdventureOutline((hitB).getBlockPos(), ctx);
 							return false;
@@ -164,18 +154,12 @@ public class ClientEvents {
 			Player player = Minecraft.getInstance().player;
 			ItemStack st = player.getMainHandItem();
 			BlockState state = player.level().getBlockState(pos);
-			if(state.getBlock() == MBlocks.LOOTED_BLOCK) {
-				LootedBlockEntity ent = MBlocks.LOOTED_BLOCK.getBlockEntity(pos, player.level());
-				if(st != null && LootableLogic.isGoodTool(st, ent.getDisplayBlock(), 0)) {
-					sendInteract(pos, player);
-					return InteractionResult.SUCCESS;
-				}
-			} else if(state.hasBlockEntity() && player.level().getBlockEntity(pos) instanceof IAdvancedLootableBlock res) {
+			if(state.hasBlockEntity() && player.level().getBlockEntity(pos) instanceof IAdvancedLootableBlock res) {
 				if(res.canBeInteracted()) {
 					sendInteract(pos, player);
 					return InteractionResult.SUCCESS;
 				}
-			} else if(st != null && LootableLogic.isGoodTool(st, Minecraft.getInstance().level.getBlockState(pos), 0)) {
+			} else if(st != null && LootableLogic.isGoodTool(st, state, 0)) {
 				sendInteract(pos, player);
 				return InteractionResult.SUCCESS;
 			}

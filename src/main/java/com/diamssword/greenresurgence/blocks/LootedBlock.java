@@ -3,8 +3,6 @@ package com.diamssword.greenresurgence.blocks;
 import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -36,12 +34,6 @@ public class LootedBlock extends ModBlockEntity<LootedBlockEntity> implements Si
 	@Override
 	public Class<LootedBlockEntity> getBlockEntityClass() {
 		return LootedBlockEntity.class;
-	}
-
-	@Override
-	public BlockState getAppearance(BlockState state, BlockAndTintGetter renderView, BlockPos pos, Direction side, @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
-		return getBlockEntity(pos, renderView).getDisplayBlock();
-		//return super.getAppearance(state, renderView, pos, side, sourceState, sourcePos);
 	}
 
 	@Override

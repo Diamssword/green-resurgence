@@ -1,17 +1,17 @@
 package com.diamssword.greenresurgence.systems.lootables;
 
 import com.diamssword.greenresurgence.GreenResurgence;
-import com.diamssword.greenresurgence.MBlocks;
 import com.diamssword.greenresurgence.blockEntities.LootedBlockEntity;
+import com.diamssword.greenresurgence.containers.Containers;
+import com.diamssword.greenresurgence.containers.grids.ExtractOnlyGrid;
+import com.diamssword.greenresurgence.network.LootedPackets;
 import com.diamssword.greenresurgence.systems.equipement.IEquipementItem;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
@@ -31,30 +32,77 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
 public class LootableLogic {
 	public static InteractionResult onRightClick(Player player, Level w, InteractionHand hand, BlockHitResult hit) {
-		if(player instanceof ServerPlayer pl) {
-			if(pl.gameMode.getGameModeForPlayer() == GameType.ADVENTURE) {
-				BlockPos p = hit.getBlockPos();
-				BlockState state = player.level().getBlockState(p);
-				if(state.getBlock() == MBlocks.LOOTED_BLOCK) {
-					LootedBlockEntity ent = MBlocks.LOOTED_BLOCK.getBlockEntity(p, player.level());
+		if(player instanceof ServerPlayer pl && pl.gameMode.getGameModeForPlayer() == GameType.ADVENTURE) {
+			BlockPos pos = hit.getBlockPos();
+			BlockState state = player.level().getBlockState(pos);
+			LootedChunkData data = LootedChunkData.get(player.level(), pos);
+			LootEntry entry = data.get(pos);
 
-					if(Lootables.CONTAINER.location().equals(getGoodTool(ItemStack.EMPTY, ent.getRealBlock(), 1))) {
-						ent.openInventory((ServerPlayer) player);
-						return InteractionResult.SUCCESS;
-					}
-				} else if(Lootables.CONTAINER.location().equals(getGoodTool(ItemStack.EMPTY, state, 1))) {
-					player.level().setBlockAndUpdate(p, MBlocks.LOOTED_BLOCK.defaultBlockState());
-					var te = MBlocks.LOOTED_BLOCK.getBlockEntity(p, player.level());
-					te.setRealBlock(state);
-					te.durability = LootedBlockEntity.MAX + 1;
-					te.openInventory((ServerPlayer) player);
+			if(entry != null) {
+				if(!entry.isValidFor(state)) {
+					data.remove(pos);
+					return InteractionResult.PASS;
+				}
+				// The empty visual is not lootable anymore; let it behave normally.
+				if(entry.isBroken())
+					return InteractionResult.PASS;
+				if(isContainer(entry.original())) {
+					openInventory(pl, data, pos, entry);
 					return InteractionResult.SUCCESS;
 				}
+				return InteractionResult.PASS;
+			}
+
+			if(isContainer(state)) {
+				entry = data.getOrCreate((ServerLevel) player.level(), pos, state);
+				if(entry == null)
+					return InteractionResult.PASS;
+				openInventory(pl, data, pos, entry);
+				return InteractionResult.SUCCESS;
 			}
 		}
 		return InteractionResult.PASS;
+	}
+
+	public static void openInventory(ServerPlayer player, LootedChunkData data, BlockPos pos, LootEntry entry) {
+		var inventory = entry.getOrCreateInventory(player, pos, data);
+		Containers.createHandler(player, pos, (sync, inv, p1) ->
+				new LootedBlockEntity.Container(sync, player, new ExtractOnlyGrid("loot", inventory, 3, 3)));
+	}
+
+	/**
+	 * Applies one loot hit and syncs the new progress to tracking players.
+	 */
+	public static boolean damage(ServerPlayer player, LootedChunkData data, BlockPos pos, LootEntry entry) {
+		ServerLevel level = (ServerLevel) player.level();
+		BlockState current = level.getBlockState(pos);
+		if(!entry.isValidFor(current)) {
+			data.remove(pos);
+			return false;
+		}
+		if(entry.durability() <= 0)
+			return false;
+
+		BlockState original = entry.original();
+		giveLoot(player, pos, original);
+		level.playSound(null, pos, original.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.5f, 1f + (float) Math.random());
+		level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(original));
+
+		entry.decrement();
+		data.setDirty();
+		if(entry.durability() <= 0) {
+			level.setBlock(pos, entry.empty(), Block.UPDATE_ALL);
+			LootedPackets.sendRemove(level, pos);
+		} else {
+			LootedPackets.sendProgress(level, pos, entry.durability());
+		}
+		return true;
 	}
 
 	public static void giveLoot(ServerPlayer player, BlockPos pos, BlockState state) {

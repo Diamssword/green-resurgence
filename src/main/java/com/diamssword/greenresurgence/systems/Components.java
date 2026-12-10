@@ -5,6 +5,7 @@ import com.diamssword.greenresurgence.systems.character.PlayerInventoryData;
 import com.diamssword.greenresurgence.systems.environment.EnvironementAreas;
 import com.diamssword.greenresurgence.systems.faction.perimeter.FactionList;
 import com.diamssword.greenresurgence.systems.faction.worldSnapshot.ChunkSnapshot;
+import com.diamssword.greenresurgence.systems.lootables.LootedChunkData;
 import dev.onyxstudios.cca.api.v3.chunk.ChunkComponentFactoryRegistry;
 import dev.onyxstudios.cca.api.v3.chunk.ChunkComponentInitializer;
 import dev.onyxstudios.cca.api.v3.component.ComponentKey;
@@ -22,6 +23,7 @@ public class Components implements EntityComponentInitializer, WorldComponentIni
 	public static final ComponentKey<PlayerData> PLAYER_DATA = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:player_data"), PlayerData.class);
 	public static final ComponentKey<PlayerInventoryData> PLAYER_INVENTORY = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:player_inventory"), PlayerInventoryData.class);
 	public static final ComponentKey<ChunkSnapshot> CHUNK_SNAPSHOT = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:chunk_snapshot"), ChunkSnapshot.class);
+	public static final ComponentKey<LootedChunkData> LOOTED_CHUNK = ComponentRegistryV3.INSTANCE.getOrCreate(new ResourceLocation("green_resurgence:looted_chunk"), LootedChunkData.class);
 
 	@Override
 	public void registerEntityComponentFactories(EntityComponentFactoryRegistry registry) {
@@ -39,5 +41,6 @@ public class Components implements EntityComponentInitializer, WorldComponentIni
 	@Override
 	public void registerChunkComponentFactories(ChunkComponentFactoryRegistry registry) {
 		registry.register(CHUNK_SNAPSHOT, ChunkSnapshot::new);
+		registry.register(LOOTED_CHUNK, LootedChunkData::new);
 	}
 }

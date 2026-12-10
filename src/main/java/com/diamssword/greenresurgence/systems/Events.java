@@ -15,6 +15,7 @@ import com.diamssword.greenresurgence.systems.environment.EnvironementAreas;
 import com.diamssword.greenresurgence.systems.faction.BaseInteractions;
 import com.diamssword.greenresurgence.systems.lootables.LootableLogic;
 import com.diamssword.greenresurgence.systems.lootables.Lootables;
+import com.diamssword.greenresurgence.systems.lootables.LootedSystem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -79,6 +80,7 @@ public class Events {
 			});
 		});
 		UseBlockCallback.EVENT.register(LootableLogic::onRightClick);
+		LootedSystem.init();
 		PlayerEvents.init();
 		PlayerJumpEvent.onJump.register((p) -> {
 			p.getComponent(Components.PLAYER_DATA).healthManager.consumeEnergy(10f);
