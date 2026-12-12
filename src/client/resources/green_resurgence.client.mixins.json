@@ -16,6 +16,7 @@
     "OwOSurfaceMixin",
     "PlayerModelMixin",
     "PlayerRenderMixin",
+    "TakeItemEntityMixin",
     "UserAttackBlockMixin",
     "WorldRenderMixin"
   ],

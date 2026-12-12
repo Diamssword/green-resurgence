@@ -174,8 +174,16 @@
                         <!-- Bas Droite -->
                         <flow-layout direction="vertical">
                             <children>
+                                   <collecteditems id="collected" right-oriented="true" auto-scroll-interval="3">
+                                       <positioning type="absolute">0,0</positioning>
+                                       <z-index>-1</z-index>
+                                                <sizing><horizontal method="fill">100</horizontal><vertical
+                                                        method="fill">100</vertical></sizing>
+                                        </collecteditems>
                                 <flow-layout direction="horizontal">
+
                                     <children>
+
                                         <hudicon id="mountIcon" texture="green_resurgence:hud/icons.png"
                                                  texture-width="32" texture-height="32" region-height="9"
                                                  region-width="9" u="0" v="10">

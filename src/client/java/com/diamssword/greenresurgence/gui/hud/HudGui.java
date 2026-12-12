@@ -16,11 +16,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
-import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.NonNullList;
@@ -30,8 +25,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 public class HudGui extends BaseUIModelScreen<FlowLayout> {
+	public CollectedItemsComponent itemList;
 	private FlowLayout root;
 	private final List<Runnable> tickers = new ArrayList<>();
 	private Surface savedMountSurface;
@@ -84,6 +85,14 @@ public class HudGui extends BaseUIModelScreen<FlowLayout> {
 				}
 			});
 		}
+		itemList = rootComponent.childById(CollectedItemsComponent.class, "collected");
+		attachWithTicker(CollectedItemsComponent.class, "collected", (c) -> {
+			//	c.color(HoloPanels.getCurrentStyle().getHightlightColor().solid());
+
+			if(Math.random() < 0.01) {
+				//		c.addItem(new ItemStack(BuiltInRegistries.ITEM.byId((int) (Math.random() * 1000))));
+			}
+		});
 		attachWithTicker(IconComponent.class, "infectionIcon", (c) -> {
 			c.color(HoloPanels.getCurrentStyle().getHightlightColor().solid());
 			var man = this.minecraft.player.getComponent(Components.PLAYER_DATA).healthManager;

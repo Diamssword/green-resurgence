@@ -11,6 +11,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 public class CustomHud {
@@ -60,6 +61,12 @@ public class CustomHud {
 		if(instance != null)
 			instance.resize(cl, w, h);
 
+	}
+
+	public static void addItemToList(ItemStack stack) {
+		System.out.println("call");
+		if(instance != null && instance.itemList != null)
+			instance.itemList.addItem(stack);
 	}
 
 	private static void renderCustomHud(GuiGraphics context, float tickDelta) {

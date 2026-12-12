@@ -35,7 +35,7 @@ public class ComponentsRegister {
 		UIParsing.registerFactory("freerowgrid", FreeRowGridLayout::parse);
 		UIParsing.registerFactory("bentity", BetterEntityComponent::parse);
 		UIParsing.registerFactory("alabel", element -> new AdaptiveLabelComponent(Component.empty()));
-
+		UIParsing.registerFactory("collecteditems", CollectedItemsComponent::parse);
 
 	}
 }
