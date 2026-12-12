@@ -24,7 +24,7 @@ import net.minecraft.world.phys.HitResult;
 public final class ContainerIconHud {
 	private static final ResourceLocation CHEST_ICON =
 			GreenResurgence.asRessource("textures/gui/hud/container_chest.png");
-	private static final int SIZE = 16;
+	private static final int SIZE = 14;
 
 	private ContainerIconHud() {
 	}

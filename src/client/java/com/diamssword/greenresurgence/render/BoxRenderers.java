@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class BoxRenderers {
 	public static void drawAdventureOutline(BlockPos pos, net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext ctx) {
-		drawAdventureOutline(pos, ctx, 1, 1, 1);
+		drawAdventureOutline(pos, ctx, 0.5f, 0.5f, 0.5f);
 	}
 
 	public static void drawAdventureOutline(BlockPos pos, net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext ctx, float r, float g, float b) {

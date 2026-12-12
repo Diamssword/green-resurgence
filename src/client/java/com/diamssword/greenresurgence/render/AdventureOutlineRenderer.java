@@ -89,7 +89,7 @@ public final class AdventureOutlineRenderer {
 		matrices.translate(-camera.x, -camera.y, -camera.z);
 		matrices.translate(pos.getX(), pos.getY(), pos.getZ());
 
-		float alpha = BASE_ALPHA + pulse(level.getGameTime());
+		float alpha = 0.5f;//BASE_ALPHA + pulse(level.getGameTime());
 		VertexConsumer consumer = ctx.consumers().getBuffer(OUTLINE);
 		PoseStack.Pose pose = matrices.last();
 		Matrix4f positionMatrix = pose.pose();

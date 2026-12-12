@@ -138,7 +138,7 @@ public class ClientEvents {
 							//if(LootableLogic.isContainer(state) && !tool.equals(Lootables.CONTAINER.location()))
 							//	return false;
 							if(!tool.equals(Lootables.CONTAINER.location()))
-								BoxRenderers.drawAdventureOutline((hitB).getBlockPos(), ctx, 1, 1, 1);
+								BoxRenderers.drawAdventureOutline((hitB).getBlockPos(), ctx);
 							return false;
 						}
 					}
