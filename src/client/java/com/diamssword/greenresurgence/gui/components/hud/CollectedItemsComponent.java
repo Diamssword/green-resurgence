@@ -20,6 +20,11 @@ import org.w3c.dom.Element;
  * existing ones and pop in. Once full, newer rows push older rows down and out. A timed auto-scroll
  * also slides the bottom row out of view even when no new items arrive; rows leaving the bottom are
  * clipped and faded.
+ *
+ * <p>Rows only ever move toward their slot over a shared duration, so the feed keeps its spacing
+ * and rows never cross each other while sliding (which used to draw rows on top of one another when
+ * several items were picked up at once). Merging an item refreshes its row in place instead of
+ * moving it to the top.
  */
 public class CollectedItemsComponent extends BaseComponent implements IHideableComponent {
 	private static final int ROW_HEIGHT = 9;
@@ -30,8 +35,10 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 	private static final float RENDER_SCALE = 0.5f;
 	private static final int DEFAULT_ROWS = 5;
 	private static final int MAX_ENTRIES = 64;
-	private static final float BASE_SCROLL_SPEED = 14f;
+	private static final float BASE_SCROLL_SPEED = 60f;
 	private static final float POP_SPEED = 7f;
+	private static final float MIN_SLIDE_TIME = 0.06f;
+	private static final float MAX_SLIDE_TIME = 0.35f;
 	private static final float DEFAULT_AUTO_SCROLL_INTERVAL = 6f;
 
 	private final List<Entry> entries = new ArrayList<>();
@@ -42,6 +49,7 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 	private float autoScrollInterval = DEFAULT_AUTO_SCROLL_INTERVAL;
 	private float timeSinceAutoScroll;
 	private int lastHeight = -1;
+	private boolean laidOut;
 	private int textColor = 0xFFFFFFFF;
 
 	public CollectedItemsComponent() {
@@ -56,25 +64,24 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 			return this;
 
 		if(mergeSameItems) {
-			for(int i = 0; i < entries.size(); i++) {
-				Entry entry = entries.get(i);
-				if(ItemStack.isSameItemSameTags(entry.icon, stack)) {
-					entries.remove(i);
-					entry.count = (int) Math.min(Integer.MAX_VALUE, (long) entry.count + count);
-					entry.updateLabel();
-					entry.pop = 0f;
-					entry.exiting = false;
-					entries.add(0, entry);
-					layoutTargets();
-					return this;
-				}
+			for(Entry entry : entries) {
+				// Rows already sliding out are left alone: merging into one would yank it back
+				// up through the rest of the feed.
+				if(entry.exiting || !ItemStack.isSameItemSameTags(entry.icon, stack))
+					continue;
+				entry.count = (int) Math.min(Integer.MAX_VALUE, (long) entry.count + count);
+				entry.updateLabel();
+				entry.pop = 0f;
+				return this;
 			}
 		}
 
 		Entry entry = new Entry(stack.copy(), count);
 		entries.add(0, entry);
 		layoutTargets();
-		entry.y = height > 0 ? entry.targetY : 0f;
+		// New rows appear in their slot and pop in; only the existing rows slide.
+		entry.y = entry.targetY;
+		entry.t = 1f;
 
 		if(entries.size() > MAX_ENTRIES) {
 			entries.remove(entries.size() - 1);
@@ -128,9 +135,22 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 		return rightOriented;
 	}
 
+	/**
+	 * Center of the icon slot the next row would occupy, in GUI-scaled screen coordinates.
+	 */
+	public float iconAnchorX() {
+		return rightOriented ? this.x + this.width - ICON_SIZE / 2f : this.x + ICON_SIZE / 2f;
+	}
+
+	public float iconAnchorY() {
+		int rows = Math.min(entries.size() + 1, Math.max(1, this.height / ROW_HEIGHT));
+		return this.y + this.height - (rows - 0.5f) * ROW_HEIGHT;
+	}
+
 	public void clearItems() {
 		entries.clear();
 		timeSinceAutoScroll = 0f;
+		laidOut = false;
 	}
 
 	@Override
@@ -163,17 +183,14 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 		}
 
 		float frameTime = Mth.clamp(Minecraft.getInstance().getFrameTimeNs() / 1_000_000_000f, 0f, 0.05f);
-		int visibleRows = Math.max(1, height / ROW_HEIGHT);
-		int overflow = Math.max(0, entries.size() - visibleRows);
-		float speed = Math.min(scrollSpeed * (1f + overflow * 0.75f), scrollSpeed * 4f);
-		float step = speed * frameTime;
 
 		for(Entry entry : entries) {
 			entry.pop = Math.min(1f, entry.pop + frameTime * POP_SPEED);
-			if(entry.y < entry.targetY)
-				entry.y = Math.min(entry.targetY, entry.y + step);
-			else if(entry.y > entry.targetY)
-				entry.y = Math.max(entry.targetY, entry.y - step);
+			if(entry.t >= 1f)
+				continue;
+			entry.t = Math.min(1f, entry.t + frameTime / entry.duration);
+			float k = 1f - (1f - entry.t) * (1f - entry.t) * (1f - entry.t);
+			entry.y = entry.fromY + (entry.targetY - entry.fromY) * k;
 		}
 
 		if(autoScrollInterval > 0f && height > 0) {
@@ -184,7 +201,9 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 			}
 		}
 
-		if(height > 0 && entries.removeIf(entry -> entry.y >= height))
+		// Only drop rows that are out of view *and* heading out; rows sliding back up cross
+		// the bottom edge temporarily.
+		if(height > 0 && entries.removeIf(entry -> entry.targetY >= height && entry.y >= height))
 			layoutTargets();
 	}
 
@@ -244,25 +263,52 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 		int maxRows = Math.max(1, height / ROW_HEIGHT);
 		int visibleCount = 0;
 		for(Entry entry : entries) {
-			if(entry.exiting)
-				entry.targetY = height + ROW_HEIGHT;
-			else
+			if(!entry.exiting)
 				visibleCount++;
 		}
 
 		int placed = 0;
 		for(Entry entry : entries) {
-			if(entry.exiting)
-				continue;
-			if(visibleCount <= maxRows) {
-				// Fill upward from the bottom of the component.
-				entry.targetY = height - (visibleCount - placed) * ROW_HEIGHT;
+			float targetY;
+			if(entry.exiting) {
+				targetY = height + ROW_HEIGHT;
 			} else {
-				// The feed is full: newest at the top, oldest rows below (and out).
-				entry.targetY = placed * ROW_HEIGHT;
+				if(visibleCount <= maxRows) {
+					// Fill upward from the bottom of the component.
+					targetY = height - (visibleCount - placed) * ROW_HEIGHT;
+				} else {
+					// The feed is full: newest at the top, oldest rows below (and out).
+					targetY = placed * ROW_HEIGHT;
+				}
+				placed++;
 			}
-			placed++;
+
+			if(laidOut) {
+				slideTo(entry, targetY);
+			} else {
+				// First layout (or after a clear): place rows without animating them in.
+				entry.y = targetY;
+				entry.targetY = targetY;
+				entry.t = 1f;
+			}
 		}
+		laidOut = true;
+	}
+
+	/**
+	 * Retargets a row. Every row that shifts by the same amount animates over the same duration,
+	 * so the feed keeps its row spacing instead of rows overtaking (and drawing over) each other.
+	 * A row that is already heading for the same slot keeps its in-flight animation.
+	 */
+	private void slideTo(Entry entry, float targetY) {
+		if(entry.targetY == targetY)
+			return;
+
+		entry.fromY = entry.y;
+		entry.targetY = targetY;
+		float distance = Math.abs(targetY - entry.fromY);
+		entry.duration = Mth.clamp(distance / scrollSpeed, MIN_SLIDE_TIME, MAX_SLIDE_TIME);
+		entry.t = 0f;
 	}
 
 	private void autoScrollDown() {
@@ -283,9 +329,7 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 		if(entries.size() > removeFrom + 1)
 			entries.subList(removeFrom + 1, entries.size()).clear();
 
-		Entry bottom = entries.get(removeFrom);
-		bottom.exiting = true;
-		bottom.targetY = height + ROW_HEIGHT;
+		entries.get(removeFrom).exiting = true;
 		layoutTargets();
 	}
 
@@ -325,7 +369,10 @@ public class CollectedItemsComponent extends BaseComponent implements IHideableC
 		private int count;
 		private Component label;
 		private float y;
+		private float fromY;
 		private float targetY;
+		private float duration = 1f;
+		private float t = 1f;
 		private float pop;
 		private boolean exiting;
 

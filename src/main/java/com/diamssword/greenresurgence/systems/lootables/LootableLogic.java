@@ -128,11 +128,19 @@ public class LootableLogic {
 		if(tool != null) {
 			var loot = findLootTag(state, tool);
 			if(loot != null) {
+				List<ItemStack> granted = new ArrayList<>();
 				LootTable lootTable = serverWorld.getServer().getLootData().getLootTable(loot);
 				lootTable.getRandomItems(lootContextParameterSet, l -> {
-					if(!player.addItem(l))
+					ItemStack before = l.copy();
+					if(!player.addItem(l) && !l.isEmpty())
 						player.spawnAtLocation(l);
+					// Only tell the client about what actually ended up in the inventory.
+					int added = before.getCount() - l.getCount();
+					if(added > 0)
+						granted.add(before.copyWithCount(added));
 				});
+				if(!granted.isEmpty())
+					LootedPackets.sendLootPopup(player, granted);
 			}
 		}
 	}

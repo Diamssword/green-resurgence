@@ -1,10 +1,12 @@
 package com.diamssword.greenresurgence.gui.hud;
 
 import com.diamssword.greenresurgence.GreenResurgence;
+import com.diamssword.greenresurgence.gui.animation.ItemAnimator;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.wispforest.owo.ui.event.WindowResizeCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
@@ -12,6 +14,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec2;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 public class CustomHud {
@@ -20,6 +24,9 @@ public class CustomHud {
 	public static void init() {
 		HudRenderCallback.EVENT.register(CustomHud::renderCustomHud);
 		HudRenderCallback.EVENT.register(ContainerIconHud::render);
+		// Registered last so item animations draw on top of every HUD component.
+		HudRenderCallback.EVENT.register(ItemAnimator::render);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ItemAnimator.clear());
 
 		final boolean[] deb = {false};
 		if(FabricLoader.getInstance().isDevelopmentEnvironment()) {
@@ -64,9 +71,19 @@ public class CustomHud {
 	}
 
 	public static void addItemToList(ItemStack stack) {
-		System.out.println("call");
 		if(instance != null && instance.itemList != null)
 			instance.itemList.addItem(stack);
+
+	}
+
+	/**
+	 * Center of the slot the next collected-item row will use, in GUI-scaled screen coordinates.
+	 * Handy as the destination of an animation that flies an item into the collected list.
+	 */
+	public static @Nullable Vec2 collectedItemsAnchor() {
+		if(instance == null || instance.itemList == null)
+			return null;
+		return new Vec2(instance.itemList.iconAnchorX(), instance.itemList.iconAnchorY());
 	}
 
 	private static void renderCustomHud(GuiGraphics context, float tickDelta) {
