@@ -34,6 +34,14 @@ block/item model and texture. Read the full workflow in
 
 ### 3. Shading and palette
 
+- **Urban materials first.** This is a grounded, urban/industrial setting:
+  concrete, plaster, off-white and warm-gray plastic, galvanized / brushed /
+  rusted metal, dark rubber and charcoal, asphalt, soot and grime should carry
+  almost all of the surface area. **Green is not a default material color** — do
+  not paint a prop green just because the mod is called green-resurgence.
+  Saturated hues are accents only: screens, LEDs, hazard stripes, neon, the lit
+  face of a sign, paint markings. A prop should read neutral with one or two
+  small accents.
 - Shade every face. Aim for a **10–20 step value ladder** per material, grouped
   into 3–5 perceptual bands: top lightest, front/back mid, east/west slightly
   darker, bottom darkest. No flat fills and no smooth gradients.
@@ -44,10 +52,13 @@ block/item model and texture. Read the full workflow in
   bright/dark material or a smooth gradient.
 - **Mottle the whole surface**, not just isolated clusters: 2–4 close value
   steps across large areas, with rust, dirt, and wear concentrated at edges,
-  seams, and the bottom of the face.
+  seams, and the bottom of the face. Blend wear into the surrounding value
+  ladder: mix it with the adjacent colors and fade the cluster edges, never hard
+  single-pixel rust specks.
 - Dither deliberately at tone boundaries; keep clusters hard-edged. Use a
-  cohesive desaturated palette (earthy greens, rust browns, concrete grays).
-  Keep saturated colors for accents (screens, hazard stripes, neon).
+  cohesive neutral palette (concrete grays, off-whites, warm grays, rust browns,
+  charcoal, plastic whites). Keep saturated colors for accents (screens, hazard
+  stripes, neon, indicator lights, sign faces).
 - Hard pixels only: alpha is 0 or 255. No anti-aliasing, blur, or photographic
   noise. `--allow-alpha` is only for glass/water/translucent materials.
 - The checker enforces, per used 32px cell: **≥40 unique colors**, **no color

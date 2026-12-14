@@ -34,6 +34,25 @@ The dominant convention is **2 px per model unit** (32×32 per full 16×16 face)
   sides), lid shell (back/edges) and a packed metal-detail cell (hinge, grip,
   antenna). UVs use 4 units per cell.
 
+## Palette direction
+
+The setting is grounded and urban/industrial. Most of every texture should be
+neutral material, not green:
+
+| Family | Examples | Notes |
+| --- | --- | --- |
+| Concrete / plaster | `#8f8f8c`, `#a2a19c`, `#b5b4ae` | stains, cracks, soot at the bottom |
+| Plastic (light) | `#d2d0c9`, `#b7b5ae`, `#9c9a93` | off-white / warm gray housings, appliances |
+| Plastic (dark) | `#2e3135`, `#212327`, `#191b1e` | charcoal trim, rubber, keyboards |
+| Metal | `#6e7275`, `#898d90`, `#9b9fa2` | galvanized, brushed, painted; rust `#574b3d` |
+| Asphalt / rubber | `#2b2b2a`, `#3a3a38`, `#4a4a47` | roads, mats, cables |
+| Grime / rust | `#4a4036`, `#645544`, `#2f2b27` | seams, corners, bottom edges |
+
+Green is an **accent**, not a material: use it for screens, LEDs, hazard
+stripes, neon, the lit face of a sign, or paint markings, and keep it small
+relative to the neutral surface. Never paint a whole prop green just because the
+mod is called green-resurgence.
+
 ## Palette samples
 
 | Texture | Dominant colors | Notes |
@@ -78,6 +97,9 @@ Build each face from a **10–20 step value ladder**, not a 3-color fill. Add:
 - distributed mottling across the whole panel (2–4 close values), not just
   isolated clusters
 - rust/dirt clusters at seams, corners, and the bottom edge
+- rust and grime blended into the surrounding values: mix the wear color with
+  the base pixels and fade the cluster edges; avoid hard 1px specks that read as
+  noise
 - hard-edged dithering at tone boundaries
 
 The checker enforces ≥40 unique colors, ≤35% dominant fill, and luma std ≥4 per
@@ -97,12 +119,15 @@ used cell. `--smooth` opts out for intentionally smooth plastic/glass.
 Do:
 
 - 32px cells stitched into larger atlases
-- desaturated earth palettes
+- neutral urban materials first: concrete, off-white/gray plastic, metal,
+  charcoal, rust and grime
+- saturated color only as a small accent (screen, LED, sign face, hazard paint)
 - hard pixels and deliberate dithering
 - simple silhouettes with rich textures
 
 Don't:
 
+- paint a prop green by default, or make green the dominant material
 - 64px+ per face
 - flat fills, single-color panels, or 3-color shading
 - smooth gradients, anti-aliasing, or photographic noise

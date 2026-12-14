@@ -6,14 +6,15 @@ import com.diamssword.greenresurgence.genericBlocks.GenericBlockSet.*;
 import com.google.common.collect.Lists;
 import io.wispforest.owo.itemgroup.Icon;
 import io.wispforest.owo.itemgroup.OwoItemGroup;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.SoundType;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 
 public class GenericBlocks {
 	private static final float CHAIR = -0.1f;
@@ -258,6 +259,7 @@ public class GenericBlocks {
 		diams.create("lamp/traffic_lamp_vertical").addSub(BlockType.PILLAR, ModelType.PILLAR, HitBox.SLAB).multistate(4).light(10).setTransparency(Transparency.NOTFULL).addGroup("signs").disableGen(true);
 		diams.create(simpleList("sign_", "_post", "stop", "parking", "no_way", "exclamation", "arrow_right", "arrow_left")).addSub(BlockType.PILLAR, ModelType.PILLAR, HitBox.CARPET).disableGen(true).addGroup("signs");
 		diams.create(simpleList("sign_", "_carpet", "stop", "parking", "no_way", "exclamation", "arrow_right", "arrow_left")).addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, HitBox.CARPET).disableGen(true).addGroup("signs");
+		diams.create("emergency_exit_sign").addSub(BlockType.OMNI_BLOCK, ModelType.CARPET, HitBox.CARPET).light(10).setTransparency(Transparency.NOTFULL).disableGen(true).addGroup("signs");
 		diams.create(append(simpleList("concrete_road_side_drainage_channel_", "", "angle", "angle_sidewalk", "grid", "grid_sidewalk", "straight", "straight_sidewalk"), "street_drain")).addSub(BlockType.PILLAR).disableGen(true).addGroup("sidewalk");
 		diams.create(simpleList("concrete_road_side_drainage_channel_", "_half", "angle", "grid", "straight")).addSub(BlockType.PILLAR, ModelType.SLAB, HitBox.FIXED_SLAB).disableGen(true).addGroup("sidewalk");
 		diams.create("concrete_road_side_drainage_channel_grid_half_sidewalk", "concrete_road_side_drainage_channel_straight_half_sidewalk").addSub(BlockType.PILLAR, ModelType.PILLAR, HitBox.STAIR).disableGen(true).addGroup("sidewalk");

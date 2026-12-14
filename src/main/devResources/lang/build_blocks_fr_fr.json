@@ -926,7 +926,8 @@
   "block.green_resurgence.teien_blue_bed": "Lit bleu",
   "item.green_resurgence.diams_vent": "[Aération]",
   "block.green_resurgence.diams_computer_big_purple": "Grand ordinateur violet",
-  "block.green_resurgence.teien_cracked_stone_bricks": "Briques de pierre fissurées"
+  "block.green_resurgence.teien_cracked_stone_bricks": "Briques de pierre fissurées",
+  "block.green_resurgence.diams_emergency_exit_sign": "Panneau de sortie de secours"
 
 
 }
