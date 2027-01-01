@@ -5,6 +5,7 @@ import com.diamssword.greenresurgence.items.helpers.IStructureProvider;
 import com.diamssword.greenresurgence.network.CurrentZonePacket;
 import com.diamssword.greenresurgence.render.environment.EnvironementAreas;
 import com.diamssword.greenresurgence.structure.StructureInfos;
+import com.diamssword.greenresurgence.systems.lootables.IAdvancedLootableBlock;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -20,7 +21,14 @@ import net.minecraft.world.phys.Vec3;
 
 public class BoxRenderers {
 	public static void drawAdventureOutline(BlockPos pos, net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext ctx) {
-		drawAdventureOutline(pos, ctx, 0.5f, 0.5f, 0.5f);
+
+		var be = ctx.world().getBlockEntity(pos);
+		if(be instanceof IAdvancedLootableBlock bef) {
+			if(bef.canBeInteracted()) {
+				drawAdventureOutline(pos, ctx, 0.5f, 0.5f, 0.5f);
+			}
+		} else
+			drawAdventureOutline(pos, ctx, 0.5f, 0.5f, 0.5f);
 	}
 
 	public static void drawAdventureOutline(BlockPos pos, net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext ctx, float r, float g, float b) {

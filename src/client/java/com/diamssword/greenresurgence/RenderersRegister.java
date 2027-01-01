@@ -113,6 +113,7 @@ public class RenderersRegister {
 		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.PLASTIC_TRASH_CAN_BROWN, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.EGIDE_LEAVES, RenderType.cutout());
 		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.EGIDE_VINES, RenderType.cutout());
+		BlockRenderLayerMap.INSTANCE.putBlock(MBlocks.CONQUEST_RED_SMOKE_ROSE, RenderType.cutout());
 
 
 		BlockEntityRenderers.register(MBlocks.ITEM_BLOCK.getEntityType(), ItemBlockEntityRenderer::new);

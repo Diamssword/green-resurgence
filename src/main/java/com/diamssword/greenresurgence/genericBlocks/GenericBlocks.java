@@ -302,7 +302,7 @@ public class GenericBlocks {
 	static GenericBlockSet conquest = new GenericBlockSet("conquest");
 
 	static {
-		conquest.create("dark_green_sphagnum_moss", "elegant_sunburst_lichen", "maritime_sunburst_lichen", "wolf_lichen", "reindeer_lichen", "red_sphagnum_moss", "yellow_sphagnum_moss", "green_sphagnum_moss", "glow_lichen").addSub(BlockType.ALL_SIDE_PANEL).disableGen(false).sound(SoundType.VINE).setTransparency(Transparency.CUTOUT).addGroup("lichen");
+		conquest.create("dark_green_sphagnum_moss", "elegant_sunburst_lichen", "maritime_sunburst_lichen", "wolf_lichen", "reindeer_lichen", "red_sphagnum_moss", "yellow_sphagnum_moss", "green_sphagnum_moss", "glow_lichen", "red_smoke_lichen").addSub(BlockType.ALL_SIDE_PANEL).disableGen(false).sound(SoundType.VINE).setTransparency(Transparency.CUTOUT).addGroup("lichen");
 		sets.add(conquest);
 	}
 

@@ -1,14 +1,12 @@
 package com.diamssword.greenresurgence.network;
 
-import com.diamssword.greenresurgence.render.environment.BaseEnvironmentArea;
-import com.diamssword.greenresurgence.render.environment.EnvironementAreas;
-import com.diamssword.greenresurgence.render.environment.FixedColorFogModifier;
-import com.diamssword.greenresurgence.render.environment.NoEffectArea;
+import com.diamssword.greenresurgence.render.environment.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 
 public class EnvironmentPacketClient {
 
@@ -17,6 +15,7 @@ public class EnvironmentPacketClient {
 	static {
 		builders.put("fog", FixedColorFogModifier::new);
 		builders.put("zone", NoEffectArea::new);
+		builders.put("inside", InsideFogModifier::new);
 	}
 
 	public static void init() {

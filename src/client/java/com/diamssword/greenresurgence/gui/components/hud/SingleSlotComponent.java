@@ -11,13 +11,13 @@ import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
-import org.w3c.dom.Element;
-
-import java.util.Map;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.w3c.dom.Element;
+
+import java.util.Map;
 
 public class SingleSlotComponent extends BaseComponent implements IHideableComponent {
 
@@ -29,6 +29,8 @@ public class SingleSlotComponent extends BaseComponent implements IHideableCompo
 	private boolean hidden;
 	private int hideTimer = 200;
 	private HoloStyle style = HoloPanels.getCurrentStyle();
+
+	private HoloRenders.RenderSurface panel = HoloRenders.crtLines(1, 70);
 
 	protected SingleSlotComponent() {
 		super();
@@ -94,7 +96,7 @@ public class SingleSlotComponent extends BaseComponent implements IHideableCompo
 
 		var mc = Minecraft.getInstance();
 		if(!indicatorMode) {
-			drawSlot(context, this.x, this.y, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), true, true);
+			drawSlot(context, this.x, this.y, panel, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), true, true);
 
 			matrices.pushPose();
 			matrices.translate(x, y, 0);
@@ -121,11 +123,10 @@ public class SingleSlotComponent extends BaseComponent implements IHideableCompo
 
 	}
 
-	private static final HoloRenders.RenderSurface panel = HoloRenders.crtLines(1, 70);
 
-	public static void drawSlot(OwoUIDrawContext context, int x, int y, int bgColor, int sideColor, int innerRingColor, int outerColor, boolean leftRounded, boolean rightRounded) {
+	public static void drawSlot(OwoUIDrawContext context, int x, int y, HoloRenders.RenderSurface bgRenderer, int bgColor, int sideColor, int innerRingColor, int outerColor, boolean leftRounded, boolean rightRounded) {
 		//	panel = HoloPanels.crtLines(1, 70);
-		panel.draw(context, x + 2, y + 2, 18, 18);
+		bgRenderer.draw(context, x + 2, y + 2, 18, 18);
 		context.fill(x + 3, y + 3, x + 19, y + 19, bgColor);
 		//first ring
 		context.fill(x + 2, y + 2, x + 20, y + 3, innerRingColor);

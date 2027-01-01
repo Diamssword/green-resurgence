@@ -99,7 +99,7 @@ public abstract class FogModifier extends BaseEnvironmentArea {
 		RenderSystem.setShaderFogColor(r, g, b);
 	}
 
-	public static float getIntensity(Vec3 pos, AABB box, boolean strongerAtBottom) {
+	public float getIntensity(Vec3 pos, AABB box, boolean strongerAtBottom) {
 		double dx = Math.min(pos.x - box.minX, box.maxX - pos.x);
 		double dz = Math.min(pos.z - box.minZ, box.maxZ - pos.z);
 		double distToEdge = Math.min(dx, dz);

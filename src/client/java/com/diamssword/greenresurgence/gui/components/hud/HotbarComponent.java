@@ -3,19 +3,20 @@ package com.diamssword.greenresurgence.gui.components.hud;
 import com.diamssword.greenresurgence.DrawUtils;
 import com.diamssword.greenresurgence.containers.player.HoloStyle;
 import com.diamssword.greenresurgence.gui.components.panels.HoloPanels;
+import com.diamssword.greenresurgence.gui.components.panels.HoloRenders;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.wispforest.owo.ui.base.BaseComponent;
 import io.wispforest.owo.ui.core.OwoUIDrawContext;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.parsing.UIModel;
 import io.wispforest.owo.ui.parsing.UIParsing;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.ItemStack;
 import org.w3c.dom.Element;
 
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.NonNullList;
-import net.minecraft.world.item.ItemStack;
 
 public class HotbarComponent extends BaseComponent implements IHideableComponent {
 
@@ -27,6 +28,7 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 	protected boolean blend = false;
 	private HoloStyle style = HoloPanels.getCurrentStyle();
 	private boolean hidden;
+	private HoloRenders.RenderSurface panel = HoloRenders.crtLines(1, 70);
 
 	protected HotbarComponent() {
 		super();
@@ -94,14 +96,14 @@ public class HotbarComponent extends BaseComponent implements IHideableComponent
 		matrices.translate(x, y, 0);
 		var mc = Minecraft.getInstance();
 		//	context.drawTexture(this.texture, 1, 1, 1, 22, 0, 0, 1, 22, textureSize, textureSize);
-		SingleSlotComponent.drawSlot(context, 1, 1, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), true, false);
+		SingleSlotComponent.drawSlot(context, 1, 1, panel, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), true, false);
 		if(size > 2) {
 			for(int i = 0; i < size - 2; i++) {
-				SingleSlotComponent.drawSlot(context, 21 + (i * 20), 1, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), false, false);
+				SingleSlotComponent.drawSlot(context, 21 + (i * 20), 1, panel, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), false, false);
 				//context.drawTexture(this.texture, 2 + (20 * i), 1, 20, 22, 1, 0, 20, 22, textureSize, textureSize);
 			}
 		}
-		SingleSlotComponent.drawSlot(context, 21 + ((size - 2) * 20), 1, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), false, true);
+		SingleSlotComponent.drawSlot(context, 21 + ((size - 2) * 20), 1, panel, style.getSecondaryColor().background(), style.getMainColor().solid(), style.getMainColor().border(), style.getSecondaryColor().border(), false, true);
 		//	context.drawTexture(this.texture, 2 + (20 * size), 1, 1, 22, 21, 0, 1, 22, textureSize, textureSize);
 		drawHiglight(context, 20 * selected, 0, style.getSecondaryColor().border(), style.getHightlightColor().border(), style.getHightlightColor().background());
 		//context.drawTexture(this.texture, 20 * selected, 0, 24, 24, 22, 0, 24, 24, textureSize, textureSize);

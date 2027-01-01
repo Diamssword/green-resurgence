@@ -54,6 +54,13 @@ public class PlayerInventoryData implements ComponentV3, ServerTickingComponent,
 		}
 	}
 
+	public void setHoloStyleAlphas(int main, int secondary) {
+		this.holoStyle = this.holoStyle.copyWithAlphas(main, secondary);
+		if(!player.level().isClientSide) {
+			Components.PLAYER_INVENTORY.sync(player);
+		}
+	}
+
 	@Override
 	public boolean shouldSyncWith(ServerPlayer player) {
 		return true;

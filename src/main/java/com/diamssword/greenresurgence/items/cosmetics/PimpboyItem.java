@@ -10,6 +10,7 @@ import com.diamssword.greenresurgence.systems.Components;
 import io.wispforest.owo.itemgroup.OwoItemSettings;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Inventory;
@@ -51,6 +52,11 @@ public class PimpboyItem extends Item implements IGuiStackPacketReceiver {
 					}
 				} else
 					pd.setHoloStyle("default");
+			}
+		} else if(received.contains("alphas")) {
+			if(player.containerMenu instanceof ScreenHandler sc) {
+				var pd = Components.PLAYER_INVENTORY.get(player);
+				pd.setHoloStyleAlphas(Mth.clamp(received.getInt("main"), 0, 255), Mth.clamp(received.getInt("bg"), 0, 255));
 			}
 		}
 	}

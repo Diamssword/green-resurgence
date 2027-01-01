@@ -1,7 +1,7 @@
 <owo-ui xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/wisp-forest/owo-lib/1.20/owo-ui.xsd">
 <components>
-<flow-layout direction="vertical">
+<flow-layout direction="horizontal">
     <children>
         <flow-layout direction="vertical" id="pimpboyPanel">
             <children>
@@ -17,6 +17,22 @@
                     </children>
                     <gap>5</gap>
                     <sizing><horizontal method="fill">100</horizontal></sizing>
+                     <padding><bottom>10</bottom></padding>
+                </flow-layout>
+                <alabel><text>Opacity:</text></alabel>
+                 <flow-layout direction="vertical">
+                    <children>
+                        <discrete-slider id="alphaSlM" min="0" max="255"><sizing><horizontal
+                                method="fill">100</horizontal></sizing></discrete-slider>
+                        <discrete-slider id="alphaSlS" min="0" max="255"><sizing><horizontal
+                                method="fill">100</horizontal></sizing></discrete-slider>
+                         <button id="alphaBt"><text translate="true">gui.green_resurgence.generic.apply</text><sizing><vertical
+                                 method="fixed">18</vertical><horizontal method="fill">80</horizontal></sizing></button>
+                    </children>
+                     <gap>2</gap>
+                     <horizontal-alignment>center</horizontal-alignment>
+                    <padding><left>5</left><right>2</right><bottom>2</bottom></padding>
+                    <sizing><horizontal method="fill">100</horizontal></sizing>
                 </flow-layout>
 
             </children>
@@ -25,13 +41,13 @@
             <surface>
                 <panel/>
             </surface>
-            <sizing><horizontal method="fill">80</horizontal><vertical method="fixed">80</vertical></sizing>
+            <sizing><horizontal method="fill">50</horizontal><vertical method="fixed">150</vertical></sizing>
         </flow-layout>
         <flow-layout direction="vertical" id="exemplePanel">
             <children>
 
             </children>
-                  <sizing><horizontal method="fill">80</horizontal><vertical method="fixed">100</vertical></sizing>
+                  <sizing><horizontal method="fill">50</horizontal><vertical method="fixed">150</vertical></sizing>
         </flow-layout>
     </children>
     <sizing><horizontal method="fill">30</horizontal></sizing>

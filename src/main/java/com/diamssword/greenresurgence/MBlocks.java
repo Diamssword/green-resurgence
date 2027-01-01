@@ -2,8 +2,10 @@ package com.diamssword.greenresurgence;
 
 import com.diamssword.greenresurgence.blockEntities.ModBlockEntity;
 import com.diamssword.greenresurgence.blocks.*;
+import com.diamssword.greenresurgence.blocks.SpawnerBlock;
 import com.diamssword.greenresurgence.blocks.natural.EgideLeaves;
 import com.diamssword.greenresurgence.blocks.natural.EgideVines;
+import com.diamssword.greenresurgence.blocks.natural.RedSmokeFlower;
 import com.diamssword.greenresurgence.datagen.BlockLootGenerator;
 import com.diamssword.greenresurgence.datagen.ModelGenerator;
 import com.diamssword.greenresurgence.genericBlocks.GenericBlocks;
@@ -15,16 +17,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.TintedGlassBlock;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -151,11 +150,14 @@ public class MBlocks implements BlockRegistryContainer {
 	public static final DeployableMachineBlock DEPLOYABLE_MACHINE_BLOCK = new DeployableMachineBlock(BlockBehaviour.Properties.of().noOcclusion().noLootTable().strength(99999, 99999).isSuffocating(Blocks::never));
 	@NoDrop
 	public static final SludgeBlock SLUDGE = new SludgeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).replaceable().noCollission().randomTicks().sound(SoundType.SLIME_BLOCK).pushReaction(PushReaction.DESTROY));
-	@DiamsGroup
+	@NatureGroup
 	@ModelGen
 	public static final Block EGIDE_LEAVES = new EgideLeaves();
-	@DiamsGroup
+	@NatureGroup
 	public static final Block EGIDE_VINES = new EgideVines();
+	@NatureGroup
+	@ModelGen
+	public static final Block CONQUEST_RED_SMOKE_ROSE = new RedSmokeFlower();
 
 	@Override
 	public void afterFieldProcessing() {
@@ -175,6 +177,8 @@ public class MBlocks implements BlockRegistryContainer {
 		Item i;
 		if(field.isAnnotationPresent(DiamsGroup.class))
 			i = new BlockItem(value, new OwoItemSettings().group(GenericBlocks.GENERIC_GROUP).tab(1));
+		else if(field.isAnnotationPresent(NatureGroup.class))
+			i = new BlockItem(value, new OwoItemSettings().group(GenericBlocks.GENERIC_GROUP).tab(2));
 		else
 			i = new BlockItem(value, new OwoItemSettings().group(MItems.GROUP));
 		if(isDatagen && field.isAnnotationPresent(ModelGen.class)) {
@@ -192,6 +196,11 @@ public class MBlocks implements BlockRegistryContainer {
 	@Retention(RetentionPolicy.RUNTIME)
 	@Target(ElementType.FIELD)
 	public @interface DiamsGroup {
+	}
+
+	@Retention(RetentionPolicy.RUNTIME)
+	@Target(ElementType.FIELD)
+	public @interface NatureGroup {
 	}
 
 	@Retention(RetentionPolicy.RUNTIME)

@@ -3,11 +3,6 @@ package com.diamssword.greenresurgence.systems.environment;
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.utils.Utils;
 import dev.onyxstudios.cca.api.v3.component.tick.ServerTickingComponent;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -15,12 +10,18 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 public class EnvironementAreas implements ServerTickingComponent {
 	public static final Map<String, Supplier<EffectArea>> FACTORIES = new ConcurrentHashMap<>();
 
 	static {
 		FACTORIES.put("fog", FogArea::new);
+		FACTORIES.put("inside", InsideFogArea::new);
 		FACTORIES.put("zone", SimpleZoneArea::new);
 	}
 

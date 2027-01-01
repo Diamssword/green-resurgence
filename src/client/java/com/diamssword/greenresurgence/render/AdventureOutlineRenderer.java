@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -75,7 +76,10 @@ public final class AdventureOutlineRenderer {
 		Level level = ctx.world();
 		BlockState trueState = level.getBlockState(pos);
 		BlockState modelState = trueState.getAppearance(level, pos, Direction.UP, trueState, pos);
-
+		if(trueState.getRenderShape() != RenderShape.MODEL) {
+			drawShapeFallback(pos, ctx, modelState, red, green, blue);
+			return;
+		}
 
 		Map<EdgeKey, EdgeInfo> edges = collectEdges(minecraft.getBlockRenderer(), modelState, pos);
 		if(edges.isEmpty()) {

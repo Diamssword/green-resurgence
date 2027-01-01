@@ -1,7 +1,5 @@
 package com.diamssword.greenresurgence.gui.playerContainers;
 
-import net.minecraft.world.SimpleContainer;
-
 import com.diamssword.greenresurgence.GreenResurgence;
 import com.diamssword.greenresurgence.containers.player.HoloStyle;
 import com.diamssword.greenresurgence.datagen.LangGenerator;
@@ -18,18 +16,22 @@ import com.diamssword.greenresurgence.network.GuiPackets;
 import com.diamssword.greenresurgence.systems.Components;
 import com.diamssword.greenresurgence.systems.character.PlayerInventoryData;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
+import io.wispforest.owo.ui.core.Surface;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 	private List<Consumer<HoloStyle>> onChange = new ArrayList<>();
@@ -40,16 +42,18 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 	private PlayerInventoryData playerData;
 	private String styleId = "";
 	private AdaptiveLabelComponent label;
+	private int HudNeedReload = -1;
 
 	public PimpboyGui(PimpboyItem.ScreenHandler handler, Inventory inv, Component title) {
 		super(handler, "survival/pimpboy");
-
+		this.subScreenSize = 50;
 	}
 
 
 	@Override
 	protected void build(FlowLayout rootComponent) {
 		super.build(rootComponent);
+		rootComponent.surface(Surface.BLANK);
 		this.playerData = Components.PLAYER_INVENTORY.get(Minecraft.getInstance().player);
 		this.styleId = playerData.getHoloStyleId();
 		label = rootComponent.childById(AdaptiveLabelComponent.class, "currentL");
@@ -58,10 +62,25 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 
 		var pane = rootComponent.childById(FlowLayout.class, "exemplePanel");
 		var button = rootComponent.childById(ButtonComponent.class, "styleButton");
+		rootComponent.childById(ButtonComponent.class, "alphaBt").onPress(this::validateAlphas);
 		if(pane != null)
 			makeExemplePanel(pane);
 		savedStyle = this.playerData.getHoloStyle();
 		currentStyle = savedStyle.copyWith("", 0);
+		mainAlpha = currentStyle.getBaseAlphaAlpha();
+		secondaryAlpha = currentStyle.getBackgroundAlpha();
+		var slidA1 = rootComponent.childById(DiscreteSliderComponent.class, "alphaSlM");
+		slidA1.scrollStep(1).value(mainAlpha);
+		var slidA2 = rootComponent.childById(DiscreteSliderComponent.class, "alphaSlS");
+		slidA2.scrollStep(1).value(secondaryAlpha);
+		slidA1.setFromDiscreteValue(mainAlpha).message(s -> Component.literal("Base Alpha:" + s)).onChanged().subscribe(c -> {
+			this.mainAlpha = (int) slidA1.discreteValue();
+			this.changeAlphas();
+		});
+		slidA2.setFromDiscreteValue(secondaryAlpha).message(s -> Component.literal("Bg Alpha:" + s)).onChanged().subscribe(c -> {
+			this.secondaryAlpha = (int) slidA2.discreteValue();
+			this.changeAlphas();
+		});
 		changeStyle(currentStyle);
 		var slotComp = rootComponent.childById(InventoryComponent.class, "pimpboy");
 		if(slotComp != null) {
@@ -86,11 +105,31 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 	}
 
 	@Override
+	protected void handledScreenTick() {
+		super.handledScreenTick();
+		if(this.HudNeedReload > 0)
+			this.HudNeedReload--;
+		else if(this.HudNeedReload == 0) {
+			CustomHud.reload();
+			this.HudNeedReload = -1;
+		}
+	}
+
+	@Override
 	public void onClose() {
 		super.onClose();
 		if(this.playerData != null)
 			this.playerData.setHoloStyle(savedStyle);
 		CustomHud.reload();
+	}
+
+	private void validateAlphas(ButtonComponent b) {
+		var nbt1 = new CompoundTag();
+		nbt1.putBoolean("alphas", true);
+		nbt1.putInt("main", mainAlpha);
+		nbt1.putInt("bg", secondaryAlpha);
+		this.savedStyle = this.savedStyle.copyWithAlphas(mainAlpha, secondaryAlpha);
+		Channels.MAIN.clientHandle().send(new GuiPackets.ItemStackValue(nbt1));
 	}
 
 	private void validateStyle(ButtonComponent b) {
@@ -122,6 +161,13 @@ public class PimpboyGui extends PlayerBasedGui<PimpboyItem.ScreenHandler> {
 		this.playerData.setHoloStyle(style);
 		onChange.forEach(ca -> ca.accept(style));
 		CustomHud.reload();
+	}
+
+	private void changeAlphas() {
+		currentStyle = currentStyle.copyWithAlphas(this.mainAlpha, this.secondaryAlpha);
+		this.playerData.setHoloStyle(currentStyle);
+		onChange.forEach(c -> c.accept(currentStyle));
+		HudNeedReload = 20;
 	}
 
 	private void makeExemplePanel(FlowLayout parent) {
